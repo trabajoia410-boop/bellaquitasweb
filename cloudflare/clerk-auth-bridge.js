@@ -178,7 +178,10 @@ export async function clerkIdentityRoute(request,env){
   row=await env.DB.prepare(
     "SELECT p.id,p.name,p.role,p.member_code,p.points,p.lifetime_points,p.visits "+
     "FROM auth_clerk_links l JOIN profiles p ON p.id=l.profile_id "+
-    "WHERE l.clerk_user_id=? AND l.link_method='migration_confirmed' LIMIT 1"
+    "JOIN auth_identity_links proof ON proof.profile_id=l.profile_id "+
+    "AND proof.provider=l.evidence_provider AND proof.provider_subject=l.evidence_subject "+
+    "WHERE l.clerk_user_id=? AND l.link_method='migration_confirmed' "+
+    "AND l.verified_at IS NOT NULL LIMIT 1"
   ).bind(identity.subject).first();
  }catch{
   // Missing schema is not a reason to create accounts or bypass mapping.
