@@ -123,24 +123,25 @@ try{
  await page.locator('[data-theme="classic"]').click();
  await show("pages");
  await page.locator('#pages [data-page="/"]').click();
- const text=frame.locator('main h2[data-bf-studio-key]:visible').first();
+ // Wait for home-route decoration; SPA navigation can leave event-page keys
+ // on visible heading nodes for a frame while it re-renders.
+ await page.waitForFunction(()=>{
+  const f=document.querySelector("#site");
+  if(f?.contentWindow?.location.hash!=="#/")return false;
+  return [...(f.contentDocument?.querySelectorAll("main h2[data-bf-studio-key]")||[])]
+   .some(el=>el.getClientRects().length>0&&el.dataset.bfStudioKey?.startsWith("/|"));
+ },null,{timeout:25000});
+ const text=frame.locator('main h2[data-bf-studio-key^="/|"]:visible').first();
  await text.waitFor({state:"visible",timeout:25000});
  const key=await text.getAttribute("data-bf-studio-key");
  await text.click();
  assert.equal(await fold("text").evaluate(el=>el.open),true,"Clicking text should open inspector");
  const input=page.locator("#editing");
  assert.equal(await input.isEnabled(),true);
+ assert.equal(await input.getAttribute("data-bf-studio-key"),key,"Text inspector must match current route");
  await input.fill("Ensayo visual Bellaquitas sin publicar");
  await page.locator("#save").click();
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("bf_studio_local_draft_v1")||"{}"));
- const audit=await page.evaluate(()=>({
-  inspectorKey:document.querySelector("#editing")?.dataset.bfStudioKey,
-  inspectorDisabled:document.querySelector("#editing")?.disabled,
-  status:document.querySelector("#notice")?.textContent,
-  storedKeys:Object.keys(JSON.parse(localStorage.getItem("bf_studio_local_draft_v1")||"{}")),
-  frameUrl:document.querySelector("#site")?.contentWindow?.location.href?.replace(/^.*?#/,"#")
- }));
- console.log("STUDIO_DRAFT_DIAGNOSTIC",JSON.stringify({expectedKey:key,...audit}));
  assert.equal(saved[key],"Ensayo visual Bellaquitas sin publicar","Text draft must persist");
  await page.reload({waitUntil:"domcontentloaded",timeout:45000});
  await frame.locator('main h2[data-bf-studio-key]:visible').first().waitFor({state:"visible",timeout:45000});
