@@ -29,9 +29,17 @@ const make=(payload=claims,h=header,other=privateKey)=>{
 const signed=make();
 const member={id:"11111111-1111-4111-8111-111111111111",name:"Socio sintético",role:"socio",
  member_code:"MBR-EXAMPLE",points:42,lifetime_points:42,visits:0};
+// Ambos accesos requieren vínculo verificado y misma identidad histórica.
+const assertVerifiedSourceSql=sql=>{
+ assert.match(sql,/JOIN auth_identity_links proof/);
+ assert.match(sql,/proof.profile_id=l.profile_id/);
+ assert.match(sql,/proof.provider=l.evidence_provider/);
+ assert.match(sql,/proof.provider_subject=l.evidence_subject/);
+ assert.match(sql,/l.verified_at IS NOT NULL/);
+};
 const env={SITE_MODE:"staging",CLERK_JWT_ENABLED:"yes",CLERK_ISSUER:issuer,
  CLERK_ALLOWED_ORIGIN:origin,
- DB:{prepare(sql){assert.match(sql,/FROM auth_clerk_links/);assert.match(sql,/migration_confirmed/);
+ DB:{prepare(sql){assert.match(sql,/FROM auth_clerk_links/);assert.match(sql,/migration_confirmed/);assertVerifiedSourceSql(sql);
     return {bind(sub){assert.equal(sub,claims.sub);
       return {async first(){queries++;return member;}};}};}}};
 const request=(token=signed,path="/v1/auth/clerk/me",method="GET")=>new Request(origin+path,{method,headers:{"Authorization":"Bearer "+token}});
@@ -247,8 +255,8 @@ try{
  let inserted=0;
  const sessionDB={
    prepare(sql){
-     if(sql.includes("FROM auth_clerk_links"))return {bind(value){
-       assert.equal(value,claims.sub);return {first:async()=>({id:member.id,role:"socio"})};}};
+     if(sql.includes("FROM auth_clerk_links")){assertVerifiedSourceSql(sql);return {bind(value){
+       assert.equal(value,claims.sub);return {first:async()=>({id:member.id,role:"socio"})};}};}
      if(sql.includes("SELECT role FROM profiles WHERE id=?"))return {bind(value){
        assert.equal(value,member.id);return {first:async()=>({role:"socio"})};}};
      if(sql.startsWith("INSERT INTO auth_sessions"))return {bind(...params){
@@ -271,7 +279,7 @@ try{
  assert.equal((await clerkSessionExchange(exchangeRequest(),{...exchangeEnv,CLERK_EXCHANGE_ENABLED:"no"})).status,503);
  // En ningún caso Clerk abre la cookie __Host-bf_admin de step-up.
  const adminDb={prepare(sql){
-   if(sql.includes("FROM auth_clerk_links"))return {bind:()=>({first:async()=>({id:member.id,role:"admin"})})};
+   if(sql.includes("FROM auth_clerk_links")){assertVerifiedSourceSql(sql);return {bind:()=>({first:async()=>({id:member.id,role:"admin"})})};}
    if(sql.includes("SELECT role FROM profiles"))return {bind:()=>({first:async()=>({role:"admin"})})};
    if(sql.startsWith("INSERT INTO auth_sessions"))return {bind:()=>({run:async()=>({success:true})})};
    throw Error("SQL no autorizado");
@@ -295,8 +303,8 @@ try{
  const adminStepDb={
   prepare(sql){
    adminDbReads++;
-   if(sql.includes("FROM auth_clerk_links"))return {bind:()=>({
-    first:async()=>({id:member.id,role:"admin"})})};
+   if(sql.includes("FROM auth_clerk_links")){assertVerifiedSourceSql(sql);return {bind:()=>({
+    first:async()=>({id:member.id,role:"admin"})})};}
    if(sql.includes("FROM auth_sessions s JOIN profiles p"))return {bind:()=>({
     first:async()=>({...member,role:"admin"})})};
    if(sql.includes("SELECT role FROM profiles WHERE id=?"))return {bind:()=>({
