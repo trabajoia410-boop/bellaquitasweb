@@ -123,6 +123,63 @@ class ClerkLinksGuardTests(unittest.TestCase):
         self.con.executescript(SQL_STRICT)
         self.assert_balances_unchanged()
 
+    def test_clerk_read_queries_require_current_source_proof(self):
+        """Run the actual JS endpoint SQL against synthetic SQLite records."""
+        import json
+        import re
+
+        self.con.execute("ALTER TABLE profiles ADD COLUMN name TEXT")
+        self.con.execute("ALTER TABLE profiles ADD COLUMN member_code TEXT")
+        queries = []
+        for filename in ("clerk-auth-bridge.js", "clerk-session-exchange.js"):
+            source = Path(__file__).with_name(filename).read_text(encoding="utf-8")
+            match = re.search(
+                r"\\b(?:row|record)\\s*=\\s*await\\s+env\\.DB\\.prepare\\((.*?)\\)\\.bind\\(",
+                source, re.DOTALL,
+            )
+            self.assertIsNotNone(match, f"SQL de enlace Clerk ausente en {filename}")
+            expression = match.group(1)
+            fragments = re.findall(r'"(?:[^"\\\\]|\\\\.)*"', expression)
+            self.assertTrue(fragments, filename)
+            # No execute dynamic JS, require only concatenated string literals.
+            residue = re.sub(r'"(?:[^"\\\\]|\\\\.)*"', "", expression).replace("+", "").strip()
+            self.assertEqual(residue, "", filename)
+            sql = "".join(json.loads(fragment) for fragment in fragments)
+            self.assertIn("JOIN auth_identity_links proof", sql)
+            self.assertIn("proof.profile_id=l.profile_id", sql)
+            self.assertIn("proof.provider=l.evidence_provider", sql)
+            self.assertIn("proof.provider_subject=l.evidence_subject", sql)
+            self.assertIn("l.link_method='migration_confirmed'", sql)
+            self.assertIn("l.verified_at IS NOT NULL", sql)
+            queries.append(sql)
+
+        user = "user_0123456789abcdef"
+        self.insert(user, "qa_a", "1111111111111")
+        for sql in queries:
+            self.assertIsNone(self.con.execute(sql, (user,)).fetchone(),
+                              "A pending link must never authorize access")
+
+        self.con.execute(
+            "UPDATE auth_clerk_links SET link_method='migration_confirmed', "
+            "verified_at=1795161600 WHERE clerk_user_id=?", (user,)
+        )
+        for sql in queries:
+            row = self.con.execute(sql, (user,)).fetchone()
+            self.assertIsNotNone(row, "Verified user with original proof must be allowed")
+            self.assertEqual(row[0], "qa_a")
+
+        # Reconciliation can invalidate the old provider mapping. A stale
+        # link, even if it was confirmed earlier, must stop authorizing.
+        self.con.execute(
+            "DELETE FROM auth_identity_links "
+            "WHERE provider='google' AND provider_subject='1111111111111'"
+        )
+        for sql in queries:
+            self.assertIsNone(self.con.execute(sql, (user,)).fetchone(),
+                              "Stale origin proof must fail closed")
+        self.assert_balances_unchanged()
+
+
 
 if __name__ == "__main__":
     unittest.main()
