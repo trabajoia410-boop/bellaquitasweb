@@ -31,7 +31,10 @@ export async function clerkSessionExchange(request,env){
   record=await env.DB.prepare(
     "SELECT p.id,p.role FROM auth_clerk_links l "+
     "JOIN profiles p ON p.id=l.profile_id "+
-    "WHERE l.clerk_user_id=? AND l.link_method='migration_confirmed' LIMIT 1"
+    "JOIN auth_identity_links proof ON proof.profile_id=l.profile_id "+
+    "AND proof.provider=l.evidence_provider AND proof.provider_subject=l.evidence_subject "+
+    "WHERE l.clerk_user_id=? AND l.link_method='migration_confirmed' "+
+    "AND l.verified_at IS NOT NULL LIMIT 1"
   ).bind(jwt.subject).first();
  }catch{return json({error:"Migración todavía no disponible"},503);}
  if(!record)return json({error:"Vinculación no verificada"},403);
