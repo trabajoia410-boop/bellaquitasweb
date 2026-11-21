@@ -39,6 +39,12 @@ const apiCfg=load(files[0]);
 // Workers Cache se limita al Worker QA de medios públicos: jamás a endpoints
 // de sesión, correo, QR, puntuación o administración sin auditoría separada.
 const mediaCfg=load(files[2]);
+const stagingCfgForCpu=load(files[1]);
+assert.deepEqual(stagingCfgForCpu.assets?.run_worker_first,['/*','!/assets/*'],
+ "Solo los 17 medios publicos originales pueden ahorrar invocaciones API staging");
+assert.equal(stagingCfgForCpu.assets?.not_found_handling,undefined,
+ "El Worker debe seguir atendiendo todas las rutas API, QR, admin y espejo");
+
 assert.equal(mediaCfg.cache?.enabled,true,
  "El cache gratuito debe poder atender Range MP4 desde el edge sin ejecutar JS");
 assert.equal(mediaCfg.assets?.run_worker_first,true,
