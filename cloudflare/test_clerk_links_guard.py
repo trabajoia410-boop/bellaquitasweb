@@ -134,15 +134,15 @@ class ClerkLinksGuardTests(unittest.TestCase):
         for filename in ("clerk-auth-bridge.js", "clerk-session-exchange.js"):
             source = Path(__file__).with_name(filename).read_text(encoding="utf-8")
             match = re.search(
-                r"\\b(?:row|record)\\s*=\\s*await\\s+env\\.DB\\.prepare\\((.*?)\\)\\.bind\\(",
+                r"\b(?:row|record)\s*=\s*await\s+env\.DB\.prepare\((.*?)\)\.bind\(",
                 source, re.DOTALL,
             )
             self.assertIsNotNone(match, f"SQL de enlace Clerk ausente en {filename}")
             expression = match.group(1)
-            fragments = re.findall(r'"(?:[^"\\\\]|\\\\.)*"', expression)
+            fragments = re.findall(r'"(?:[^"\\]|\\.)*"', expression)
             self.assertTrue(fragments, filename)
             # No execute dynamic JS, require only concatenated string literals.
-            residue = re.sub(r'"(?:[^"\\\\]|\\\\.)*"', "", expression).replace("+", "").strip()
+            residue = re.sub(r'"(?:[^"\\]|\\.)*"', "", expression).replace("+", "").strip()
             self.assertEqual(residue, "", filename)
             sql = "".join(json.loads(fragment) for fragment in fragments)
             self.assertIn("JOIN auth_identity_links proof", sql)
