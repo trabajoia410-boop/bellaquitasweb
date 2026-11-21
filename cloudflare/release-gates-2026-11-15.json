@@ -312,6 +312,22 @@
     },
     "realClerkJwtAndColdVideo206Profiled": false,
     "clerkJwtFreeCpuCompatible": false,
+    "lastReadOnlyCpuAudit": {
+      "observedAtUtc": "2026-11-21T21:00:00Z",
+      "windowUtc": "2026-11-21T00:00:00Z/2026-11-21T21:00:00Z",
+      "source": "Cloudflare Analytics SQL events.workersInvocations, readonly adaptive sampled",
+      "stagingVersion": "bff1f53a-31a6-4a05-a27c-d286040f9c18",
+      "mediaVersion": "9589f76c-b33c-440d-9547-ad6aa5032bcd",
+      "stagingApproxMaxCpuUs200": 22994,
+      "stagingApproxMaxCpuUs206": 11466,
+      "stagingApproxMaxCpuUs401": 13538,
+      "stagingSampleRowsOver10Ms": 51,
+      "mediaQaSampleRowsOver10Ms": 0,
+      "realProductionClerkJwtProfiled": false,
+      "exactRouteAttributionAvailable": false,
+      "freeCpuCertified": false,
+      "note": "51 filas muestreadas de staging superaron 10 ms (49 con HTTP 200, 1 con 206 y 1 con 401). No es una medición por ruta ni del Worker de publicación final. No activar FREE_TIER_CPU_VERIFIED."
+    },
     "legacyKdfDisabledInProductionRoutes": false
   },
   "phase6ZeroSpend": {
@@ -852,6 +868,27 @@
     "sourceBusinessRowsMissingOnTarget": 0,
     "sourceNewAccountsAfterOldExportDetected": 0,
     "finalWindowWriteFreezePerformed": false,
+    "lastCompleteD1ReadOnlyParity": {
+      "observedAtUtc": "2026-11-21",
+      "source": "Cloudflare D1 SQL SELECT-only, SHA-256 normalized in connector (no rows returned)",
+      "preparedDatabase": "bellaquitas-produccion-preparada-20261116",
+      "stagingDatabase": "bellaquitas-staging",
+      "userTablesCompared": 23,
+      "identicalDataTables": 18,
+      "differingOperationalTables": [
+        "auth_admin_sessions",
+        "auth_email_rate_limits",
+        "auth_sessions",
+        "media_migration_log",
+        "migration_audit"
+      ],
+      "schemaObjectsPerDatabase": 51,
+      "schemaIdentical": true,
+      "profilesAndPointsUnchanged": true,
+      "originalProviderCheckedInThisAudit": false,
+      "finalOriginReconciliationCertified": false,
+      "note": "No limpiar ni copiar sesiones ni auditorías. Paridad D1-D1 NO prueba delta final contra origen ni equivale a una nueva copia cifrada."
+    },
     "finalCutoverDeltaStillNeeded": true
   },
   "phase6BackupSecretCustody": {
