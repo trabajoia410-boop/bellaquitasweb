@@ -25,6 +25,6 @@
   "assets": {
     "directory": "./dist-static",
     "binding": "ASSETS",
-    "run_worker_first": true
+    "run_worker_first": ["/*", "!/assets/*"]
   }
 }
