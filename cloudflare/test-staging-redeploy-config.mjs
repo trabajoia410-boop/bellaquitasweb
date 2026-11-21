@@ -12,8 +12,11 @@ assert.equal(cfg.workers_dev,true);
 assert.equal(cfg.keep_vars,true,'No sobrescribir variables existentes');
 assert.deepEqual(cfg.vars,{ADMIN_EMAIL_LINK_ENABLED:'yes'},'Solo habilitar auto-vinculación admin tras Google + correo; no versionar secretos');
 assert.ok(!Object.hasOwn(cfg,'routes')&&!Object.hasOwn(cfg,'route'),'No cambiar DNS ni rutas de producción');
-assert.deepEqual(cfg.assets,{directory:'./dist-static',binding:'ASSETS',run_worker_first:true},
- 'Staging debe servir la copia original directamente, sin depender del Worker multimedia QA');
+assert.deepEqual(cfg.assets,{directory:'./dist-static',binding:'ASSETS',
+ run_worker_first:['/*','!/assets/*']},
+ 'Solo los originales /assets/* pueden omitir CPU de staging; Auth/QR/admin/SEO y espejo siguen protegidos por Worker');
+assert.ok(!Object.hasOwn(cfg.assets,'not_found_handling'),
+ 'Una nueva SPA fallback puede omitir las rutas API/administrador al producir 200 sin Worker');
 assert.ok(!Object.hasOwn(cfg,'r2_buckets'),'No volver a R2');
 assert.equal(cfg.d1_databases.length,1);
 assert.deepEqual(cfg.d1_databases[0],{
