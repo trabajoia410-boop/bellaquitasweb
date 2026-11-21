@@ -36,3 +36,27 @@ La verificación JWT RS256 y el segundo paso de administrador existentes no se s
 Las verificaciones de gastos del propietario y las copias de seguridad/restauraciones anteriores **se conservan como trabajo realizado** y no se repiten por defecto. Cualquier condición adicional de release pendiente se valida sin invalidar estas pruebas históricas.
 
 **No fusionar PR #3, no cambiar DNS, no publicar ni activar cuentas reales hasta superar los bloqueos y autorización de corte.**
+
+## Ampliación: lectura completa de 23 tablas + acceso Clerk (21/11, 22:49 UTC)
+
+**Alcance:** Cloudflare D1 API `SELECT` + `PRAGMA foreign_key_check`, sin escritura. Comparación por filas completas normalizadas dentro del conector; no se volcaron nombres, correos, identificadores ni hashes.
+
+| Métrica | D1 preproducción | D1 staging | Recuperación histórica |
+| --- | ---: | ---: | ---: |
+| Tablas | 23 | 23 | 23 (esquema histórico distinto) |
+| Índices | 18 | 18 | 17 |
+| Triggers | 9 | 9 | 5 |
+| Perfiles | 7 | 7 | 6 |
+| Administradores | 2 | 2 | 2 |
+| Puntos históricos | 1.999.998 | 1.999.998 | 1.999.998 |
+| Visitas | 0 | 0 | 0 |
+| Vinculaciones Clerk | 0 | 0 | no existe tabla |
+| Errores de FK | 0 | 0 | 0 |
+
+**18 de las 23 tablas de preproducción y staging coinciden por filas completas**. Diferencias (no forzar igualdad ni copiar tablas operativas): `auth_admin_sessions` (0/5), `auth_email_rate_limits` (0/8), `auth_sessions` (0/9), `media_migration_log` (0/3) y `migration_audit` (0/9). En las 23 tablas comparadas hay **0 filas históricas ausentes en preproducción**, pero esta verificación se realiza contra D1 recuperación (snapshot), **no** contra el proveedor original vivo.
+
+Clerk, en lectura directa (21/11): 0 usuarios en development y 0 en production; Google OAuth de producción configurado. Dominio `bellaquitas.fr` en Clerk `complete` (DNS/SSL/mail); modo de registro `restricted`; Google y contraseña habilitados. **No existe aún prueba de identidad de los siete titulares ni una sesión real vinculada.** El registro restringido y la ausencia de usuarios requieren un proceso seguro de incorporación de titulares antes del corte; no abrir inscripciones indiscriminadamente ni generar usuarios/saldos artificiales.
+
+Se amplía `test_clerk_links_guard.py` para extraer las consultas de **ambos endpoints reales** desde los archivos JS y ejecutarlas con SQLite sintético, comprobando que: vínculo `pending` falla, vínculo confirmado y sustentado funciona, y vínculo histórico invalidado vuelve a fallar. Se ejecuta en la CI existente sin acceder a cuentas reales. **No activar flags de producción**.
+
+El propietario ya había aprobado las capturas del plan gratuito y respaldos cifrados/restaurados anteriores. **No repetir esos ensayos por rutina.** La presente prueba no reemplaza la conciliación final del origen activo ni los controles de CPU y autorización.
