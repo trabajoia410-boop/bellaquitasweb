@@ -12,6 +12,10 @@ const users=original.map((x,i)=>({
 }));
 const actual=planClerkVerifiedLinks({originalGoogleLinks:original,clerkUsers:users});
 assert.equal(actual.complete,true);
+assert.equal(actual.googleCohortComplete,true);
+assert.equal(actual.fullCutoverReady,false,
+ "Seis Google no son las siete cuentas ni certifican el delta final de origen");
+assert.equal(actual.originalEmailProfileRequiresIndependentProof,true);
 assert.equal(actual.verifiedGoogleMatches,6);
 const rawClerkApiUsers=users.map(x=>({
  id:x.id,email_addresses:[{email_address:"untrusted@example.test"}],
