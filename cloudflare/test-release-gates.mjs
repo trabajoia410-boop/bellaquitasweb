@@ -52,6 +52,15 @@ assert.equal(data.phase6RestoreAudit20261121?.postRestoreEncryptedOffsiteBackupC
   'Clonar D1 no constituye una nueva copia cifrada externa');
 assert.equal(data.phase6RestoreAudit20261121?.oldExternalProviderCurrentDeltaCertified,false,
   'Restaurar la base preparada no certifica el último delta del origen');
+assert.equal(data.phase6StagingAssetBypassTrial20261121?.liveStagingDeploymentSucceeded,true);
+assert.equal(data.phase6StagingAssetBypassTrial20261121?.postDeployMp4OriginalFilesChecked,5);
+assert.equal(data.phase6StagingAssetBypassTrial20261121?.postDeployHttp206ByteRangesChecked,10);
+assert.equal(data.phase6StagingAssetBypassTrial20261121?.postDeployOriginalBytesMatched,true);
+assert.equal(data.phase6StagingAssetBypassTrial20261121?.stagingMutationsDisabled,true);
+assert.equal(data.phase6StagingAssetBypassTrial20261121?.cpuSampleSufficientToCertify,false,
+  'El CPU observado en siete muestras NO autoriza producción');
+assert.equal(data.phase6StagingAssetBypassTrial20261121?.cpuLimitVerified,false);
+
 assert.equal(data.readiness.productionDatabaseBackupConfirmed.passed,false,
   'La recuperación de QA no autoriza publicación sin respaldo externo vigente');
 
