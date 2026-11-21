@@ -48,7 +48,14 @@ export function planClerkVerifiedLinks({originalGoogleLinks,clerkUsers}){
  }
  const pending=originalGoogleLinks.length-matched.length;
  assert.ok(pending>=0);
- return Object.freeze({complete:pending===0&&unknown.length===0,
+ return Object.freeze({
+  // "complete" only describes the original Google cohort. Bellaquitas also
+  // has a seventh independently verified EMAIL profile which this planner
+  // deliberately cannot match just by email or by an external_id claim.
+  complete:pending===0&&unknown.length===0,
+  googleCohortComplete:pending===0&&unknown.length===0,
+  fullCutoverReady:false, // Separate email proof, final source delta and QA required.
+  originalEmailProfileRequiresIndependentProof:true,
   dryRun:true,links:matched,originalGoogleAccounts:originalGoogleLinks.length,
   clerkUsers:clerkUsers.length,verifiedGoogleMatches:matched.length,
   pendingOriginal:pending,unlinkedClerkUsers:unknown.length,
