@@ -915,6 +915,34 @@
     "oldExternalProviderCurrentDeltaCertified": false,
     "note": "D1 prepared was cloned to a new isolated EU D1 database, all 23 application tables and 50 schema objects matched by SHA-256, and the temporary clone was deleted. This demonstrates current D1 restore ability, not a new encrypted offsite backup or current external origin parity."
   },
+  "phase6StagingAssetBypassTrial20261121": {
+    "observedDate": "2026-11-21",
+    "sourceCommit": "2f062d845c39f16d7833fd7fd6db76e8233d9b1b",
+    "worker": "bellaquitas-api-staging",
+    "deployedVersion": "258d852c-753d-4443-9ff2-48c05c3bca22",
+    "previousVersion": "bff1f53a-31a6-4a05-a27c-d286040f9c18",
+    "workerFirstRoutes": [
+      "/*",
+      "!/assets/*"
+    ],
+    "onlyStaticOriginalAssetsExcludedFromWorker": true,
+    "liveStagingDeploymentSucceeded": true,
+    "stagingMutationsDisabled": true,
+    "newRegistrationsDisabled": true,
+    "realUserRecordsUnchanged": true,
+    "providerBindingsPreserved": true,
+    "publicDomainRoutesAdded": 0,
+    "postDeployMp4OriginalFilesChecked": 5,
+    "postDeployHttp206ByteRangesChecked": 10,
+    "postDeployOriginalBytesMatched": true,
+    "cpuNewVersionSampleRows": 7,
+    "cpuNewVersionMaxApproxUs": 5829,
+    "cpuSampleSufficientToCertify": false,
+    "cpuLimitVerified": false,
+    "realClerkJwtBenchmarked": false,
+    "stillAwaitingExternalOriginDelta": true,
+    "note": "The Worker-first bypass applies only to allowed /assets/* originals in isolated staging. A later GitHub Actions HTTP test confirmed ten 206 ranges across five MP4s with unchanged bytes; seven sampled Worker invocations have an approximate 5.829ms maximum but cannot establish the 10ms production ceiling."
+  },
   "phase6BackupSecretCustody": {
     "originalEightCsvEncryptedBackupCreated": true,
     "originalSourceRestoreVerified": true,
