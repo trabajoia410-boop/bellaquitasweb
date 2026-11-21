@@ -29,6 +29,18 @@ assert.equal(data.phase6ClerkProduction.googleOauthProductionConfigured,true);
 assert.equal(data.phase6ClerkProduction.currentProductionUsers,0);
 assert.equal(data.phase6DnsVerification.pendingZoneDnsRecordCount,16);
 assert.equal(data.phase6CpuSafety.realClerkJwtAndColdVideo206Profiled,false);
+assert.equal(data.phase6CpuSafety.lastReadOnlyCpuAudit?.freeCpuCertified,false,
+  'Un muestreo real con CPU >10 ms nunca habilita el corte de producción');
+assert.ok(data.phase6CpuSafety.lastReadOnlyCpuAudit?.stagingSampleRowsOver10Ms>0,
+  'No ocultar las llamadas de staging por encima de 10 ms');
+assert.equal(data.phase6ReconciliationAudit.lastCompleteD1ReadOnlyParity?.schemaIdentical,true);
+assert.equal(data.phase6ReconciliationAudit.lastCompleteD1ReadOnlyParity?.userTablesCompared,23);
+assert.equal(data.phase6ReconciliationAudit.lastCompleteD1ReadOnlyParity?.identicalDataTables,18);
+assert.equal(data.phase6ReconciliationAudit.lastCompleteD1ReadOnlyParity?.originalProviderCheckedInThisAudit,false,
+  'Dos bases D1 iguales no sustituyen reconciliar el origen histórico');
+assert.equal(data.phase6ReconciliationAudit.originalProviderDeltaCertified,false,
+  'El delta final del origen sigue pendiente y no autoriza migración');
+
 
 // Cierre del TRABAJO TÉCNICO fase 5 distinto del permiso para publicar.
 assert.equal(data.phase5TechnicalHandoff?.status,
