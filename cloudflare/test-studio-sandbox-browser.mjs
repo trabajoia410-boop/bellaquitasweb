@@ -133,6 +133,14 @@ try{
  await input.fill("Ensayo visual Bellaquitas sin publicar");
  await page.locator("#save").click();
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("bf_studio_local_draft_v1")||"{}"));
+ const audit=await page.evaluate(()=>({
+  inspectorKey:document.querySelector("#editing")?.dataset.bfStudioKey,
+  inspectorDisabled:document.querySelector("#editing")?.disabled,
+  status:document.querySelector("#notice")?.textContent,
+  storedKeys:Object.keys(JSON.parse(localStorage.getItem("bf_studio_local_draft_v1")||"{}")),
+  frameUrl:document.querySelector("#site")?.contentWindow?.location.href?.replace(/^.*?#/,"#")
+ }));
+ console.log("STUDIO_DRAFT_DIAGNOSTIC",JSON.stringify({expectedKey:key,...audit}));
  assert.equal(saved[key],"Ensayo visual Bellaquitas sin publicar","Text draft must persist");
  await page.reload({waitUntil:"domcontentloaded",timeout:45000});
  await frame.locator('main h2[data-bf-studio-key]:visible').first().waitFor({state:"visible",timeout:45000});
