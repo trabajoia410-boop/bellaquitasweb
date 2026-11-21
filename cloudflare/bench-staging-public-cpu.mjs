@@ -27,6 +27,15 @@ const run=async(label,invoke,repetitions=20)=>{
   warmedMedianCpuMs:+sorted[Math.floor(sorted.length/2)].toFixed(3),
   observedNodeMaxCpuMs:+Math.max(...measurements).toFixed(3)};
 };
+// El primer new Request/Response de Node dispara inicialización de plataforma
+// ajena a las sustituciones del espejo; calentar estas primitivas permite
+// distinguir el coste de la ruta del bootstrap general del proceso Node.
+for(let i=0;i<8;i++){
+ const request=new Request(stage+"/health",{method:"GET"});
+ const response=new Response("ok",{status:200,headers:{"Content-Type":"text/plain"}});
+ assert.equal(new URL(request.url).pathname,"/health");
+ assert.equal(await response.text(),"ok");
+}
 const output=[];
 output.push(await run("/espejo/ (staging HTML)",()=>mirrorRoute(
  new Request(stage+"/espejo/"),{SITE_MODE:"staging"})));
