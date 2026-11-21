@@ -67,6 +67,10 @@ jobs:
         run: node --experimental-sqlite cloudflare/test-editor-admin-offline.mjs
       - name: Probar fusión de cuentas y puntos sin escritura real
         run: node cloudflare/test-account-cutover-policy.mjs
+      - name: Prohibir el retorno de Wallet y conservar la fidelidad original ES/FR
+        run: node cloudflare/test-original-loyalty-preservation.mjs
+      - name: Ensayar QR, visitas, +10 puntos y canjes originales en SQLite RAM
+        run: node --experimental-sqlite cloudflare/test-loyalty-door-integration.mjs
       - name: Probar auditor de exportaciones originales
         run: node cloudflare/test-audit-production-export.mjs
       - name: Comprobar que Clerk nunca permite rutas OAuth/PBKDF2 legado ni correos admin
