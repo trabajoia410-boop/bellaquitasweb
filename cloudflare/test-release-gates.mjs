@@ -40,6 +40,21 @@ assert.equal(data.phase6ReconciliationAudit.lastCompleteD1ReadOnlyParity?.origin
   'Dos bases D1 iguales no sustituyen reconciliar el origen histórico');
 assert.equal(data.phase6ReconciliationAudit.originalProviderDeltaCertified,false,
   'El delta final del origen sigue pendiente y no autoriza migración');
+assert.equal(data.phase6RestoreAudit20261121?.tablesChecked,23,
+  'La restauración aislada debe verificar el conjunto completo de tablas D1');
+assert.equal(data.phase6RestoreAudit20261121?.tablesIdentical,23,
+  'No llamar restauración completa a una copia con registros discrepantes');
+assert.equal(data.phase6RestoreAudit20261121?.schemaObjectsEqual,50,
+  'No perder índices ni triggers en la recuperación aislada');
+assert.equal(data.phase6RestoreAudit20261121?.temporaryDatabaseDeletedAndVerified,true,
+  'No conservar copias temporales de datos de socios tras la prueba');
+assert.equal(data.phase6RestoreAudit20261121?.postRestoreEncryptedOffsiteBackupCreated,false,
+  'Clonar D1 no constituye una nueva copia cifrada externa');
+assert.equal(data.phase6RestoreAudit20261121?.oldExternalProviderCurrentDeltaCertified,false,
+  'Restaurar la base preparada no certifica el último delta del origen');
+assert.equal(data.readiness.productionDatabaseBackupConfirmed.passed,false,
+  'La recuperación de QA no autoriza publicación sin respaldo externo vigente');
+
 
 
 // Cierre del TRABAJO TÉCNICO fase 5 distinto del permiso para publicar.
