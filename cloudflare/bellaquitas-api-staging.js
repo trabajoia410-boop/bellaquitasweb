@@ -1,16 +1,7 @@
-import {stampsReplacePoints} from "../wallet/cutover-policy.js";
 import {authRoute} from "./auth-routes.js";
 import {clerkIdentityRoute} from "./clerk-auth-bridge.js";
 import {clerkQaPreview} from "./clerk-qa-preview.js";
 import {clerkLoginPage} from "./clerk-login-page.js";
-import {walletCustomerPage} from "../wallet/customer-page.js";
-import {walletApiRoute} from "../wallet/api.js";
-import {walletAdminApiRoute} from "../wallet/admin-api.js";
-import {walletStaffRoute} from "../wallet/staff.js";
-import {walletAdminPage} from "../wallet/admin-page.js";
-import {walletScannerPage} from "../wallet/scanner-page.js";
-import {walletAppleServiceRoute} from "../wallet/apple-service.js";
-import {walletLegacyRedirectRoute} from "../wallet/legacy-redirect.js";
 import {clerkSessionExchange} from "./clerk-session-exchange.js";
 import {productionSiteRoute} from "./production-site-route.js";
 import {productionAccessGate} from "./production-auth-readiness.js";
@@ -92,24 +83,6 @@ export default {
     try {
       // El diseño original vive en la raíz únicamente si el entorno está
       // explícitamente marcado como producción (staging no cambia).
-      // Nueva fidelidad aislada. Mock solo con flag y sin mutaciones.
-      const walletAdminScreen=await walletAdminPage(request,env);
-      if(walletAdminScreen)return walletAdminScreen;
-      const walletScanScreen=walletScannerPage(request,env);
-      if(walletScanScreen)return walletScanScreen;
-      const digitalWalletPage=await walletCustomerPage(request,env);
-      if(digitalWalletPage)return digitalWalletPage;
-      // Protected specialist routes must run BEFORE the generic wallet API.
-      const legacyWalletRedirect=walletLegacyRedirectRoute(request,env);
-      if(legacyWalletRedirect)return legacyWalletRedirect;
-      const walletApple=await walletAppleServiceRoute(request,env);
-      if(walletApple)return walletApple;
-      const walletAdmin=await walletAdminApiRoute(request,env);
-      if(walletAdmin)return walletAdmin;
-      const walletStaff=await walletStaffRoute(request,env);
-      if(walletStaff)return walletStaff;
-      const digitalWalletApi=await walletApiRoute(request,env);
-      if(digitalWalletApi)return digitalWalletApi;
       const publicSite=await productionSiteRoute(request,env);
       if(publicSite)return publicSite;
       // Acceso Clerk en página separada; bloqueado en preproducción.
@@ -166,9 +139,6 @@ export default {
         "/v1/moments": "SELECT id, title, event_date FROM moments_albums WHERE published = 1 ORDER BY event_date DESC LIMIT 100"
       };
       if (Object.prototype.hasOwnProperty.call(publicQueries, pathname)) {
-        // Historical point-based offers remain stored, but are no longer advertised.
-        if(stampsReplacePoints(env)&&["/v1/rewards","/v1/promos"].includes(pathname))
-          return jsonResponse(request,{items:[],loyalty:"stamps",archived:true});
         const results = await env.DB.prepare(publicQueries[pathname]).all();
         return jsonResponse(request, {items: withJsonFields(results.results || [])});
       }
