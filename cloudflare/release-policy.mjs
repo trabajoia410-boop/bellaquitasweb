@@ -215,7 +215,11 @@ export function evaluateRelease(gates) {
     target?.realUsersImported === true &&
     target?.productionWorkerConfigured === true &&
     target?.authRoutePreflightPassed === true &&
-    target?.schemaObjects === 44 &&
+    target?.currentSchemaObjects === 50 &&
+    target?.currentTables === 23 &&
+    target?.currentIndexes === 18 &&
+    target?.currentTriggers === 9 &&
+    target?.currentSchemaVerifiedReadOnlyAgainstStaging === true &&
     target?.verifiedSchemaDifferences === 0;
 
   // Esta fase solo habilitaría (tras firma expresa) copiar la delegación
