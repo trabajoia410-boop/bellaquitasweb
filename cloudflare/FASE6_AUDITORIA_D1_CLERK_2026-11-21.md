@@ -60,3 +60,11 @@ Clerk, en lectura directa (21/11): 0 usuarios en development y 0 en production; 
 Se amplía `test_clerk_links_guard.py` para extraer las consultas de **ambos endpoints reales** desde los archivos JS y ejecutarlas con SQLite sintético, comprobando que: vínculo `pending` falla, vínculo confirmado y sustentado funciona, y vínculo histórico invalidado vuelve a fallar. Se ejecuta en la CI existente sin acceder a cuentas reales. **No activar flags de producción**.
 
 El propietario ya había aprobado las capturas del plan gratuito y respaldos cifrados/restaurados anteriores. **No repetir esos ensayos por rutina.** La presente prueba no reemplaza la conciliación final del origen activo ni los controles de CPU y autorización.
+
+## Bloqueo de falso "7/7" y pruebas CI
+
+Se reforzó el planificador `plan-clerk-verified-links.mjs`: su `complete` histórico **solo** corresponde a la cohorte Google; añade `googleCohortComplete` y `fullCutoverReady:false` explícito mientras falte demostrar el séptimo perfil email, el delta final del origen y las QA reales. Ni siquiera una simulación 6/6 Google puede habilitar el corte completo. `test-clerk-verified-links.mjs` lo comprueba sin usuarios ni accesos reales.
+
+El nuevo `test_clerk_read_queries_require_current_source_proof` ejecuta sobre SQLite sintético el SQL leído de `clerk-auth-bridge.js` y `clerk-session-exchange.js`, antes y después de confirmar la evidencia y después de invalidarla. GitHub Actions **Bellaquitas Fase 6 - identidades Clerk sin produccion** run `44958779740`: `success` con esta prueba. GitHub Actions del refuerzo del planificador run `44958916899`: `success`. QA migración y Cloudflare safe del mismo commit: `success`.
+
+Comprobación de solo lectura de Cloudflare posterior: zona `bellaquitas.fr` sigue `pending` con plan `Free Website` y **0 Worker Routes**. El último despliegue staging detectado era anterior a los commits actuales; `STAGING_MUTATIONS=disabled` y `ALLOW_NEW_ACCOUNTS=no`. Ninguna orden de despliegue de producción, modificación DNS ni alta de usuario en esta tarea.
