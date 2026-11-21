@@ -46,6 +46,15 @@ assert.equal(data.phase6RestoreAudit20261121?.tablesIdentical,23,
   'No llamar restauración completa a una copia con registros discrepantes');
 assert.equal(data.phase6RestoreAudit20261121?.schemaObjectsEqual,50,
   'No perder índices ni triggers en la recuperación aislada');
+assert.equal(data.phase6PreproductionDb.schemaObjects,44,
+  'Preservar la cifra historica del snapshot y su backup original');
+assert.equal(data.phase6PreproductionDb.currentSchemaObjects,50,
+  'Bloquear la publicación si no tiene el esquema actual completo');
+assert.equal(data.phase6PreproductionDb.currentTables,23);
+assert.equal(data.phase6PreproductionDb.currentIndexes,18);
+assert.equal(data.phase6PreproductionDb.currentTriggers,9);
+assert.equal(data.phase6PreproductionDb.currentSchemaVerifiedReadOnlyAgainstStaging,true);
+
 assert.equal(data.phase6RestoreAudit20261121?.temporaryDatabaseDeletedAndVerified,true,
   'No conservar copias temporales de datos de socios tras la prueba');
 assert.equal(data.phase6RestoreAudit20261121?.postRestoreEncryptedOffsiteBackupCreated,false,
