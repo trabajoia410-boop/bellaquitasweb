@@ -16,11 +16,13 @@ export async function findNativeClerkMember(env,clerkUserId) {
 }
 
 export async function selfRegisterClerkMember(env,clerkUserId) {
- // Three independent switches: no registration before the original owner
- // has linked their verified historical Google subject (not just email).
+ // No signups before the owner has a separately verified and mapped
+ // D1 administrator identity. Supports either recovered Google history or a
+ // NEW administrator provisioned after recent real Clerk first-factor login.
  if(env?.CLERK_NATIVE_LOGIN_ENABLED!=="yes"||
     env?.CLERK_SELF_SIGNUP_ENABLED!=="yes"||
-    env?.CLERK_OWNER_GOOGLE_BOUND!=="yes")return null;
+    (env?.CLERK_OWNER_AUTH_CONFIRMED!=="yes"&&
+     env?.CLERK_OWNER_GOOGLE_BOUND!=="yes"))return null;
  if(!USER_ID.test(clerkUserId||""))return null;
  if(typeof env.DB?.prepare!=="function"||typeof env.DB?.batch!=="function")return null;
 
