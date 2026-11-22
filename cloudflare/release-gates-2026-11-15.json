@@ -1445,7 +1445,7 @@
     "jwtVerificationFreeCpuTested": false,
     "billingAddonsDisabled": true,
     "noNewAccountsCreated": false,
-    "note": "One Clerk user exists, email verified but no external Google account linked. The owner-claim endpoint is prepared in the migration branch only, disabled unless pinned owner ID, Clerk Backend API secret, signed fresh Clerk JWT and verified Google provider subject match the old admin identity in D1. No admin link or profile/points transfer has been made.",
+    "note": "Owner requested new admin account without dependency on historical role or balances. One Clerk user exists with email API-verified but last_sign_in_at NULL. New owner profile may be created only after a real recent signed Clerk login (email OTP or Google), pinned owner Clerk ID and primary email checked against Clerk Backend API. D1 migration 0011 NOT applied; no new admin currently exists. Legacy 7 profiles and points are untouched.",
     "migrationScope": "one-seeded-owner-with-future-self-signup",
     "expectedAdminGoogleProfiles": 2,
     "expectedClerkAccounts": 1,
@@ -1471,6 +1471,17 @@
     "ownerClaimRequiresOwnerSpecificAccountId": true,
     "ownerClaimRequiresBackendClerkVerification": true,
     "ownerClaimLiveEnabled": false,
-    "ownerClaimVerifiedGoogleExternalAccountCount": 0
+    "ownerClaimVerifiedGoogleExternalAccountCount": 0,
+    "ownerBootstrapMode": "new-admin-after-first-real-clerk-sign-in",
+    "ownerBootstrapCodePrepared": true,
+    "ownerBootstrapSqlMigrationPrepared": true,
+    "ownerBootstrapSqlMigrationAppliedToD1": false,
+    "ownerBootstrapRealClerkSignInVerified": false,
+    "ownerBootstrapEmailAndUserIdPinned": false,
+    "ownerBootstrapD1AdminMappingVerified": false,
+    "ownerBootstrapLegacyProfilesPreserved": false,
+    "ownerBootstrapAdmissionEnabled": false,
+    "ownerBootstrapAccountUserIdStoredInRuntimeOnly": true,
+    "historicalAccountRecoveryOptionalIfGoogleSubjectMatches": true
   }
 }
