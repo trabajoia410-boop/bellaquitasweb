@@ -62,3 +62,34 @@ export function planClerkVerifiedLinks({originalGoogleLinks,clerkUsers}){
   adminApproved:false,productionWriteAuthorized:false,
   note:"Solo emparejamiento de subject OAuth Google verificado; no corresponde por email ni transfiere sesiones/puntos."});
 }
+
+
+// ÚNICO plan de incorporación autorizado para la fase 6: los DOS
+// administradores originales Google. Los 5 perfiles no administradores
+// permanecen intactos en D1 pero NO obtienen cuentas ni sesiones Clerk.
+// Este método jamás crea usuarios ni firma que la migración esté terminada.
+export function planClerkAdminLinks({originalAdminGoogleLinks,clerkUsers}){
+ assert.ok(Array.isArray(originalAdminGoogleLinks));
+ assert.equal(originalAdminGoogleLinks.length,2,
+  "Clerk exige exactamente las dos identidades administradoras originales");
+ assert.ok(originalAdminGoogleLinks.every(x=>x.role==="admin"&&x.provider==="google"),
+  "Los dos perfiles deben constar como administradores con identidad Google original");
+ const plan=planClerkVerifiedLinks({
+  originalGoogleLinks:originalAdminGoogleLinks,clerkUsers
+ });
+ return Object.freeze({
+  ...plan,
+  migrationScope:"two-admins-only",
+  expectedClerkAccounts:2,
+  historicalNonAdminProfilesPreserved:true,
+  nonAdminClerkAccessAuthorized:false,
+  verifiedAdminGoogleMatches:plan.verifiedGoogleMatches,
+  pendingAdminAccounts:plan.pendingOriginal,
+  adminCohortComplete:plan.complete&&plan.verifiedGoogleMatches===2,
+  // La creación/consentimiento de cuentas y prueba real de acceso son
+  // comprobaciones externas al planificador. No otorgar roles por correo.
+  fullCutoverReady:false,
+  productionWriteAuthorized:false,
+  note:"Únicamente dos admin Google, coincidencia de subject OAuth verificado. Otros perfiles no se migran a Clerk ni se eliminan de D1."
+ });
+}
