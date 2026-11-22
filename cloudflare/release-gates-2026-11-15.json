@@ -328,7 +328,29 @@
       "freeCpuCertified": false,
       "note": "51 filas muestreadas de staging superaron 10 ms (49 con HTTP 200, 1 con 206 y 1 con 401). No es una medición por ruta ni del Worker de publicación final. No activar FREE_TIER_CPU_VERIFIED."
     },
-    "legacyKdfDisabledInProductionRoutes": false
+    "legacyKdfDisabledInProductionRoutes": false,
+    "latestDeployedStagingCpuAudit20261122": {
+      "observedAtUtc": "2026-11-22",
+      "source": "Cloudflare Analytics SQL events.workersInvocations (read-only adaptive sampled)",
+      "accountWorker": "bellaquitas-api-staging",
+      "scriptVersion": "258d852c-753d-4443-9ff2-48c05c3bca22",
+      "windowStartUtc": "2026-11-21T21:40:00Z",
+      "windowEndUtc": "2026-11-22T01:00:00Z",
+      "sampleRows": 2463,
+      "sampleRowsOver10ms": 7,
+      "approximateMaxCpuUs": 18019,
+      "http200SuccessSampleRows": 1615,
+      "http200SampleRowsOver10ms": 7,
+      "http200ApproxMaxCpuUs": 18019,
+      "http206SuccessSampleRows": 416,
+      "http206SampleRowsOver10ms": 0,
+      "http206ApproxMaxCpuUs": 6304,
+      "exactRouteAttributionAvailable": false,
+      "realClerkJwtProfiled": false,
+      "freeTierCpuCertified": false,
+      "productionDeploymentPerformed": false,
+      "note": "Latest staging version still has seven sampled HTTP 200 invocations above the 10ms reference. Success HTTP status does not certify 10ms CPU. The video 206 sample alone is insufficient and no authenticated Clerk JWT has yet been profiled. Preserve FREE_TIER_CPU_VERIFIED=no; neither static assets nor release gates may be waved through."
+    }
   },
   "phase6ZeroSpend": {
     "zoneFreeVerified": true,
