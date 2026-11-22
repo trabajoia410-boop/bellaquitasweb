@@ -26,7 +26,8 @@ assert.equal(actual.clerkDnsSafe,true,
   'DMARC Hostinger validado y replicado en zona pending sin alterar los registros originales');
 assert.equal(data.phase6ClerkProduction.productionDomainVerified,true);
 assert.equal(data.phase6ClerkProduction.googleOauthProductionConfigured,true);
-assert.equal(data.phase6ClerkProduction.currentProductionUsers,0);
+assert.equal(data.phase6ClerkProduction.currentProductionUsers,1,
+  'Una cuenta inicial existe en Clerk, pero Google original y D1 siguen sin vincular');
 assert.equal(data.phase6DnsVerification.pendingZoneDnsRecordCount,16);
 assert.equal(data.phase6CpuSafety.realClerkJwtAndColdVideo206Profiled,false);
 const currentCpuAudit = data.phase6CpuSafety.latestDeployedStagingCpuAudit20261122;
