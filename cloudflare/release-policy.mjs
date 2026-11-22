@@ -191,23 +191,29 @@ export function evaluateRelease(gates) {
     dnsRequirements?.GoogleSearchConsoleTXT === true;
 
 
-  // El propietario ordenó migrar a Clerk SOLO los DOS administradores
-  // originales vinculados a Google, no a los cinco perfiles no-admin.
-  // Mantener los 7 registros históricos en D1 sin borrarlos ni convertirlos.
-  // Tampoco dar acceso por email o external_id sin Google OAuth probado.
+  // Alcance actualizado: se ha creado SOLO la cuenta inicial indicada
+  // por el propietario; otros usuarios se registrarán por sí mismos cuando
+  // la web se publique. La cuenta inicial NO recibe admin por tener el email
+  // marcado como verificado: su Google OAuth original debe probarse primero.
+  // Los registros históricos (2 admin + 5 no-admin) se preservan en D1.
+  // Las altas futuras empiezan SIEMPRE como 'socio'; el administrador decide
+  // quién cambia de rol desde el panel con sesión y step-up verificados.
   const clerk = gates.phase6ClerkProduction;
   const clerkProductionReady =
     clerk?.productionInstanceCreated === true &&
     clerk?.productionDomainVerified === true &&
     clerk?.googleOauthProductionConfigured === true &&
-    clerk?.migrationScope === "two-admins-only" &&
-    clerk?.expectedAdminGoogleProfiles === 2 &&
-    clerk?.expectedClerkAccounts === 2 &&
-    clerk?.currentProductionUsers === 2 &&
-    clerk?.verifiedAdminGoogleLinks === 2 &&
-    clerk?.verifiedAdminD1Links === 2 &&
-    clerk?.verifiedNonAdminClerkLinks === 0 &&
+    clerk?.migrationScope === "one-seeded-owner-with-future-self-signup" &&
+    clerk?.initialOwnerAccountCreated === true &&
+    Number.isSafeInteger(clerk?.currentProductionUsers) &&
+    clerk.currentProductionUsers >= 1 &&
+    clerk?.initialOwnerGoogleIdentityVerified === true &&
+    clerk?.initialOwnerD1AdminLinkVerified === true &&
     clerk?.adminAccountOwnerProofConfirmed === true &&
+    clerk?.futureSelfSignupIntended === true &&
+    clerk?.futureSelfSignupSafeProfileCreationTested === true &&
+    clerk?.newClerkAccountsDefaultRole === "socio" &&
+    clerk?.adminPromotionOnlyThroughExistingProtectedPanel === true &&
     clerk?.nonAdminMigrationEnabled === false &&
     clerk?.preservedHistoricalNonAdminProfiles === 5 &&
     clerk?.emailRecoveryProvenOnFinalDomain === true &&
