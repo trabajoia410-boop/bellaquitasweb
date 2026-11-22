@@ -104,7 +104,7 @@ export function clerkLoginPage(request,env){
    if(!result.ok&&result.status===403&&admin){
     const claim=await fetch("/v1/auth/clerk/claim-original",options);
     if(claim.ok)result=await fetch("/v1/auth/clerk/exchange",options);
-    else if(claim.status===403){
+    else if(claim.status===403||claim.status===409){
      // The owner explicitly allowed a NEW administrator profile when the
      // old Google subject differs. Server checks verified Google email and
      // pinned Clerk user ID before creating anything.
