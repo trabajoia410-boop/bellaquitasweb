@@ -54,9 +54,12 @@ const adminHtml=await getHtml("/acceso/?return=administracion");
 const memberHtml=await getHtml("/acceso/");
 const externalHtml=await getHtml("/acceso/?return=https://evil.invalid/path");
 assert.match(adminHtml,/<body data-admin="yes">/);
-assert.match(memberHtml,/<body data-admin="no">/);
-assert.match(externalHtml,/<body data-admin="no">/);
+assert.match(memberHtml,/<body data-admin="yes">/);
+assert.match(externalHtml,/<body data-admin="yes">/);
 assert.doesNotMatch(externalHtml,/evil\.invalid/);
+assert.doesNotMatch(memberHtml,/<body data-admin="no">/);
+assert.ok(!memberHtml.includes('location.assign("/#/mi-espacio")'),
+ "Clerk no debe dirigir cuentas no-admin a Mi espacio");
 const adminPage=await adminConsoleRoute(req("/administracion/"),good);
 const adminMarkup=await adminPage.text();
 assert.match(adminMarkup,/href="\/acceso\/\?return=administracion"/);
@@ -140,9 +143,12 @@ assert.equal(stepReverify.paths.at(-1)?.path,"/v1/auth/logout");
 assert.deepEqual(stepReverify.redirects,["/acceso/?return=administracion"]);
 assert.deepEqual(stepReverify.tabProof,[]);
 const ordinary=await browser({html:memberHtml});
-assert.deepEqual(ordinary.paths.map(x=>x.path),["/v1/auth/clerk/exchange"]);
-assert.deepEqual(ordinary.redirects,["/#/mi-espacio"]);
-assert.deepEqual(ordinary.tabProof,[]);
+assert.deepEqual(ordinary.paths.map(x=>x.path),[
+ "/v1/auth/clerk/exchange","/v1/auth/clerk/admin/step-up"
+]);
+assert.deepEqual(ordinary.redirects,["/administracion/"]);
+assert.deepEqual(ordinary.tabProof,[["bf_admin_tab_login","1"]],
+ "La ruta /acceso/ también exige acceso administrativo y step-up");
 const french=await browser({html:memberHtml,exchange:403,lang:"fr"});
 assert.equal(french.lang,"fr");
 assert.match(french.status,/n’est pas encore associé/);
