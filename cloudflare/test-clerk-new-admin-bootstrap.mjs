@@ -6,10 +6,10 @@ import {clerkNewAdminBootstrapRoute,findOwnerBootstrap} from "./clerk-new-admin-
 const origin="https://bellaquitas.fr";
 const owner="user_ownerclerk123456789012",otherUser="user_otherclerk123456789012";
 const ownerEmail="owner@example.test",otherEmail="attacker@example.test";
-const sub="123456789012345678901",oldSub="234567890123456789012";
+const signedIn=1795320000000,createdAt=1795319638389;
 let created=0,providerCalls=0;
 let profile=null,registration=null;
-let legacyPresent=false,oldLinkPresent=false;
+let nativePresent=false,oldLinkPresent=false;
 const legacySnapshot={id:"historic-owner",role:"admin",points:934,visits:7,lifetime_points:993};
 const db={
  prepare(sql){
@@ -19,10 +19,10 @@ const db={
     return registration?.user===user?profile:null;
    }}}};
   }
-  if(sql.startsWith("SELECT 1 AS found FROM auth_identity_links"))
-   return {bind(subject){return {async first(){
-    assert.equal(subject,sub);
-    return legacyPresent?{found:1}:null;
+  if(sql.startsWith("SELECT 1 AS found FROM auth_clerk_registrations"))
+   return {bind(user){return {async first(){
+    assert.equal(user,owner);
+    return nativePresent?{found:1}:null;
    }}}};
   if(sql.startsWith("SELECT 1 AS found FROM auth_clerk_links"))
    return {bind(user){return {async first(){
@@ -34,13 +34,13 @@ const db={
    return {bind(id,code){return {type:"profile",id,code};}};
   }
   if(sql.startsWith("INSERT INTO auth_clerk_owner_admins"))
-   return {bind(user,id,googleSubject){return {type:"link",user,id,googleSubject};}};
+   return {bind(user,id,signInTime){return {type:"link",user,id,signInTime};}};
   throw Error("Unexpected query: "+sql.slice(0,95));
  },
  async batch(statements){
   assert.deepEqual(statements.map(x=>x.type),["profile","link"]);
   const [p,l]=statements;
-  assert.equal(l.id,p.id);assert.equal(l.user,owner);assert.equal(l.googleSubject,sub);
+  assert.equal(l.id,p.id);assert.equal(l.user,owner);assert.equal(l.signInTime,signedIn);
   if(registration)throw Error("Duplicate bootstrap");
   created++;
   profile={id:p.id,name:"Administrador Bellaquitas",role:"admin",
@@ -56,14 +56,13 @@ const env={SITE_MODE:"production",CLERK_OWNER_BOOTSTRAP_ENABLED:"yes",
 const token=(user=owner,fva=[0,-1])=>async()=>({
  subject:user,factorVerificationAge:fva
 });
-const google=(email=ownerEmail,verified=true,subject=sub)=>({
- provider:"oauth_google",email_address:email,provider_user_id:subject,
- verification:{status:verified?"verified":"unverified"}
-});
-const clerkAccount=(accounts=[google()])=>({
- id:owner,last_sign_in_at:1795320000000,locked:false,banned:false,
- email_addresses:[{email_address:ownerEmail,verification:{status:"verified"}}],
- external_accounts:accounts
+const clerkAccount=(email=ownerEmail,status="verified")=>({
+ id:owner,created_at:createdAt,last_sign_in_at:signedIn,
+ primary_email_address_id:"id_primary",
+ locked:false,banned:false,
+ email_addresses:[{id:"id_primary",email_address:email,
+   verification:{status}}],
+ external_accounts:[]
 });
 const network=(body=clerkAccount())=>async(url,opts)=>{
  providerCalls++;assert.equal(url,"https://api.clerk.com/v1/users/"+owner);
@@ -83,18 +82,18 @@ assert.equal((await call(env,token(),network(),req("GET"))).status,405);
 assert.equal((await call(env,token(),network(),req("POST","https://attacker.test"))).status,403);
 assert.equal((await call(env,token(otherUser))).status,403);
 assert.equal((await call(env,token(owner,[9,-1]))).status,403);
-assert.equal((await call(env,token(),network(clerkAccount([])))).status,409,
- "API-created Clerk email verification is NOT Google authentication proof");
-assert.equal((await call(env,token(),network(clerkAccount([google(otherEmail)])))).status,409);
-assert.equal((await call(env,token(),network(clerkAccount([google(ownerEmail,false)])))).status,409);
-assert.equal((await call(env,token(),network(clerkAccount([google(),google()])))).status,409);
-assert.equal((await call(env,token(),network({...clerkAccount(),last_sign_in_at:null}))).status,403);
+assert.equal((await call(env,token(),network({...clerkAccount(),last_sign_in_at:null}))).status,403,
+ "An API-provisioned verified email without a real sign-in gets no admin");
+assert.equal((await call(env,token(),network({...clerkAccount(),last_sign_in_at:createdAt}))).status,403);
+assert.equal((await call(env,token(),network(clerkAccount(otherEmail)))).status,403);
+assert.equal((await call(env,token(),network(clerkAccount(ownerEmail,"unverified")))).status,403);
+assert.equal((await call(env,token(),network({...clerkAccount(),primary_email_address_id:"id_other"}))).status,403);
 assert.equal((await call(env,token(),network({...clerkAccount(),banned:true}))).status,403);
 assert.equal(created,0);
-legacyPresent=true;
+nativePresent=true;
 assert.equal((await call()).status,409,
- "Existing original Google subject must use historical claim, never duplicate");
-legacyPresent=false;
+ "A Clerk member already registered elsewhere must never become a new admin");
+nativePresent=false;
 oldLinkPresent=true;
 assert.equal((await call()).status,409,"Existing original Clerk link must not be bootstrapped");
 oldLinkPresent=false;
@@ -115,8 +114,8 @@ assert.equal(created,1,"No duplicate admin on repeated login");
 assert.deepEqual(legacySnapshot,{id:"historic-owner",role:"admin",points:934,visits:7,lifetime_points:993});
 assert.ok(providerCalls>0);
 const source=readFileSync("cloudflare/clerk-new-admin-bootstrap.js","utf8");
-assert.match(source,/g.verification\?\.status==="verified"/);
-assert.match(source,/normalize\(g.email_address\)===normalize\(env.CLERK_OWNER_EMAIL\)/);
+assert.match(source,/e.verification\?\.status==="verified"/);
+assert.match(source,/normalize\(e.email_address\)===normalize\(env.CLERK_OWNER_EMAIL\)/);
 assert.match(source,/jwt.subject!==env.CLERK_OWNER_USER_ID/);
 assert.doesNotMatch(source,/DELETE FROM profiles|UPDATE profiles/i);
-console.log("PASS: verified Google owner is authorized after a real sign-in, new admin role in D1, zero new points, no old data modified.");
+console.log("PASS: verified owner first-factor Clerk sign-in creates exactly one new admin with zero points; old profiles unchanged.");
