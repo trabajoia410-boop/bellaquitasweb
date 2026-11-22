@@ -75,7 +75,25 @@ export function evaluateRelease(gates) {
   // incentivaría reducir su seguridad. Exigir en su lugar rendimiento REAL
   // de JWT Clerk y rangos MP4 206, incluido caché frío, sobre el nuevo Worker.
   const clerkSelected = gates.phase6ClerkProduction?.productionInstanceCreated === true;
+  // A boolean gate alone must never overrule an observed CPU > 10 ms.
+  // Keep the 21/11 version-specific audit immutable; require a *separate*
+  // evidence package for the final deployed version after profiling the
+  // real Clerk JWT and cold video ranges. No synthetic test authorizes release.
+  const proof = cpu?.releaseCpuAttestation;
+  const measuredCpuSafe =
+    proof?.observedOnDeployedStaging === true &&
+    proof?.correctWorkerVersionVerified === true &&
+    typeof proof?.scriptVersion === "string" &&
+    /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(proof.scriptVersion) &&
+    Number.isSafeInteger(proof.sampleRows) && proof.sampleRows > 0 &&
+    proof.sampleRowsOver10ms === 0 &&
+    Number.isFinite(proof.approximateMaxCpuUs) &&
+    proof.approximateMaxCpuUs <= 10000 &&
+    proof.realClerkJwtProfiled === true &&
+    proof.coldVideo206Profiled === true &&
+    typeof proof.source === "string" && proof.source.trim().length > 0;
   const cpuCommon =
+    measuredCpuSafe &&
     cpu?.freeWorkersCpuLimitMs === 10 &&
     cpu?.nativeHardLimitDocumented === true &&
     cpu?.realStagingCpuP99Below10ms === true &&
