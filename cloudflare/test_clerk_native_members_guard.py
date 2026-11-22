@@ -66,6 +66,23 @@ class NativeClerkSignupGuardTest(unittest.TestCase):
           "WHERE id='old_admin'"
         ).fetchone(),('admin',999,999,12))
 
+    def test_zero_balance_historic_member_cannot_be_hijacked(self):
+        self.db.executescript("""
+        INSERT INTO profiles(id,name,role,member_code)
+        VALUES ('old_socio','Old member','socio','MBR-OLD-SOCIO');
+        INSERT INTO auth_identity_links
+        VALUES ('old_socio','google','2222222222222','old_socio');
+        """)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+              "INSERT INTO auth_clerk_registrations(clerk_user_id,profile_id) "
+              "VALUES ('user_newclerkother1234','old_socio')"
+            )
+        self.assertEqual(self.db.execute(
+          "SELECT role,points,lifetime_points,visits "
+          "FROM profiles WHERE id='old_socio'"
+        ).fetchone(),('socio',0,0,0))
+
     def test_prior_legacy_link_cannot_become_native(self):
         self.add_fresh()
         self.db.execute(
