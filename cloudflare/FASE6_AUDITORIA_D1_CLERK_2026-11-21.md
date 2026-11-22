@@ -91,3 +91,9 @@ Se registró la nueva evidencia estructurada en `release-gates-2026-11-15.json`,
 Consulta D1 exclusivamente `SELECT` en preproducción y staging: 7 perfiles, 2 administradores, 1.999.998 puntos, 0 visitas, 7 vínculos de identidad original, **0** vínculos Clerk y **0** errores `PRAGMA foreign_key_check` en ambos. Clerk producción sigue con **0 usuarios**: no hay titularidades demostradas para crear siete asociaciones. Requiere flujos reales de autenticación antes de vincular; no crear cuentas desde email o `external_id` sin pruebas independientes.
 
 Ningún acceso de producción, credencial, dominio, dato o copia de seguridad ha sido alterado por esta auditoría. Se conserva la reversión Wallet.
+
+## Guardarraíl de publicación añadido (22/11)
+
+`release-policy.mjs` ya no admite una certificación de CPU basada únicamente en marcar `realStagingCpuMaxBelow10ms=true` u otras banderas. Para una publicación futura exige un objeto **`phase6CpuSafety.releaseCpuAttestation` separado** de la auditoría histórica y perteneciente a la versión efectivamente desplegada, con: ID de versión válido, constancia de coincidencia entre versión medida y desplegada, filas analizadas, **0 invocaciones muestreadas mayores a 10 ms**, máximo aproximado hasta 10.000 µs, ensayo real del JWT Clerk, prueba de vídeo HTTP 206 en caché frío y fuente de medición. **No existe aún esta prueba positiva en producción ni en el staging definitivo; el gate continúa cerrado.**
+
+`test-release-gates.mjs` incorpora ensayos completamente sintéticos de: ausencia de evidencia, evidencia con siete excedencias, JWT sin medir y versión incorrecta. En los cuatro casos la autorización de lanzamiento debe ser falsa. Solo una prueba positiva sintética de todas las condiciones puede permitir al propio test evaluar la ruta teórica de corte, sin efectuarlo.
