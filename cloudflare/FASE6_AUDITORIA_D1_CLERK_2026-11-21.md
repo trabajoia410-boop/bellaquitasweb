@@ -97,3 +97,20 @@ Ningún acceso de producción, credencial, dominio, dato o copia de seguridad ha
 `release-policy.mjs` ya no admite una certificación de CPU basada únicamente en marcar `realStagingCpuMaxBelow10ms=true` u otras banderas. Para una publicación futura exige un objeto **`phase6CpuSafety.releaseCpuAttestation` separado** de la auditoría histórica y perteneciente a la versión efectivamente desplegada, con: ID de versión válido, constancia de coincidencia entre versión medida y desplegada, filas analizadas, **0 invocaciones muestreadas mayores a 10 ms**, máximo aproximado hasta 10.000 µs, ensayo real del JWT Clerk, prueba de vídeo HTTP 206 en caché frío y fuente de medición. **No existe aún esta prueba positiva en producción ni en el staging definitivo; el gate continúa cerrado.**
 
 `test-release-gates.mjs` incorpora ensayos completamente sintéticos de: ausencia de evidencia, evidencia con siete excedencias, JWT sin medir y versión incorrecta. En los cuatro casos la autorización de lanzamiento debe ser falsa. Solo una prueba positiva sintética de todas las condiciones puede permitir al propio test evaluar la ruta teórica de corte, sin efectuarlo.
+
+## Optimización de la navegación y nueva medición de staging — 22/11/2026
+
+Cambios de código de la rama: `mirror-navigation-guard.js` evita dividir y unir **cinco veces** el JavaScript original durante su transformación en el Worker. Mantiene las comprobaciones de unicidad y ausencia de marcadores. La prueba nueva `test-mirror-navigation-cpu-regression.mjs` compara **byte por byte** el resultado optimizado con el algoritmo anterior sobre el renderer congelado de **177.758 caracteres**, incluyendo casos adversos de marcadores ausentes/duplicados. CI de migración `44971685293` terminada con **success** y relanzada tras desplegar staging, nuevamente **success**. Sin rediseño ni cambios de datos.
+
+Medición orientativa Node.js, **12 ejecuciones de la misma transformación**, runner GitHub Actions 22/11: antes **26,145 ms** de CPU, después **7,715 ms**, reducción aproximada del **70,5 %**. No equiparar Node.js y Workers.
+
+Despliegue aislado del Worker staging mediante **Cloudflare Builds existente**: ID `a5d087f6-f24e-4876-a9bb-f443f0f0bc9a`, resultado **success**, commit `bc8ff07487990d111a4e8a0ddb9f5f0f5a686efd`, versión `ace430e1-75f1-4097-9e4f-f65d942d8dac`. Se comprobó después: `STAGING_MUTATIONS=disabled`, `ALLOW_NEW_ACCOUNTS=no`, flags de Clerk no activos, bindings D1/Assets/VIDEO_QA_PROXY conservados. Zona pública y `main` no modificados.
+
+Muestra inicial de CPU real **solo de esa nueva versión** consultada en Cloudflare Analytics SQL (`workersInvocations`, muestreo adaptativo, solo lectura):
+- HTTP **200**: 89 muestras, **0** >10 ms; `APPROX_MAX` **8.927 µs**.
+- HTTP **206**: 26 muestras, **0** >10 ms; `APPROX_MAX` **3.955 µs**.
+- Otros estados: 8 muestras; total **123**, **0** >10 ms.
+
+**No se declara CPU certificada.** El número y variedad de las muestras es insuficiente para cubrir caché fría de todas las rutas, cargas y JWT Clerk reales. No se ha podido atribuir las siete excedencias anteriores a una URL exacta por la granularidad del dataset, así que tampoco se declara demostrado que todas se debieran a este parche. `FREE_TIER_CPU_VERIFIED=no`, `releaseCpuAttestation` ausente y publicación bloqueada. Los resultados anteriores negativos quedan preservados, no se reescribe la historia. El coste de Workers Free y las copias de seguridad habían sido comprobados anteriormente y **no se repiten**.
+
+La conciliación final del proveedor antiguo activo y la prueba de titularidad de **6 identidades Google + 1 email** siguen pendientes. Clerk sigue con 0 cuentas al comenzar esta tarea; no crear asociaciones por email, nombre o identificadores no verificados. No publicar ni pedir pruebas manuales al propietario antes de terminar la preparación.
