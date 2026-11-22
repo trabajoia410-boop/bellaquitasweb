@@ -68,3 +68,26 @@ Se reforzó el planificador `plan-clerk-verified-links.mjs`: su `complete` hist�
 El nuevo `test_clerk_read_queries_require_current_source_proof` ejecuta sobre SQLite sintético el SQL leído de `clerk-auth-bridge.js` y `clerk-session-exchange.js`, antes y después de confirmar la evidencia y después de invalidarla. GitHub Actions **Bellaquitas Fase 6 - identidades Clerk sin produccion** run `44958779740`: `success` con esta prueba. GitHub Actions del refuerzo del planificador run `44958916899`: `success`. QA migración y Cloudflare safe del mismo commit: `success`.
 
 Comprobación de solo lectura de Cloudflare posterior: zona `bellaquitas.fr` sigue `pending` con plan `Free Website` y **0 Worker Routes**. El último despliegue staging detectado era anterior a los commits actuales; `STAGING_MUTATIONS=disabled` y `ALLOW_NEW_ACCOUNTS=no`. Ninguna orden de despliegue de producción, modificación DNS ni alta de usuario en esta tarea.
+
+## Ampliación CPU Workers Free — 22/11/2026 (consulta sin despliegue)
+
+Se consultó directamente `events.workersInvocations` en Cloudflare Analytics SQL con scope de cuenta autorizado, **solo lectura**, intervalo 21/11 21:40 UTC–22/11 01:00 UTC, datos adaptativamente muestreados. Para el script `bellaquitas-api-staging`, versión desplegada `258d852c-753d-4443-9ff2-48c05c3bca22`:
+
+| Indicador | Muestra observada |
+| --- | ---: |
+| Invocaciones de staging | 2463 |
+| Invocaciones con más de 10 ms CPU | **7** |
+| CPU máxima aproximada (función SQL `APPROX_MAX`) | **18.019 ms** |
+| HTTP 200 `success` | 1615 registros; **7** sobre 10 ms; máximo aproximado 18.019 ms |
+| HTTP 206 `success` | 416 registros; **0** sobre 10 ms; máximo aproximado 6.304 ms |
+| HTTP 401 `success` | 189 registros; 0 sobre 10 ms |
+
+Cloudflare documenta la referencia **10 ms CPU por solicitud en Workers Free** (<https://developers.cloudflare.com/workers/platform/limits/>). La muestra de `206` no acredita por sí sola caché frío de todas las rutas. El dataset no trae la ruta HTTP concreta y no se ha medido todavía un **JWT Clerk autenticado real**. Por ello **NO** certificar `FREE_TIER_CPU_VERIFIED` ni `realStagingCpuMaxBelow10ms`. Queda una causa de HTTP 200 por identificar/optimizar; no aumentar plan ni debilitar KDF para esquivar el límite.
+
+Se registró la nueva evidencia estructurada en `release-gates-2026-11-15.json`, sin sobrescribir la medición anterior, y se añadieron aserciones en `test-release-gates.mjs` para impedir que las 7 superaciones se ignoren en una aprobación automatizada.
+
+## Nueva comprobación de integridad de cuentas
+
+Consulta D1 exclusivamente `SELECT` en preproducción y staging: 7 perfiles, 2 administradores, 1.999.998 puntos, 0 visitas, 7 vínculos de identidad original, **0** vínculos Clerk y **0** errores `PRAGMA foreign_key_check` en ambos. Clerk producción sigue con **0 usuarios**: no hay titularidades demostradas para crear siete asociaciones. Requiere flujos reales de autenticación antes de vincular; no crear cuentas desde email o `external_id` sin pruebas independientes.
+
+Ningún acceso de producción, credencial, dominio, dato o copia de seguridad ha sido alterado por esta auditoría. Se conserva la reversión Wallet.
