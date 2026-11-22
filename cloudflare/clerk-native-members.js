@@ -1,0 +1,54 @@
+/**
+ * A new Clerk signup gets a FRESH Bellaquitas member profile only after
+ * verified JWT and a separately enabled, post-cutover deployment flag.
+ * It never imports, edits, promotes or deduplicates any legacy account.
+ * Caller must verify the signed Clerk JWT before calling this module.
+ */
+const USER_ID=/^user_[A-Za-z0-9]{10,128}$/;
+
+export async function findNativeClerkMember(env,clerkUserId) {
+ if(!USER_ID.test(clerkUserId||""))return null;
+ return env.DB.prepare(
+  "SELECT p.id,p.name,p.role,p.member_code,p.points,p.lifetime_points,p.visits "+
+  "FROM auth_clerk_registrations n JOIN profiles p ON p.id=n.profile_id "+
+  "WHERE n.clerk_user_id=? LIMIT 1"
+ ).bind(clerkUserId).first();
+}
+
+export async function selfRegisterClerkMember(env,clerkUserId) {
+ // Three independent switches: no registration before the original owner
+ // has linked their verified historical Google subject (not just email).
+ if(env?.CLERK_NATIVE_LOGIN_ENABLED!=="yes"||
+    env?.CLERK_SELF_SIGNUP_ENABLED!=="yes"||
+    env?.CLERK_OWNER_GOOGLE_BOUND!=="yes")return null;
+ if(!USER_ID.test(clerkUserId||""))return null;
+ if(typeof env.DB?.prepare!=="function"||typeof env.DB?.batch!=="function")return null;
+
+ const existing=await findNativeClerkMember(env,clerkUserId);
+ if(existing)return existing;
+ // Never treat a pending legacy link as an invitation to open a second
+ // account, and never use email or user-supplied role as identity evidence.
+ const legacy=await env.DB.prepare(
+  "SELECT 1 AS present FROM auth_clerk_links WHERE clerk_user_id=? LIMIT 1"
+ ).bind(clerkUserId).first();
+ if(legacy)return null;
+
+ const id=crypto.randomUUID();
+ const memberCode="MBR-"+id.replace(/-/g,"").slice(0,10).toUpperCase();
+ try{
+  await env.DB.batch([
+   env.DB.prepare(
+    "INSERT INTO profiles(id,name,role,member_code,points,lifetime_points,visits) "+
+    "VALUES (?,'Socio Bellaquitas','socio',?,0,0,0)"
+   ).bind(id,memberCode),
+   env.DB.prepare(
+    "INSERT INTO auth_clerk_registrations(clerk_user_id,profile_id) VALUES (?,?)"
+   ).bind(clerkUserId,id)
+  ]);
+ }catch{
+  // Another identical signup could have won; atomically rolled-back batches
+  // do not leave orphaned profiles. Never auto-resolve to a legacy profile.
+  return findNativeClerkMember(env,clerkUserId);
+ }
+ return findNativeClerkMember(env,clerkUserId);
+}
