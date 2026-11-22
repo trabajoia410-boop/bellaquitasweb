@@ -191,20 +191,25 @@ export function evaluateRelease(gates) {
     dnsRequirements?.GoogleSearchConsoleTXT === true;
 
 
-  // Clerk es el proveedor final elegido por el propietario. Una Service
-  // Binding al proveedor ANTIGUO no certifica identidad Clerk: bloquear
-  // explícitamente el corte hasta probar las siete identidades, acceso
-  // administrador reforzado, recuperación y CPU de JWT sin KDF heredada.
+  // El propietario ordenó migrar a Clerk SOLO los DOS administradores
+  // originales vinculados a Google, no a los cinco perfiles no-admin.
+  // Mantener los 7 registros históricos en D1 sin borrarlos ni convertirlos.
+  // Tampoco dar acceso por email o external_id sin Google OAuth probado.
   const clerk = gates.phase6ClerkProduction;
   const clerkProductionReady =
     clerk?.productionInstanceCreated === true &&
     clerk?.productionDomainVerified === true &&
     clerk?.googleOauthProductionConfigured === true &&
-    clerk?.expectedOriginalGoogleProfiles === 6 &&
-    clerk?.expectedOriginalEmailProfiles === 1 &&
-    clerk?.verifiedGoogleLinks === 6 &&
-    clerk?.verifiedEmailLinks === 1 &&
-    clerk?.verifiedD1Links === 7 &&
+    clerk?.migrationScope === "two-admins-only" &&
+    clerk?.expectedAdminGoogleProfiles === 2 &&
+    clerk?.expectedClerkAccounts === 2 &&
+    clerk?.currentProductionUsers === 2 &&
+    clerk?.verifiedAdminGoogleLinks === 2 &&
+    clerk?.verifiedAdminD1Links === 2 &&
+    clerk?.verifiedNonAdminClerkLinks === 0 &&
+    clerk?.adminAccountOwnerProofConfirmed === true &&
+    clerk?.nonAdminMigrationEnabled === false &&
+    clerk?.preservedHistoricalNonAdminProfiles === 5 &&
     clerk?.emailRecoveryProvenOnFinalDomain === true &&
     clerk?.authenticatedAccountsQaPassed === true &&
     clerk?.adminStepUpQaPassed === true &&
