@@ -146,3 +146,14 @@ El propietario proporcionó una sola dirección de correo para dar de alta **ún
 - La política de release fue actualizada a `one-seeded-owner-with-future-self-signup` y exige identidad original de dueño confirmada, ausencia de ascenso automático a admin y perfil de registro socio comprobado. No publicar ni cambiar DNS antes de tener todo acreditado.
 
 Ninguna de estas correcciones permite borrados de miembros, cambios de saldo ni apertura pública de registros por sí sola. El antiguo objetivo «2 cuentas Clerk exactas» queda **supersedido**.
+
+## Preparación completada del registro autónomo futuro (22/11/2026)
+
+Se ha añadido **solo a la rama de migración, sin ejecutar DDL ni abrir registros públicos**:
+
+- `migrations/0010-clerk-new-members.sql`: tabla **aditiva** de mapeo Clerk→perfil, preservando la base histórica. Triggers rechazan unir una cuenta Clerk nueva con un perfil histórico, con perfil admin, saldo no nulo, rol modificado o con otro vínculo Clerk; impiden reasignar identidades. Los perfiles se crean como `socio` y solo pueden ser promovidos desde el panel con permisos reforzados y auditoría.
+- `clerk-native-members.js`: tras validar el JWT Clerk en la ruta de sesión, el registro está **cerrado por defecto** y solo puede activarse cuando existen tres flags explícitas (`CLERK_NATIVE_LOGIN_ENABLED=yes`, `CLERK_SELF_SIGNUP_ENABLED=yes`, `CLERK_OWNER_GOOGLE_BOUND=yes`) **Y** un `CLERK_OWNER_USER_ID` de formato válido que tiene vínculo Google real `migration_confirmed` con administrador original en D1. Impide duplicar la cuenta precargada del propietario. D1.batch inserta socio y vínculo juntos; cero roles administrativos, puntos, visitas y contraseñas editados. Reconoce a miembros ya inscritos sin nueva escritura.
+- `clerk-auth-bridge.js` lee roles de la D1 en tiempo de consulta; `clerk-session-exchange.js` permite la creación de socio en POST solo con flags y comprobaciones, jamás en `admin/step-up`. Una elevación futura de rol se obtiene de D1 bajo los controles administrativos existentes.
+- `test-clerk-native-members.mjs` y `test_clerk_native_members_guard.py` ejecutan pruebas de permisos, socios con cero saldo, reenvío duplicado, vínculos históricos (incluidos socios antiguos sin puntos), inmutabilidad y prohibición de ascensos automáticos. Incluidas en `.github/workflows/qa-clerk-phase6.yml`.
+
+**Límites expresos:** Esta preparación **no** implica que la web ya permita registrar nuevas personas: la instancia Clerk mantiene `sign_up_mode=restricted` y los flags de alta permanecen desactivados. La migración `0010` **NO ha sido aplicada todavía** en staging ni preproducción, y el esquema vigente y respaldo existentes no se modifican. Primero se debe verificar por Google al titular original, instalar y auditar el esquema en ambiente aislado y comprobar el rendimiento de Clerk; solo al publicar se podrá abrir el registro autónomo. No añadir correo o ID privado de propietario en el repositorio.
