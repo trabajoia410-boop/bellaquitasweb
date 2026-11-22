@@ -34,11 +34,10 @@ export async function clerkSessionExchange(request,env){
     "JOIN auth_identity_links proof ON proof.profile_id=l.profile_id "+
     "AND proof.provider=l.evidence_provider AND proof.provider_subject=l.evidence_subject "+
     "WHERE l.clerk_user_id=? AND l.link_method='migration_confirmed' "+
-    "AND l.verified_at IS NOT NULL AND p.role='admin' "+
-    "AND l.evidence_provider='google' LIMIT 1"
+    "AND l.verified_at IS NOT NULL LIMIT 1"
   ).bind(jwt.subject).first();
  }catch{return json({error:"Migración todavía no disponible"},503);}
- if(!record||record.role!=="admin")return json({error:"Acceso reservado a administradores verificados"},403);
+ if(!record)return json({error:"Vinculación no verificada"},403);
  if(isAdminStepUp){
   // Clerk Hobby (Free) no incluye MFA en producción. Usamos la
   // reverificación de PRIMER factor (código de correo o contraseña),
