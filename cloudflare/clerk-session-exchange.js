@@ -5,6 +5,7 @@
  */
 import {verifyClerkJwt} from "./clerk-auth-bridge.js";
 import {findNativeClerkMember,selfRegisterClerkMember} from "./clerk-native-members.js";
+import {findOwnerBootstrap} from "./clerk-new-admin-bootstrap.js";
 import {createAuthSession,createVerifiedAdminSession,authenticatedProfile} from "./auth-routes.js";
 const HEAD={"Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8","X-Robots-Tag":"noindex,nofollow","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"};
 const json=(payload,status=200,extra={})=>new Response(JSON.stringify(payload),{status,headers:{...HEAD,...extra}});
@@ -38,6 +39,13 @@ export async function clerkSessionExchange(request,env){
     "AND l.verified_at IS NOT NULL LIMIT 1"
   ).bind(jwt.subject).first();
  }catch{return json({error:"Migración todavía no disponible"},503);}
+ // A NEW owner profile is authorized only through a separate Google-verified
+ // bootstrap; it cannot be created by exchanging a session or step-up.
+ if(!record&&env?.CLERK_OWNER_BOOTSTRAP_LOGIN_ENABLED==="yes"&&
+    jwt.subject===env.CLERK_OWNER_USER_ID){
+  try{record=await findOwnerBootstrap(env,jwt.subject);}
+  catch{return json({error:"Administración inicial no disponible"},503);}
+ }
  // A new Clerk signup can create exactly one zero-balance 'socio' profile
  // only AFTER cutover, using a valid Clerk JWT and three locked switches.
  // Admin step-up NEVER creates an account. Legacy links take precedence.
