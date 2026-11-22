@@ -6,8 +6,10 @@ on:
     paths:
       - 'cloudflare/migrations/0008-clerk-verified-links.sql'
       - 'cloudflare/migrations/0010-clerk-new-members.sql'
+      - 'cloudflare/migrations/0011-clerk-owner-bootstrap.sql'
       - 'cloudflare/clerk-auth-bridge.js'
       - 'cloudflare/clerk-owner-claim.js'
+      - 'cloudflare/clerk-new-admin-bootstrap.js'
       - 'cloudflare/bellaquitas-api-staging.js'
       - 'cloudflare/clerk-native-members.js'
       - 'cloudflare/clerk-session-exchange.js'
@@ -19,9 +21,11 @@ on:
       - 'cloudflare/test-clerk-verified-links.mjs'
       - 'cloudflare/test-clerk-auth-bridge.mjs'
       - 'cloudflare/test-clerk-owner-claim.mjs'
+      - 'cloudflare/test-clerk-new-admin-bootstrap.mjs'
       - 'cloudflare/test-clerk-native-members.mjs'
       - 'cloudflare/test_clerk_links_guard.py'
       - 'cloudflare/test_clerk_native_members_guard.py'
+      - 'cloudflare/test_clerk_owner_bootstrap_guard.py'
       - '.github/workflows/qa-clerk-phase6.yml'
   push:
     branches:
@@ -29,8 +33,10 @@ on:
     paths:
       - 'cloudflare/migrations/0008-clerk-verified-links.sql'
       - 'cloudflare/migrations/0010-clerk-new-members.sql'
+      - 'cloudflare/migrations/0011-clerk-owner-bootstrap.sql'
       - 'cloudflare/clerk-auth-bridge.js'
       - 'cloudflare/clerk-owner-claim.js'
+      - 'cloudflare/clerk-new-admin-bootstrap.js'
       - 'cloudflare/bellaquitas-api-staging.js'
       - 'cloudflare/clerk-native-members.js'
       - 'cloudflare/clerk-session-exchange.js'
@@ -42,9 +48,11 @@ on:
       - 'cloudflare/test-clerk-verified-links.mjs'
       - 'cloudflare/test-clerk-auth-bridge.mjs'
       - 'cloudflare/test-clerk-owner-claim.mjs'
+      - 'cloudflare/test-clerk-new-admin-bootstrap.mjs'
       - 'cloudflare/test-clerk-native-members.mjs'
       - 'cloudflare/test_clerk_links_guard.py'
       - 'cloudflare/test_clerk_native_members_guard.py'
+      - 'cloudflare/test_clerk_owner_bootstrap_guard.py'
       - '.github/workflows/qa-clerk-phase6.yml'
   workflow_dispatch:
 
@@ -72,6 +80,8 @@ jobs:
         run: node cloudflare/test-clerk-login-page.mjs
       - name: Vincular administrador original mediante sujeto Google exacto
         run: node cloudflare/test-clerk-owner-claim.mjs
+      - name: Nueva ficha administradora solo tras Google del propietario verificado
+        run: node cloudflare/test-clerk-new-admin-bootstrap.mjs
       - name: Alta futura Clerk como socio, sin rol admin ni datos reales
         run: node cloudflare/test-clerk-native-members.mjs
       - name: Plan de enlace con evidencia original Google exacta
@@ -80,3 +90,5 @@ jobs:
         run: python3 -m unittest discover -s cloudflare -p 'test_clerk_links_guard.py' -v
       - name: SQLite alta futura como socio, rol editable solo por admin
         run: python3 -m unittest discover -s cloudflare -p 'test_clerk_native_members_guard.py' -v
+      - name: SQLite alta de propietario y preservacion historica
+        run: python3 -m unittest discover -s cloudflare -p 'test_clerk_owner_bootstrap_guard.py' -v
