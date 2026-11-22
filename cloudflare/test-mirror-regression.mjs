@@ -82,12 +82,13 @@ for(const path of ["index.html","app.js","styles.css",
  // en móvil. La copia visual histórica permanece inmutable en Git, y el
  // espejo carga el mismo módulo mediante /espejo/account-mobile-menu.js.
  const allowed=path==="index.html"
-  ?actual.replace('  <script type="module" src="account-mobile-menu.js"></script>\\n',"")
+  ?actual.replace('  <script type="module" src="account-mobile-menu.js"></script>'+String.fromCharCode(10),"")
   :actual;
  if(path==="index.html"){
   assert.equal(actual.split('src="account-mobile-menu.js"').length,2,
    "No permitir otras inclusiones ni duplicaciones del nuevo script móvil");
-  assert.match(file("web-mirror.js"),/\\/espejo\\/account-mobile-menu\\.js/);
+  assert.ok(file("web-mirror.js").includes('/espejo/account-mobile-menu.js'),
+   "El espejo también debe cargar el menú móvil de Mi cuenta");
  }
  assert.equal(snapshot[path],allowed,
   path+" debe conservar el diseño original, salvo el menú móvil autorizado");
