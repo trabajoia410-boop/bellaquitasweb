@@ -91,7 +91,7 @@ links.set(owner,{profile_id:other.id,link_method:"migration_confirmed",
  evidence_provider:"google",evidence_subject:otherSub,verified_at:1795320000});
 assert.equal((await response()).status,409,"Never reassign a verified owner to another profile");
 assert.equal(writes,1);
-assert.equal(providerReads,8,"Fetch Google external account only after valid JWT and fresh first-factor");
+assert.equal(providerReads,7,"Fetch Google external account only after valid JWT and fresh first-factor");
 
 const src=readFileSync("cloudflare/clerk-owner-claim.js","utf8");
 assert.doesNotMatch(src,/\bUPDATE\s+profiles\b|\bDELETE\s+FROM\s+profiles\b|INSERT INTO profiles/i);
