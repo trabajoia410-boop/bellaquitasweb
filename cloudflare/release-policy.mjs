@@ -191,14 +191,21 @@ export function evaluateRelease(gates) {
     dnsRequirements?.GoogleSearchConsoleTXT === true;
 
 
-  // Alcance actualizado: se ha creado SOLO la cuenta inicial indicada
-  // por el propietario; otros usuarios se registrarán por sí mismos cuando
-  // la web se publique. La cuenta inicial NO recibe admin por tener el email
-  // marcado como verificado: su Google OAuth original debe probarse primero.
-  // Los registros históricos (2 admin + 5 no-admin) se preservan en D1.
-  // Las altas futuras empiezan SIEMPRE como 'socio'; el administrador decide
-  // quién cambia de rol desde el panel con sesión y step-up verificados.
+  // Clerk es el único inicio de sesión. El propietario puede recuperar
+  // la ficha admin antigua mediante Google OAuth O crear una ficha admin NUEVA
+  // con su Clerk user ID fijado en servidor y sesión real reciente (OTP/Google).
+  // Nunca aprobar admin por el email 'verified' fabricado durante el alta API.
+  // Los 7 perfiles antiguos y todos sus saldos se preservan en ambos casos.
+  // Los futuros usuarios empiezan como 'socio' y el panel asigna otros roles.
   const clerk = gates.phase6ClerkProduction;
+  const historicOwnerReady =
+    clerk?.initialOwnerGoogleIdentityVerified === true &&
+    clerk?.initialOwnerD1AdminLinkVerified === true;
+  const newOwnerReady =
+    clerk?.ownerBootstrapRealClerkSignInVerified === true &&
+    clerk?.ownerBootstrapEmailAndUserIdPinned === true &&
+    clerk?.ownerBootstrapD1AdminMappingVerified === true &&
+    clerk?.ownerBootstrapLegacyProfilesPreserved === true;
   const clerkProductionReady =
     clerk?.productionInstanceCreated === true &&
     clerk?.productionDomainVerified === true &&
@@ -207,8 +214,7 @@ export function evaluateRelease(gates) {
     clerk?.initialOwnerAccountCreated === true &&
     Number.isSafeInteger(clerk?.currentProductionUsers) &&
     clerk.currentProductionUsers >= 1 &&
-    clerk?.initialOwnerGoogleIdentityVerified === true &&
-    clerk?.initialOwnerD1AdminLinkVerified === true &&
+    (historicOwnerReady || newOwnerReady) &&
     clerk?.adminAccountOwnerProofConfirmed === true &&
     clerk?.futureSelfSignupIntended === true &&
     clerk?.futureSelfSignupSafeProfileCreationTested === true &&
