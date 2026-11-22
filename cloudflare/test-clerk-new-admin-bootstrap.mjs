@@ -17,18 +17,18 @@ const db={
    assert.match(sql,/auth_clerk_owner_admins/);
    return {bind(user){return {async first(){
     return registration?.user===user?profile:null;
-   }}};
+   }}}};
   }
   if(sql.startsWith("SELECT 1 AS found FROM auth_identity_links"))
    return {bind(subject){return {async first(){
     assert.equal(subject,sub);
     return legacyPresent?{found:1}:null;
-   }}};
+   }}}};
   if(sql.startsWith("SELECT 1 AS found FROM auth_clerk_links"))
    return {bind(user){return {async first(){
     assert.equal(user,owner);
     return oldLinkPresent?{found:1}:null;
-   }}};
+   }}}};
   if(sql.startsWith("INSERT INTO profiles")){
    assert.match(sql,/VALUES \(\?,'Administrador Bellaquitas','admin',\?,0,0,0\)/);
    return {bind(id,code){return {type:"profile",id,code};}};
