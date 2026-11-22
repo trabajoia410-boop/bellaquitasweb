@@ -4,6 +4,7 @@ import {clerkQaPreview} from "./clerk-qa-preview.js";
 import {clerkLoginPage} from "./clerk-login-page.js";
 import {clerkSessionExchange} from "./clerk-session-exchange.js";
 import {clerkOwnerClaimRoute} from "./clerk-owner-claim.js";
+import {clerkNewAdminBootstrapRoute} from "./clerk-new-admin-bootstrap.js";
 import {productionSiteRoute} from "./production-site-route.js";
 import {productionAccessGate} from "./production-auth-readiness.js";
 import {adminConsoleRoute} from "./admin-console.js";
@@ -108,6 +109,8 @@ export default {
       // sesión Clerk reciente y MISMO perfil D1. Deshabilitado por defecto.
       const ownerClaim = await clerkOwnerClaimRoute(request, env);
       if(ownerClaim) return ownerClaim;
+      const newAdminClaim = await clerkNewAdminBootstrapRoute(request, env);
+      if(newAdminClaim) return newAdminClaim;
       const clerkSession = await clerkSessionExchange(request, env);
       if (clerkSession) return clerkSession;
       const clerkResponse = await clerkIdentityRoute(request, env);
