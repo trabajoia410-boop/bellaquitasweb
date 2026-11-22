@@ -155,10 +155,21 @@ assert.deepEqual(newAdmin.paths.map(x=>x.path),[
 ]);
 assert.deepEqual(newAdmin.redirects,["/administracion/"]);
 assert.deepEqual(newAdmin.tabProof,[["bf_admin_tab_login","1"]]);
-const noGoogle=await browser({exchange:403,claim:409,bootstrap:200});
-assert.deepEqual(noGoogle.paths.map(x=>x.path),[
- "/v1/auth/clerk/exchange","/v1/auth/clerk/claim-original"
-],"Unverified Google login must not create a new admin");
+const freshEmailOwner=await browser({
+ exchange:403,claim:409,bootstrap:200,retryExchange:200
+});
+assert.deepEqual(freshEmailOwner.paths.map(x=>x.path),[
+ "/v1/auth/clerk/exchange","/v1/auth/clerk/claim-original",
+ "/v1/auth/clerk/bootstrap-new-admin","/v1/auth/clerk/exchange",
+ "/v1/auth/clerk/admin/step-up"
+],"A real email-code Clerk login can authorize NEW owner independently of original Google");
+assert.deepEqual(freshEmailOwner.redirects,["/administracion/"]);
+assert.deepEqual(freshEmailOwner.tabProof,[["bf_admin_tab_login","1"]]);
+const unverifiedEmailOwner=await browser({
+ exchange:403,claim:409,bootstrap:403
+});
+assert.deepEqual(unverifiedEmailOwner.redirects,[]);
+assert.deepEqual(unverifiedEmailOwner.tabProof,[]);
 const notOwner=await browser({exchange:403,claim:403});
 assert.equal(notOwner.tabProof.length,0);
 assert.equal(notOwner.redirects.length,0);
