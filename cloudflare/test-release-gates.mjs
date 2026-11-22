@@ -21,7 +21,7 @@ assert.equal(actual.freeOnlyVerified,false,
 assert.equal(actual.cpu10msVerified,false,
   'No fingir que rutas KDF y vídeo ya están por debajo de 10ms sin perfil real');
 assert.equal(actual.clerkProductionReady,false,
-  'Clerk sin los dos administradores vinculados NO autoriza producción');
+  'Clerk con un único usuario sin prueba Google original ni enlace D1 no autoriza producción');
 assert.equal(actual.clerkDnsSafe,true,
   'DMARC Hostinger validado y replicado en zona pending sin alterar los registros originales');
 assert.equal(data.phase6ClerkProduction.productionDomainVerified,true);
@@ -157,10 +157,11 @@ fake.phase6DnsVerification.clerkDmarcOriginalPolicyReviewed=true;
 fake.phase6DnsVerification.pendingZoneDnsRecordCount=16;
 fake.phase6ClerkProduction.productionDomainVerified=true;
 fake.phase6ClerkProduction.googleOauthProductionConfigured=true;
-fake.phase6ClerkProduction.currentProductionUsers=2;
-fake.phase6ClerkProduction.verifiedAdminGoogleLinks=2;
-fake.phase6ClerkProduction.verifiedAdminD1Links=2;
+fake.phase6ClerkProduction.currentProductionUsers=1;
+fake.phase6ClerkProduction.initialOwnerGoogleIdentityVerified=true;
+fake.phase6ClerkProduction.initialOwnerD1AdminLinkVerified=true;
 fake.phase6ClerkProduction.adminAccountOwnerProofConfirmed=true;
+fake.phase6ClerkProduction.futureSelfSignupSafeProfileCreationTested=true;
 fake.phase6ClerkProduction.emailRecoveryProvenOnFinalDomain=true;
 fake.phase6ClerkProduction.authenticatedAccountsQaPassed=true;
 fake.phase6ClerkProduction.adminStepUpQaPassed=true;
@@ -317,18 +318,21 @@ for(const requirement of [
  assert.equal(evaluateRelease(notReady).readyForControlledPublication,false,
   'No publicar a producción si falta '+requirement);
 }
-// Clerk en producción solo puede contener los dos administradores.
+// El correo inicial no concede admin. Los futuros miembros deben comenzar
+// como socio y los roles se promocionan solo mediante el panel protegido.
 for (const [field,value] of [
  ['productionDomainVerified',false],
  ['googleOauthProductionConfigured',false],
  ['migrationScope','all-users'],
- ['expectedAdminGoogleProfiles',6],
- ['expectedClerkAccounts',7],
- ['currentProductionUsers',7],
- ['verifiedAdminGoogleLinks',1],
- ['verifiedAdminD1Links',1],
- ['verifiedNonAdminClerkLinks',1],
+ ['initialOwnerAccountCreated',false],
+ ['currentProductionUsers',0],
+ ['initialOwnerGoogleIdentityVerified',false],
+ ['initialOwnerD1AdminLinkVerified',false],
  ['adminAccountOwnerProofConfirmed',false],
+ ['futureSelfSignupIntended',false],
+ ['futureSelfSignupSafeProfileCreationTested',false],
+ ['newClerkAccountsDefaultRole','admin'],
+ ['adminPromotionOnlyThroughExistingProtectedPanel',false],
  ['nonAdminMigrationEnabled',true],
  ['preservedHistoricalNonAdminProfiles',0],
  ['emailRecoveryProvenOnFinalDomain',false],
