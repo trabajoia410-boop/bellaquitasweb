@@ -42,10 +42,12 @@ class OwnerAdminBootstrapGuard(unittest.TestCase):
             (role,points,points)
         )
 
-    def register_owner(self,clerk="user_newowner987654321",subject="987654321987654321"):
+    def register_owner(self,clerk="user_newowner987654321",sign_in=1795320000000):
         self.db.execute(
-            "INSERT INTO auth_clerk_owner_admins(clerk_user_id,profile_id,google_subject) "
-            "VALUES (?,'new-owner',?)",(clerk,subject)
+            "INSERT INTO auth_clerk_owner_admins"
+            "(clerk_user_id,profile_id,evidence_type,signed_in_at_ms) "
+            "VALUES (?,'new-owner','clerk_recent_verified_session',?)",
+            (clerk,sign_in)
         )
 
     def test_new_admin_adds_no_effect_to_existing_profile(self):
@@ -63,10 +65,14 @@ class OwnerAdminBootstrapGuard(unittest.TestCase):
         )
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(),[])
 
-    def test_legacy_google_subject_cannot_bootstrap_duplicate(self):
+    def test_historical_profile_cannot_be_reused_as_new_admin(self):
         self.new_profile()
+        self.db.execute(
+            "INSERT INTO auth_identity_links VALUES "
+            "('old-id-new','google','222222222222222222','new-owner')"
+        )
         with self.assertRaises(sqlite3.IntegrityError):
-            self.register_owner(subject="123456789123456789")
+            self.register_owner()
         self.assertEqual(self.db.execute("SELECT count(*) FROM auth_clerk_owner_admins").fetchone()[0],0)
 
     def test_no_second_admin_bootstrap_under_any_clerk_account(self):
@@ -78,8 +84,10 @@ class OwnerAdminBootstrapGuard(unittest.TestCase):
         )
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
-              "INSERT INTO auth_clerk_owner_admins(clerk_user_id,profile_id,google_subject) "
-              "VALUES('user_anotherowner98765','new-admin-two','8888888888888888')"
+              "INSERT INTO auth_clerk_owner_admins"
+              "(clerk_user_id,profile_id,evidence_type,signed_in_at_ms) "
+              "VALUES('user_anotherowner98765','new-admin-two',"
+              "'clerk_recent_verified_session',1795320000000)"
             )
 
     def test_no_bootstrap_onto_role_socio_or_nonzero_balance(self):
@@ -95,7 +103,7 @@ class OwnerAdminBootstrapGuard(unittest.TestCase):
         self.register_owner()
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE auth_clerk_owner_admins "
-                            "SET google_subject='1111111111'")
+                            "SET signed_in_at_ms=1795320000001")
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE auth_clerk_owner_admins SET profile_id='previous-admin'")
 
