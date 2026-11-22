@@ -38,11 +38,9 @@ export function clerkLoginPage(request,env){
  const config=productionClerkUiConfig(env);
  if(!config||url.origin!==ORIGIN)return unavailable(404);
  if(url.pathname==="/acceso")return Response.redirect(ORIGIN+"/acceso/"+url.search,308);
- // Los únicos usuarios de Clerk son los dos admins originales.
- // Ignorar return / cualquier ruta de socio; ambos llegan siempre a
- // administración y requieren step-up adicional en el servidor.
- const admin=true;
- const target="/administracion/";
+ // Never accept a return URL; the only post-login paths are fixed.
+ const admin=url.searchParams.get("return")==="administracion";
+ const target=admin?"/administracion/":"/#/mi-espacio";
  const nonce=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
  const inline=String.raw`
 (()=>{
@@ -171,7 +169,7 @@ export function clerkLoginPage(request,env){
   '<nav aria-label="Idioma / Langue" style="display:flex;justify-content:flex-end;gap:8px"><button id="lang-es" type="button" aria-pressed="true">ES</button><button id="lang-fr" type="button" aria-pressed="false">FR</button></nav>',
   '<p><a href="/" data-es="Volver a Bellaquitas Fest" data-fr="Retour à Bellaquitas Fest">Volver a Bellaquitas Fest</a></p>',
   '<section><h1 data-es="'+(admin?'Acceso de administración':'Acceder a Bellaquitas Fest')+'" data-fr="'+(admin?'Accès à l’administration':'Connexion à Bellaquitas Fest')+'">'+(admin?'Acceso de administración':'Acceder a Bellaquitas Fest')+'</h1>',
-  '<p data-es="Acceso exclusivo para los dos administradores originales. Utiliza tu cuenta Google verificada; los socios y el personal de puerta no se migran a Clerk." data-fr="Accès réservé aux deux administrateurs d’origine. Connectez-vous avec votre compte Google vérifié ; les membres et le personnel de porte ne sont pas migrés vers Clerk.">Acceso exclusivo para los dos administradores originales. Utiliza tu cuenta Google verificada; los socios y el personal de puerta no se migran a Clerk.</p>',
+  '<p data-es="Inicia sesión con tu cuenta. Tus puntos y permisos se conservan en tu ficha original; no creamos otra automáticamente." data-fr="Connectez-vous à votre compte. Vos points et vos autorisations restent liés à votre profil initial ; aucun doublon ne sera créé.">Inicia sesión con tu cuenta. Tus puntos y permisos se conservan en tu ficha original; no creamos otra automáticamente.</p>',
   '<div id="sign-in"></div><div id="account" hidden></div>',
   '<p id="status" role="status" aria-live="polite">Preparando inicio de sesión…</p>',
   '<button type="button" id="continue" disabled data-es="Continuar" data-fr="Continuer">Continuar</button>',
