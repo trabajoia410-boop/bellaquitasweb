@@ -16,7 +16,7 @@ const VALID_USER=/^user_[A-Za-z0-9]{10,128}$/;
 const VALID_GOOGLE_SUB=/^[0-9]{1,64}$/;
 const MAX_CLERK_BODY=32768;
 
-async function readBoundedJson(response){
+export async function readBoundedJson(response){
  if(!response.ok||!response.body)return null;
  const len=response.headers.get("content-length");
  if(len!==null&&(!/^\d+$/.test(len)||Number(len)>MAX_CLERK_BODY))return null;
