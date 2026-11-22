@@ -3,6 +3,7 @@ import {clerkIdentityRoute} from "./clerk-auth-bridge.js";
 import {clerkQaPreview} from "./clerk-qa-preview.js";
 import {clerkLoginPage} from "./clerk-login-page.js";
 import {clerkSessionExchange} from "./clerk-session-exchange.js";
+import {clerkOwnerClaimRoute} from "./clerk-owner-claim.js";
 import {productionSiteRoute} from "./production-site-route.js";
 import {productionAccessGate} from "./production-auth-readiness.js";
 import {adminConsoleRoute} from "./admin-console.js";
@@ -103,6 +104,10 @@ export default {
       // No crea sesión BF, no permite administración ni sustituye Google legado.
       const clerkQaPage = clerkQaPreview(request, env);
       if (clerkQaPage) return clerkQaPage;
+      // Vinculación explícita del titular original: Google OAuth verificado,
+      // sesión Clerk reciente y MISMO perfil D1. Deshabilitado por defecto.
+      const ownerClaim = await clerkOwnerClaimRoute(request, env);
+      if(ownerClaim) return ownerClaim;
       const clerkSession = await clerkSessionExchange(request, env);
       if (clerkSession) return clerkSession;
       const clerkResponse = await clerkIdentityRoute(request, env);
