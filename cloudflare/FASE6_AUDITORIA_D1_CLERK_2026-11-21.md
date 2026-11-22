@@ -131,3 +131,18 @@ Código corregido solo en rama de migración:
 **Límite operativo:** para crear dos cuentas Google en Clerk con vinculación fiable se necesitan las credenciales de acceso de los titulares **mediante Google real** (no compartir contraseñas) y las direcciones/cuentas originales verificables. El conector Clerk no puede fabricar `external_accounts.provider_user_id` de Google ni acreditar que un correo coincide con el sujeto OAuth original. No registrar cuentas anónimas o ficticias, no abrir inscripción pública, no forzar cambio de proveedor ni modificar DNS hasta completar el proceso seguro.
 
 Los pasos de registro y reautenticación personales continúan reservados para la etapa final según la preferencia del propietario. Mantener producción y `main` intactos, `PUBLISH_APPROVED=no`, `CLERK_JWT_ENABLED=no` y `CLERK_EXCHANGE_ENABLED=no` en configuración de preproducción.
+
+## Nueva decisión del propietario — 22/11/2026 · primera cuenta Clerk y altas posteriores
+
+El propietario proporcionó una sola dirección de correo para dar de alta **únicamente su cuenta inicial** en Clerk. Se ha creado **un usuario real** en la instancia Clerk `production` mediante el conector autorizado, sin contraseña definida por el asistente. **No registrar direcciones personales ni IDs de usuario en este repositorio.** La API de Clerk devuelve estado del email `verified`, pero todavía **no tiene ningún `external_accounts` de Google**: esto NO prueba por sí solo que sea la identidad Google histórica ni permite asignar rol `admin` en D1.
+
+**Alcance corregido** (sustituye el apartado anterior de «solo dos administradores»):
+- 1 cuenta precargada; una vez disponible la nueva web, **otras personas deberán poder registrarse directamente en Clerk** y conservar acceso normal como socios. No crear ni provisionar por adelantado a esos usuarios.
+- **Rol predeterminado de nuevas cuentas: `socio`; nunca `admin`.** El propietario utilizará el **panel de administración ya protegido** para cambiar el rol cuando corresponda. Los permisos reales se leen de la base D1, no de emails ni `unsafe_metadata` de Clerk.
+- Los 7 perfiles históricos, incluidos 2 administradores, permanecen en D1 sin eliminarse o modificar puntos. Los demás **no tienen que migrarse de oficio** a Clerk, pero pueden registrarse personalmente después del lanzamiento.
+- La rama restaura las rutas de inicio de sesión de miembros vinculados con prueba histórica; no se mantiene el bloqueo administrativo universal introducido en la orden anterior. Esto no autoriza por sí solo la creación de perfiles desde Clerk.
+- **Signups de la instancia Clerk production siguen restringidos actualmente** para evitar altas en una web aún no publicada. Abrirlos exige completar flujo seguro de alta Clerk→perfil D1 con rol `socio`, pruebas contra duplicados, límites de coste y la publicación autorizada.
+- Para enlazar la primera cuenta con el administrador histórico se necesita **inicio de sesión real en Google** y cotejo del identificador OAuth del titular; no basta con que coincida el email. El vínculo `auth_clerk_links` todavía es 0, y no se debe inventar.
+- La política de release fue actualizada a `one-seeded-owner-with-future-self-signup` y exige identidad original de dueño confirmada, ausencia de ascenso automático a admin y perfil de registro socio comprobado. No publicar ni cambiar DNS antes de tener todo acreditado.
+
+Ninguna de estas correcciones permite borrados de miembros, cambios de saldo ni apertura pública de registros por sí sola. El antiguo objetivo «2 cuentas Clerk exactas» queda **supersedido**.
