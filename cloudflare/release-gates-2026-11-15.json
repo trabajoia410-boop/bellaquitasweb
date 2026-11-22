@@ -1445,6 +1445,16 @@
     "jwtVerificationFreeCpuTested": false,
     "billingAddonsDisabled": true,
     "noNewAccountsCreated": true,
-    "note": "Clerk production check 2026-11-20: custom domain DNS, SSL, mail complete, Google OAuth credentials configured, signups restricted, 0 users. No verified identity links, admin step-up, production login or recovery yet."
+    "note": "Decisión del propietario: Clerk se limita a dos administradores con Google original, sin migrar a Clerk socios ni puerta. 0 usuarios Clerk actuales; no se inventan identidades ni se borran fichas históricas. La prueba real de titularidad y step-up está pendiente.",
+    "migrationScope": "two-admins-only",
+    "expectedAdminGoogleProfiles": 2,
+    "expectedClerkAccounts": 2,
+    "verifiedAdminGoogleLinks": 0,
+    "verifiedAdminD1Links": 0,
+    "verifiedNonAdminClerkLinks": 0,
+    "adminAccountOwnerProofConfirmed": false,
+    "nonAdminMigrationEnabled": false,
+    "preservedHistoricalNonAdminProfiles": 5,
+    "explanation": "Solo los 2 administradores originales Google entran en Clerk. Los otros 5 perfiles (puerta/socios) permanecen intactos en D1 y NO se crean en Clerk. Se espera el primer OAuth real de los 2 titulares; sin correos/subject vinculados todavía, la producción sigue bloqueada."
   }
 }
