@@ -29,15 +29,27 @@ export async function selfRegisterClerkMember(env,clerkUserId) {
  // actually verified Google->admin linkage in D1 on every new enrollment.
  const ownerId=env.CLERK_OWNER_USER_ID;
  if(!USER_ID.test(ownerId||"")||clerkUserId===ownerId)return null;
- const owner=await env.DB.prepare(
-  "SELECT 1 AS verified FROM auth_clerk_links l "+
-  "JOIN profiles p ON p.id=l.profile_id "+
-  "JOIN auth_identity_links old ON old.profile_id=l.profile_id "+
-  "AND old.provider='google' AND old.provider_subject=l.evidence_subject "+
-  "WHERE l.clerk_user_id=? AND l.link_method='migration_confirmed' "+
-  "AND l.evidence_provider='google' AND l.verified_at IS NOT NULL "+
-  "AND p.role='admin' LIMIT 1"
- ).bind(ownerId).first();
+ let owner;
+ try{
+  owner=await env.DB.prepare(
+   "SELECT 1 AS verified FROM auth_clerk_links l "+
+   "JOIN profiles p ON p.id=l.profile_id "+
+   "JOIN auth_identity_links old ON old.profile_id=l.profile_id "+
+   "AND old.provider='google' AND old.provider_subject=l.evidence_subject "+
+   "WHERE l.clerk_user_id=? AND l.link_method='migration_confirmed' "+
+   "AND l.evidence_provider='google' AND l.verified_at IS NOT NULL "+
+   "AND p.role='admin' LIMIT 1"
+  ).bind(ownerId).first();
+  if(!owner){
+   // Owner may have chosen a NEW admin profile rather than their old one.
+   // The bootstrap table is inserted only after a verified Google login.
+   owner=await env.DB.prepare(
+    "SELECT 1 AS verified FROM auth_clerk_owner_admins b "+
+    "JOIN profiles p ON p.id=b.profile_id "+
+    "WHERE b.clerk_user_id=? AND p.role='admin' LIMIT 1"
+   ).bind(ownerId).first();
+  }
+ }catch{return null;}
  if(!owner)return null;
 
  const existing=await findNativeClerkMember(env,clerkUserId);
