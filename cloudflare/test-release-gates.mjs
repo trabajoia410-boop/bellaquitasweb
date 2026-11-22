@@ -21,7 +21,7 @@ assert.equal(actual.freeOnlyVerified,false,
 assert.equal(actual.cpu10msVerified,false,
   'No fingir que rutas KDF y vídeo ya están por debajo de 10ms sin perfil real');
 assert.equal(actual.clerkProductionReady,false,
-  'Clerk con DNS/Google correcto pero 0 de 7 identidades vinculadas NO autoriza producción');
+  'Clerk sin los dos administradores vinculados NO autoriza producción');
 assert.equal(actual.clerkDnsSafe,true,
   'DMARC Hostinger validado y replicado en zona pending sin alterar los registros originales');
 assert.equal(data.phase6ClerkProduction.productionDomainVerified,true);
@@ -157,9 +157,10 @@ fake.phase6DnsVerification.clerkDmarcOriginalPolicyReviewed=true;
 fake.phase6DnsVerification.pendingZoneDnsRecordCount=16;
 fake.phase6ClerkProduction.productionDomainVerified=true;
 fake.phase6ClerkProduction.googleOauthProductionConfigured=true;
-fake.phase6ClerkProduction.verifiedGoogleLinks=6;
-fake.phase6ClerkProduction.verifiedEmailLinks=1;
-fake.phase6ClerkProduction.verifiedD1Links=7;
+fake.phase6ClerkProduction.currentProductionUsers=2;
+fake.phase6ClerkProduction.verifiedAdminGoogleLinks=2;
+fake.phase6ClerkProduction.verifiedAdminD1Links=2;
+fake.phase6ClerkProduction.adminAccountOwnerProofConfirmed=true;
 fake.phase6ClerkProduction.emailRecoveryProvenOnFinalDomain=true;
 fake.phase6ClerkProduction.authenticatedAccountsQaPassed=true;
 fake.phase6ClerkProduction.adminStepUpQaPassed=true;
@@ -316,13 +317,20 @@ for(const requirement of [
  assert.equal(evaluateRelease(notReady).readyForControlledPublication,false,
   'No publicar a producción si falta '+requirement);
 }
-// No confundir GitHub QA sintética con migración real de siete cuentas.
+// Clerk en producción solo puede contener los dos administradores.
 for (const [field,value] of [
  ['productionDomainVerified',false],
  ['googleOauthProductionConfigured',false],
- ['verifiedGoogleLinks',5],
- ['verifiedEmailLinks',0],
- ['verifiedD1Links',6],
+ ['migrationScope','all-users'],
+ ['expectedAdminGoogleProfiles',6],
+ ['expectedClerkAccounts',7],
+ ['currentProductionUsers',7],
+ ['verifiedAdminGoogleLinks',1],
+ ['verifiedAdminD1Links',1],
+ ['verifiedNonAdminClerkLinks',1],
+ ['adminAccountOwnerProofConfirmed',false],
+ ['nonAdminMigrationEnabled',true],
+ ['preservedHistoricalNonAdminProfiles',0],
  ['emailRecoveryProvenOnFinalDomain',false],
  ['authenticatedAccountsQaPassed',false],
  ['adminStepUpQaPassed',false],
