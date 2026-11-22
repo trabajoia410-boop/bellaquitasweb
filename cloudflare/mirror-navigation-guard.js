@@ -6,15 +6,27 @@
 export function fixMirrorNavigation(source){
  if(typeof source!=="string")throw Error("Renderer source expected");
  let result=source;
+ // Los cinco cambios de línea se realizan sobre UNA sola copia de líneas.
+ // Antes se hacía split+join del renderer completo en cada llamada (5 veces).
+ let pendingLines=null;
  const line=(prefix,value)=>{
-  const lines=result.split("\n");
-  const matches=lines.map((x,i)=>x.startsWith(prefix)?i:-1).filter(i=>i>=0);
-  if(matches.length!==1)throw Error("Navigation renderer changed: "+prefix);
-  lines[matches[0]]=value;
-  result=lines.join("\n");
+  if(pendingLines===null)pendingLines=result.split("\n");
+  let found=-1;
+  for(let i=0;i<pendingLines.length;i++){
+   if(!pendingLines[i].startsWith(prefix))continue;
+   if(found!==-1)throw Error("Navigation renderer changed: "+prefix);
+   found=i;
+  }
+  if(found===-1)throw Error("Navigation renderer changed: "+prefix);
+  pendingLines[found]=value;
  };
  const one=(from,to)=>{
-  if(!result.includes(from)||result.split(from).length!==2)throw Error("Navigation marker changed: "+from.slice(0,100));
+  if(pendingLines!==null){result=pendingLines.join("\n");pendingLines=null;}
+  // indexOf evita alocar un array completo de cada marcador para comprobar
+  // unicidad y conserva el fallo seguro si falta o aparece duplicado.
+  const first=result.indexOf(from);
+  if(first<0||result.indexOf(from,first+from.length)!==-1)
+   throw Error("Navigation marker changed: "+from.slice(0,100));
   result=result.replace(from,to);
  };
  // A logged-in administrator still has their normal member space, but
