@@ -38,9 +38,11 @@ export function clerkLoginPage(request,env){
  const config=productionClerkUiConfig(env);
  if(!config||url.origin!==ORIGIN)return unavailable(404);
  if(url.pathname==="/acceso")return Response.redirect(ORIGIN+"/acceso/"+url.search,308);
- // Never accept a return URL; the only post-login paths are fixed.
- const admin=url.searchParams.get("return")==="administracion";
- const target=admin?"/administracion/":"/#/mi-espacio";
+ // Los únicos usuarios de Clerk son los dos admins originales.
+ // Ignorar return / cualquier ruta de socio; ambos llegan siempre a
+ // administración y requieren step-up adicional en el servidor.
+ const admin=true;
+ const target="/administracion/";
  const nonce=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
  const inline=String.raw`
 (()=>{
