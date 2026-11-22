@@ -1445,7 +1445,7 @@
     "jwtVerificationFreeCpuTested": false,
     "billingAddonsDisabled": true,
     "noNewAccountsCreated": false,
-    "note": "User requested precreate only their one Google-email Clerk account, then enable future self-service signups once site launches, with new users defaulting to socio and admin promoted only by protected BF admin panel. One production user exists, no verified external Google subject or verified D1 linkage. Do not open signups or grant admin from email alone.",
+    "note": "One Clerk user exists, email verified but no external Google account linked. The owner-claim endpoint is prepared in the migration branch only, disabled unless pinned owner ID, Clerk Backend API secret, signed fresh Clerk JWT and verified Google provider subject match the old admin identity in D1. No admin link or profile/points transfer has been made.",
     "migrationScope": "one-seeded-owner-with-future-self-signup",
     "expectedAdminGoogleProfiles": 2,
     "expectedClerkAccounts": 1,
@@ -1463,6 +1463,14 @@
     "futureSelfSignupEnabled": false,
     "newClerkAccountsDefaultRole": "socio",
     "futureSelfSignupSafeProfileCreationTested": false,
-    "adminPromotionOnlyThroughExistingProtectedPanel": true
+    "adminPromotionOnlyThroughExistingProtectedPanel": true,
+    "ownerHistoricalProfileLinkMechanismPrepared": true,
+    "ownerClaimPath": "/v1/auth/clerk/claim-original",
+    "ownerClaimRequiresVerifiedOriginalGoogleSubject": true,
+    "ownerClaimRequiresFreshClerkVerification": true,
+    "ownerClaimRequiresOwnerSpecificAccountId": true,
+    "ownerClaimRequiresBackendClerkVerification": true,
+    "ownerClaimLiveEnabled": false,
+    "ownerClaimVerifiedGoogleExternalAccountCount": 0
   }
 }
