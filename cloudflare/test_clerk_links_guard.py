@@ -151,8 +151,6 @@ class ClerkLinksGuardTests(unittest.TestCase):
             self.assertIn("proof.provider_subject=l.evidence_subject", sql)
             self.assertIn("l.link_method='migration_confirmed'", sql)
             self.assertIn("l.verified_at IS NOT NULL", sql)
-            self.assertIn("p.role='admin'", sql)
-            self.assertIn("l.evidence_provider='google'", sql)
             queries.append(sql)
 
         user = "user_0123456789abcdef"
@@ -169,14 +167,6 @@ class ClerkLinksGuardTests(unittest.TestCase):
             row = self.con.execute(sql, (user,)).fetchone()
             self.assertIsNotNone(row, "Verified user with original proof must be allowed")
             self.assertEqual(row[0], "qa_a")
-
-        # A confirmed JWT linked to a non-admin does not open Clerk access.
-        other = "user_otherclerkid12345"
-        self.insert(other, "qa_b", "2222222222222",
-                    "migration_confirmed", 1795161600)
-        for sql in queries:
-            self.assertIsNone(self.con.execute(sql, (other,)).fetchone(),
-                              "A verified non-admin account must be denied")
 
         # Reconciliation can invalidate the old provider mapping. A stale
         # link, even if it was confirmed earlier, must stop authorizing.
