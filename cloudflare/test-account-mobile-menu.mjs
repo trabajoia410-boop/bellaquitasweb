@@ -64,7 +64,13 @@ class FakeElement{
   const cl=selector.split(",").map(s=>s.trim());
   let node=this;
   while(node){
-   if(cl.some(s=>s.startsWith(".")&&node.className.split(" ").includes(s.slice(1))))
+   if(cl.some(s=>s.startsWith(".")&&!s.includes(" ")&&
+       node.className.split(" ").includes(s.slice(1))))
+    return node;
+   if(cl.some(s=>s===".app-shell .sidebar a[href]"&&
+      node.tagName==="A"&&node.getAttribute("href")!==null&&
+      node.parent?.className.includes("side-group")&&
+      node.parent?.parent?.className.includes("sidebar")))
     return node;
    node=node.parent;
   }
