@@ -4,8 +4,8 @@
  * that flag alone NEVER proves control and NEVER grants administrator access.
  *
  * Before creating a new admin D1 profile, require a real recently verified
- * Clerk JWT, a Google OAuth account reported verified by Clerk Backend API,
- * AND the actual verified Google provider email matching the pinned owner.
+ * Clerk JWT, a subsequent real Clerk sign-in (email code or Google), and
+ * a matching primary email on the single pinned Clerk owner account.
  *
  * All old profiles, balances and Google mappings are left completely intact.
  * No route is publicly enabled until Cloudflare production release approval.
@@ -17,7 +17,6 @@ const HEAD={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no
  "X-Robots-Tag":"noindex, nofollow","X-Content-Type-Options":"nosniff"};
 const reply=(value,status)=>new Response(JSON.stringify(value),{status,headers:HEAD});
 const USER=/^user_[A-Za-z0-9]{10,128}$/;
-const SUBJECT=/^[0-9]{1,64}$/;
 const EMAIL=/^[A-Za-z0-9.!#$%&'*+\/?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const normalize=s=>typeof s==="string"?s.trim().toLowerCase():"";
 
@@ -65,33 +64,33 @@ export async function clerkNewAdminBootstrapRoute(
   account=await readBoundedJson(res);
  }catch{return reply({error:"No pudimos verificar la identidad con Clerk"},503);}
  if(!account||account.id!==jwt.subject||account.banned===true||
-    account.locked===true||!Array.isArray(account.external_accounts)||
-    !Number.isFinite(account.last_sign_in_at)||account.last_sign_in_at<=0)
-  return reply({error:"Falta demostrar un inicio de sesión real en Clerk"},403);
- // A pre-created API email may show "verified" without possession proof.
- // Only the separately VERIFIED Google provider's email satisfies this.
- const matches=account.external_accounts.filter(g=>
-  (g.provider==="oauth_google"||g.provider==="google")&&
-  g.verification?.status==="verified"&&
-  SUBJECT.test(g.provider_user_id||"")&&
-  normalize(g.email_address)===normalize(env.CLERK_OWNER_EMAIL));
- if(matches.length!==1)
-  return reply({error:"Conecta el Google correspondiente a tu correo para verificar que eres el propietario"},409);
- const subject=matches[0].provider_user_id;
- let current,legacy,previous;
+    account.locked===true||!Array.isArray(account.email_addresses)||
+    !Number.isSafeInteger(account.created_at)||
+    !Number.isSafeInteger(account.last_sign_in_at)||
+    account.last_sign_in_at<=account.created_at)
+  return reply({error:"Primero debes iniciar sesión realmente en Clerk"},403);
+ // The API-created email initially reports 'verified' WITHOUT a real login.
+ // Requiring a signed fresh fva and last_sign_in_at after account creation
+ // prevents auto-provisioned emails from immediately receiving admin access.
+ const primary=account.email_addresses.filter(e=>
+  e.id===account.primary_email_address_id&&
+  e.verification?.status==="verified"&&
+  normalize(e.email_address)===normalize(env.CLERK_OWNER_EMAIL));
+ if(primary.length!==1)
+  return reply({error:"Tu cuenta de Clerk no corresponde al correo autorizado"},403);
+ let current,previous,nativeRegistration;
  try{
   current=await findOwnerBootstrap(env,jwt.subject);
-  legacy=await env.DB.prepare(
-   "SELECT 1 AS found FROM auth_identity_links "+
-   "WHERE provider='google' AND provider_subject=? LIMIT 1"
-  ).bind(subject).first();
   previous=await env.DB.prepare(
    "SELECT 1 AS found FROM auth_clerk_links WHERE clerk_user_id=? LIMIT 1"
   ).bind(jwt.subject).first();
+  nativeRegistration=await env.DB.prepare(
+   "SELECT 1 AS found FROM auth_clerk_registrations "+
+   "WHERE clerk_user_id=? LIMIT 1"
+  ).bind(jwt.subject).first();
  }catch{return reply({error:"La base de datos aún no está preparada"},503);}
- // Never create a duplicate when an existing Google profile is recoverable.
- if(legacy||previous)
-  return reply({error:"Esta identidad ya existe en la base original; utiliza la vinculación histórica"},409);
+ if(previous||nativeRegistration)
+  return reply({error:"Esta cuenta ya tiene otra ficha; no se crearán duplicados"},409);
  if(current){
   if(current.role==="admin")
    return reply({authorized:true,newAdminProfile:true,existing:true},200);
@@ -107,9 +106,10 @@ export async function clerkNewAdminBootstrapRoute(
     "VALUES (?,'Administrador Bellaquitas','admin',?,0,0,0)"
    ).bind(id,memberCode),
    env.DB.prepare(
-    "INSERT INTO auth_clerk_owner_admins(clerk_user_id,profile_id,google_subject) "+
-    "VALUES (?,?,?)"
-   ).bind(jwt.subject,id,subject)
+    "INSERT INTO auth_clerk_owner_admins"+
+    "(clerk_user_id,profile_id,evidence_type,signed_in_at_ms) "+
+    "VALUES (?,?,'clerk_recent_verified_session',?)"
+   ).bind(jwt.subject,id,account.last_sign_in_at)
   ]);
  }catch{
   // Unique constraints and triggers stop duplicates even in races.
