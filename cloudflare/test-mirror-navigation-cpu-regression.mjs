@@ -55,8 +55,10 @@ assert.equal(MIRROR_SNAPSHOT["app.js"],snapshot,
 const scenarios=[
  snapshot.replace("function destinationForUser(){","function unknownDestination(){"),
  snapshot.replace("function destinationForUser(){","function destinationForUser(){\nfunction destinationForUser(){"),
- snapshot.replace('href="#/editor">✎ Editar web</a>','href="#/bad-editor">✎ Editar web</a>'),
- snapshot.replace('href="#/editor">✎ Editar web</a>','href="#/editor">✎ Editar web</a> href="#/editor">✎ Editar web</a>')
+ snapshot.replace("${current.role==='admin'?t('Panel administrador'):'Bellaquitas Club'}",
+                  "${current.role==='admin'?t('Panel X'):'Bellaquitas Club'}"),
+ snapshot.replace("${current.role==='admin'?t('Panel administrador'):'Bellaquitas Club'}",
+                  "${current.role==='admin'?t('Panel administrador'):'Bellaquitas Club'}${current.role==='admin'?t('Panel administrador'):'Bellaquitas Club'}")
 ];
 for(const [i,input] of scenarios.entries()){
  assert.throws(()=>previousFixMirrorNavigation(input),Error,"Legacy guard test "+i);
