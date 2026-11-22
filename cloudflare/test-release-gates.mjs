@@ -169,6 +169,29 @@ fake.phase6ClerkProduction.adminStepUpQaPassed=true;
 fake.phase6ClerkProduction.legacyPasswordKdfRemovedFromAllProductionRoutes=true;
 fake.phase6ClerkProduction.jwtVerificationFreeCpuTested=true;
 
+// Simulación alternativa: el dueño decidió usar una ficha ADMIN nueva
+// bajo SU userId Clerk tras primer login real por correo/Google; NO se
+// exige casar el subject Google histórico si todos los otros controles pasan.
+const newOwnerExample=structuredClone(fake);
+newOwnerExample.phase6ClerkProduction.initialOwnerGoogleIdentityVerified=false;
+newOwnerExample.phase6ClerkProduction.initialOwnerD1AdminLinkVerified=false;
+newOwnerExample.phase6ClerkProduction.ownerBootstrapRealClerkSignInVerified=true;
+newOwnerExample.phase6ClerkProduction.ownerBootstrapEmailAndUserIdPinned=true;
+newOwnerExample.phase6ClerkProduction.ownerBootstrapD1AdminMappingVerified=true;
+newOwnerExample.phase6ClerkProduction.ownerBootstrapLegacyProfilesPreserved=true;
+assert.equal(evaluateRelease(newOwnerExample).clerkProductionReady,true,
+ 'Clerk podrá gestionar al dueño como nuevo admin tras inicio real verificado');
+for(const field of [
+ 'ownerBootstrapRealClerkSignInVerified','ownerBootstrapEmailAndUserIdPinned',
+ 'ownerBootstrapD1AdminMappingVerified','ownerBootstrapLegacyProfilesPreserved'
+]){
+ const unsafe=structuredClone(newOwnerExample);
+ unsafe.phase6ClerkProduction[field]=false;
+ assert.equal(evaluateRelease(unsafe).clerkProductionReady,false,
+  'El nuevo administrador requiere todas las pruebas, falta '+field);
+}
+
+
 // Simulación: solo en un corte real se podrán marcar estas cuatro evidencias.
 fake.phase6PreproductionDb.realUsersImported = true;
 fake.phase6PreproductionDb.productionWorkerConfigured = true;
