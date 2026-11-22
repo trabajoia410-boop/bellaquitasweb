@@ -77,7 +77,7 @@ assert.equal(blocked.headers.get("Set-Cookie"),null);
 const inline=adminHtml.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(inline);
 const script=new vm.Script(inline,{filename:"synthetic-clerk-login.js"});
-async function browser({html=adminHtml,exchange=200,claim=403,retryExchange=null,step=200,signed=true,reverify=false,lang="es"}={}){
+async function browser({html=adminHtml,exchange=200,claim=403,bootstrap=503,retryExchange=null,step=200,signed=true,reverify=false,lang="es"}={}){
  const actionHandlers=new Map(),events=new Map();
  const els={status:{textContent:""},
   continue:{disabled:true,addEventListener(name,fn){actionHandlers.set("continue:"+name,fn);}},
@@ -104,6 +104,7 @@ async function browser({html=adminHtml,exchange=200,claim=403,retryExchange=null
    paths.push({path,opts});
    let status=exchange;
    if(path==="/v1/auth/clerk/claim-original")status=claim;
+   else if(path==="/v1/auth/clerk/bootstrap-new-admin")status=bootstrap;
    else if(path.includes("/admin/step-up"))status=step;
    else if(path==="/v1/auth/clerk/exchange"){exchangeCount++;status=exchangeCount>1&&retryExchange!==null?retryExchange:exchange;}
    return new Response(JSON.stringify({}),{status});
@@ -134,7 +135,8 @@ const noLink=await browser({exchange:403});
 assert.deepEqual(noLink.redirects,[]);
 assert.deepEqual(noLink.tabProof,[]);
 assert.deepEqual(noLink.paths.map(x=>x.path),[
- "/v1/auth/clerk/exchange","/v1/auth/clerk/claim-original"
+ "/v1/auth/clerk/exchange","/v1/auth/clerk/claim-original",
+ "/v1/auth/clerk/bootstrap-new-admin"
 ]);
 const repairedOwner=await browser({exchange:403,claim:200,retryExchange:200});
 assert.deepEqual(repairedOwner.paths.map(x=>x.path),[
@@ -143,6 +145,20 @@ assert.deepEqual(repairedOwner.paths.map(x=>x.path),[
 ]);
 assert.deepEqual(repairedOwner.redirects,["/administracion/"]);
 assert.deepEqual(repairedOwner.tabProof,[["bf_admin_tab_login","1"]]);
+const newAdmin=await browser({
+ exchange:403,claim:403,bootstrap:200,retryExchange:200
+});
+assert.deepEqual(newAdmin.paths.map(x=>x.path),[
+ "/v1/auth/clerk/exchange","/v1/auth/clerk/claim-original",
+ "/v1/auth/clerk/bootstrap-new-admin","/v1/auth/clerk/exchange",
+ "/v1/auth/clerk/admin/step-up"
+]);
+assert.deepEqual(newAdmin.redirects,["/administracion/"]);
+assert.deepEqual(newAdmin.tabProof,[["bf_admin_tab_login","1"]]);
+const noGoogle=await browser({exchange:403,claim:409,bootstrap:200});
+assert.deepEqual(noGoogle.paths.map(x=>x.path),[
+ "/v1/auth/clerk/exchange","/v1/auth/clerk/claim-original"
+],"Unverified Google login must not create a new admin");
 const notOwner=await browser({exchange:403,claim:403});
 assert.equal(notOwner.tabProof.length,0);
 assert.equal(notOwner.redirects.length,0);
