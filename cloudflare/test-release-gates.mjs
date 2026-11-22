@@ -39,6 +39,20 @@ assert.equal(currentCpuAudit?.http200SampleRowsOver10ms, 7);
 assert.equal(currentCpuAudit?.http206SampleRowsOver10ms, 0);
 assert.equal(currentCpuAudit?.realClerkJwtProfiled, false);
 assert.equal(currentCpuAudit?.freeTierCpuCertified, false);
+const optimizedCpu = data.phase6CpuSafety.stagingRendererOptimizationAudit20261122;
+assert.equal(optimizedCpu?.deployedVersion, 'ace430e1-75f1-4097-9e4f-f65d942d8dac');
+assert.equal(optimizedCpu?.buildOutcome, 'success');
+assert.equal(optimizedCpu?.staticSnapshotByteParityVerified, true);
+assert.equal(optimizedCpu?.githubPostDeployStagingQaPassed, true);
+assert.equal(optimizedCpu?.totalSampled, 123);
+assert.equal(optimizedCpu?.totalOver10ms, 0);
+assert.ok(optimizedCpu?.optimizedNodeCpu12IterationsMs < optimizedCpu?.originalNodeCpu12IterationsMs,
+  'La optimización debe reducir CPU orientativa sin cambiar bytes');
+assert.equal(optimizedCpu?.actualClerkJwtProfiled, false);
+assert.equal(optimizedCpu?.fullProductionCpuCertified, false,
+  'Una muestra favorable sin JWT Clerk no permite certificar Workers Free');
+assert.equal(actual.cpu10msVerified, false,
+  'Una mejora de staging no cambia automáticamente los gates del corte');
 assert.equal(data.phase6CpuSafety.realStagingCpuMaxBelow10ms, false);
 assert.equal(actual.cpu10msVerified, false,
   'El staging vigente no es compatible con un certificado CPU 10 ms');
