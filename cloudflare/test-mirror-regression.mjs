@@ -77,8 +77,20 @@ await expect("/v1/mirror/public/photos","GET",null,base,200);
 const snapshot=loadModule("mirror-snapshot.js","MIRROR_SNAPSHOT",{});
 for(const path of ["index.html","app.js","styles.css",
  "locale-fr.js","assets/qr-local.js","assets/jsqr-local.js"]){
- assert.equal(snapshot[path],readFileSync(join(here,"..",path),"utf8"),
-  path+" debe conservarse idéntico a la fuente visual");
+ const actual=readFileSync(join(here,"..",path),"utf8");
+ // ÚNICA excepción intencional: script aislado para el menú de Mi cuenta
+ // en móvil. La copia visual histórica permanece inmutable en Git, y el
+ // espejo carga el mismo módulo mediante /espejo/account-mobile-menu.js.
+ const allowed=path==="index.html"
+  ?actual.replace('  <script type="module" src="account-mobile-menu.js"></script>\\n',"")
+  :actual;
+ if(path==="index.html"){
+  assert.equal(actual.split('src="account-mobile-menu.js"').length,2,
+   "No permitir otras inclusiones ni duplicaciones del nuevo script móvil");
+  assert.match(file("web-mirror.js"),/\\/espejo\\/account-mobile-menu\\.js/);
+ }
+ assert.equal(snapshot[path],allowed,
+  path+" debe conservar el diseño original, salvo el menú móvil autorizado");
 }
 // La copia congelada no depende de solicitudes dinámicas a Supabase.
 const mirror=file("web-mirror.js");
