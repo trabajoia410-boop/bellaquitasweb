@@ -274,8 +274,13 @@ export async function mirrorRoute(request,env){
   }
   if(path==="/espejo/admin-newtab.js")return js(MIRROR_ADMIN_NEW_TAB);
   // Public mobile account navigation from the SAME pure function as index.html.
-  if(path==="/espejo/account-mobile-menu.js")
-   return js("("+setupMobileAccountMenu.toString()+")(document);");
+  if(path==="/espejo/account-mobile-menu.js"){
+   // Cloudflare/esbuild injects __name() calls into function.toString().
+   // The source module runs directly in the public site, but in the mirror
+   // its isolated function must have this harmless naming helper too.
+   // Keep the helper private to this separate script, no globals exposed.
+   return js("(()=>{const __name=(fn)=>fn;("+setupMobileAccountMenu.toString()+")(document);})();");
+  }
   if(path==="/espejo/locale-fr.js"){
    return js(await original("locale-fr.js"));
   }
