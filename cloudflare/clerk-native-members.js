@@ -24,6 +24,22 @@ export async function selfRegisterClerkMember(env,clerkUserId) {
  if(!USER_ID.test(clerkUserId||""))return null;
  if(typeof env.DB?.prepare!=="function"||typeof env.DB?.batch!=="function")return null;
 
+ // Do not seed the original owner's existing D1 profile as a new member.
+ // A boolean deployment flag is not proof: require the owner ID and the
+ // actually verified Google->admin linkage in D1 on every new enrollment.
+ const ownerId=env.CLERK_OWNER_USER_ID;
+ if(!USER_ID.test(ownerId||"")||clerkUserId===ownerId)return null;
+ const owner=await env.DB.prepare(
+  "SELECT 1 AS verified FROM auth_clerk_links l "+
+  "JOIN profiles p ON p.id=l.profile_id "+
+  "JOIN auth_identity_links old ON old.profile_id=l.profile_id "+
+  "AND old.provider='google' AND old.provider_subject=l.evidence_subject "+
+  "WHERE l.clerk_user_id=? AND l.link_method='migration_confirmed' "+
+  "AND l.evidence_provider='google' AND l.verified_at IS NOT NULL "+
+  "AND p.role='admin' LIMIT 1"
+ ).bind(ownerId).first();
+ if(!owner)return null;
+
  const existing=await findNativeClerkMember(env,clerkUserId);
  if(existing)return existing;
  // Never treat a pending legacy link as an invitation to open a second
