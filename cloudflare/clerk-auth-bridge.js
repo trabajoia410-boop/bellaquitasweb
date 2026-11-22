@@ -1,3 +1,4 @@
+import {findNativeClerkMember} from "./clerk-native-members.js";
 /**
  * Bellaquitas Fest - Clerk JWT read-only identity adapter (phase 6).
  * Does NOT create identities, change points, create BF sessions or grant admin.
@@ -186,6 +187,10 @@ export async function clerkIdentityRoute(request,env){
  }catch{
   // Missing schema is not a reason to create accounts or bypass mapping.
   return reply({error:"Vinculación todavía no preparada"},503);
+ }
+ if(!row&&env?.CLERK_NATIVE_LOGIN_ENABLED==="yes") {
+  try{row=await findNativeClerkMember(env,identity.subject);}
+  catch{return reply({error:"Registro Clerk todavía no disponible"},503);}
  }
  if(!row)return reply({authenticated:false,error:"Identidad sin vinculación verificada"},403);
  // Admin role is only informational; this read-only endpoint cannot open the
