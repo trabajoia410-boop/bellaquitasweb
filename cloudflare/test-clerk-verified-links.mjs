@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
-import {planClerkVerifiedLinks} from "./plan-clerk-verified-links.mjs";
+import {planClerkVerifiedLinks,planClerkAdminLinks} from "./plan-clerk-verified-links.mjs";
 const uuid=x=>"00000000-0000-4000-8000-"+String(x).padStart(12,"0");
 const original=Array.from({length:6},(_,i)=>({
  provider:"google",provider_subject:String(1000000000000+i),profile_id:uuid(i+1)
@@ -64,3 +64,41 @@ assert.throws(()=>planClerkVerifiedLinks({originalGoogleLinks:original,
  {provider:"google",providerUserId:original[1].provider_subject,verification:{status:"verified"}}
  ]}]}),/varias identidades/);
 console.log("PASS: 6 Google original->Clerk por providerUserId exacto, 0 enlaces por email; rechaza suplantación y duplicados sin escritura.");
+
+
+const twoAdmins=original.slice(0,2).map(x=>({...x,role:"admin"}));
+const adminUsers=users.slice(0,2);
+const adminOnly=planClerkAdminLinks({
+ originalAdminGoogleLinks:twoAdmins,clerkUsers:adminUsers
+});
+assert.equal(adminOnly.migrationScope,"two-admins-only");
+assert.equal(adminOnly.expectedClerkAccounts,2);
+assert.equal(adminOnly.verifiedAdminGoogleMatches,2);
+assert.equal(adminOnly.pendingAdminAccounts,0);
+assert.equal(adminOnly.adminCohortComplete,true);
+assert.equal(adminOnly.fullCutoverReady,false);
+assert.equal(adminOnly.productionWriteAuthorized,false);
+assert.equal(adminOnly.nonAdminClerkAccessAuthorized,false);
+assert.equal(adminOnly.historicalNonAdminProfilesPreserved,true);
+assert.equal(adminOnly.links.length,2);
+const noAdmins=planClerkAdminLinks({originalAdminGoogleLinks:twoAdmins,clerkUsers:[]});
+assert.equal(noAdmins.pendingAdminAccounts,2);
+assert.equal(noAdmins.adminCohortComplete,false);
+// Cuentas ajenas, aunque tengan Google comprobado, NO se crean ni enlazan.
+const extraMembers=planClerkAdminLinks({
+ originalAdminGoogleLinks:twoAdmins,clerkUsers:users
+});
+assert.equal(extraMembers.adminCohortComplete,false);
+assert.equal(extraMembers.unlinkedClerkUsers,4);
+assert.throws(()=>planClerkAdminLinks({originalAdminGoogleLinks:[
+ ...twoAdmins,{...original[2],role:"socio"}
+],clerkUsers:[]}),/exactamente las dos/);
+assert.throws(()=>planClerkAdminLinks({originalAdminGoogleLinks:[
+ twoAdmins[0],{...twoAdmins[1],role:"socio"}
+],clerkUsers:[]}),/administradores/);
+assert.equal(planClerkAdminLinks({
+ originalAdminGoogleLinks:twoAdmins,
+ clerkUsers:adminUsers.map(u=>({...u,externalAccounts:[]}))
+}).verifiedAdminGoogleMatches,0,
+ "No activar cuentas administradoras únicamente por dirección de correo");
+console.log("PASS: Clerk solamente para los dos administradores Google originales, 0 socios, sin escrituras.");
