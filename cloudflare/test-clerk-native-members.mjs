@@ -7,13 +7,16 @@ import {findNativeClerkMember,selfRegisterClerkMember} from "./clerk-native-memb
 const owner="user_ownerexample12345",newUser="user_futuremember123456789";
 const rows=new Map();
 let batchCalls=0,writes=0;
+let originalOwnerLinked=true,newOwnerBootstrapped=false;
 const db={
  prepare(sql){
   if(sql.startsWith("SELECT p.id,p.name,p.role"))return {bind(id){
    return {first:async()=>rows.get(id)||null};
   }};
   if(sql.includes("FROM auth_clerk_links")&&sql.startsWith("SELECT 1"))
-   return {bind(id){return {first:async()=>id===owner?{present:1}:null};}};
+   return {bind(id){return {first:async()=>id===owner&&originalOwnerLinked?{present:1}:null};}};
+  if(sql.startsWith("SELECT 1")&&sql.includes("FROM auth_clerk_owner_admins"))
+   return {bind(id){return {first:async()=>id===owner&&newOwnerBootstrapped?{verified:1}:null};}};
   if(sql.startsWith("INSERT INTO profiles"))return {bind(id,code){
    assert.match(sql,/VALUES \(\?,'Socio Bellaquitas','socio',\?,0,0,0\)/);
    return {type:"profile",id,code};
@@ -70,6 +73,22 @@ rows.get(newUser).role="admin"; // Only the protected admin panel may do this in
 assert.equal((await findNativeClerkMember({DB:db},newUser)).role,"admin",
  "Roles are sourced from D1, not Clerk JWT claims or email");
 assert.equal(batchCalls,1);
+
+// Same member registration flow works after a NEW owner admin was created
+// through a genuinely verified Clerk first-factor sign-in.
+originalOwnerLinked=false;
+newOwnerBootstrapped=true;
+const newAdminEnv={...env,CLERK_OWNER_GOOGLE_BOUND:"no",
+ CLERK_OWNER_AUTH_CONFIRMED:"yes"};
+const freshUser="user_othernewmember987654321";
+const fresh=await selfRegisterClerkMember(newAdminEnv,freshUser);
+assert.equal(fresh.role,"socio");
+assert.equal(fresh.points,0);
+assert.equal(batchCalls,2);
+assert.equal(writes,2);
+assert.equal(await selfRegisterClerkMember(
+ {...newAdminEnv,CLERK_OWNER_AUTH_CONFIRMED:"no"},
+ "user_blockednewmember1234567"),null);
 
 const sql=readFileSync("cloudflare/migrations/0010-clerk-new-members.sql","utf8");
 assert.match(sql,/auth_clerk_registrations/);
