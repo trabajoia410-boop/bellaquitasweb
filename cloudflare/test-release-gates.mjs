@@ -29,6 +29,20 @@ assert.equal(data.phase6ClerkProduction.googleOauthProductionConfigured,true);
 assert.equal(data.phase6ClerkProduction.currentProductionUsers,0);
 assert.equal(data.phase6DnsVerification.pendingZoneDnsRecordCount,16);
 assert.equal(data.phase6CpuSafety.realClerkJwtAndColdVideo206Profiled,false);
+const currentCpuAudit = data.phase6CpuSafety.latestDeployedStagingCpuAudit20261122;
+assert.equal(currentCpuAudit?.scriptVersion, '258d852c-753d-4443-9ff2-48c05c3bca22');
+assert.equal(currentCpuAudit?.sampleRows, 2463);
+assert.equal(currentCpuAudit?.sampleRowsOver10ms, 7);
+assert.ok(currentCpuAudit?.approximateMaxCpuUs > 10000,
+  'La CPU del staging vigente supera el umbral de Workers Free, no certificar');
+assert.equal(currentCpuAudit?.http200SampleRowsOver10ms, 7);
+assert.equal(currentCpuAudit?.http206SampleRowsOver10ms, 0);
+assert.equal(currentCpuAudit?.realClerkJwtProfiled, false);
+assert.equal(currentCpuAudit?.freeTierCpuCertified, false);
+assert.equal(data.phase6CpuSafety.realStagingCpuMaxBelow10ms, false);
+assert.equal(actual.cpu10msVerified, false,
+  'El staging vigente no es compatible con un certificado CPU 10 ms');
+
 assert.equal(data.phase6CpuSafety.lastReadOnlyCpuAudit?.freeCpuCertified,false,
   'Un muestreo real con CPU >10 ms nunca habilita el corte de producción');
 assert.ok(data.phase6CpuSafety.lastReadOnlyCpuAudit?.stagingSampleRowsOver10Ms>0,
