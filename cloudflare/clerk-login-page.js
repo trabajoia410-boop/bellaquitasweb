@@ -97,7 +97,14 @@ export function clerkLoginPage(request,env){
    if(!token){setStatus("Inicia sesión para continuar.");return;}
    const options={method:"POST",credentials:"same-origin",cache:"no-store",
     headers:{Authorization:"Bearer "+token,Accept:"application/json"}};
-   const result=await fetch("/v1/auth/clerk/exchange",options);
+   let result=await fetch("/v1/auth/clerk/exchange",options);
+   // On explicit Continue, let an existing admin recover the SAME old
+   // profile, but only if Clerk Backend proves the exact Google subject.
+   // The server refuses email-only or non-admin matches.
+   if(!result.ok&&result.status===403&&admin){
+    const claim=await fetch("/v1/auth/clerk/claim-original",options);
+    if(claim.ok)result=await fetch("/v1/auth/clerk/exchange",options);
+   }
    if(!result.ok){
     setStatus(result.status===403?
      "Tu cuenta Clerk todavía no está vinculada a tu ficha original de Bellaquitas. No hemos creado otra ficha.":
