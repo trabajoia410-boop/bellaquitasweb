@@ -21,6 +21,10 @@ BEGIN
     WHERE p.id=NEW.profile_id AND p.role='socio'
       AND p.points=0 AND p.lifetime_points=0 AND p.visits=0
   );
+  SELECT RAISE(ABORT,'Legacy profiles cannot be silently re-enrolled in Clerk')
+  WHERE EXISTS(
+    SELECT 1 FROM auth_identity_links source WHERE source.profile_id=NEW.profile_id
+  );
   SELECT RAISE(ABORT,'Clerk user already has original verified linkage')
   WHERE EXISTS (
     SELECT 1 FROM auth_clerk_links l WHERE l.clerk_user_id=NEW.clerk_user_id
