@@ -77,7 +77,7 @@ assert.equal(blocked.headers.get("Set-Cookie"),null);
 const inline=adminHtml.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(inline);
 const script=new vm.Script(inline,{filename:"synthetic-clerk-login.js"});
-async function browser({html=adminHtml,exchange=200,step=200,signed=true,reverify=false,lang="es"}={}){
+async function browser({html=adminHtml,exchange=200,claim=403,retryExchange=null,step=200,signed=true,reverify=false,lang="es"}={}){
  const actionHandlers=new Map(),events=new Map();
  const els={status:{textContent:""},
   continue:{disabled:true,addEventListener(name,fn){actionHandlers.set("continue:"+name,fn);}},
@@ -86,7 +86,7 @@ async function browser({html=adminHtml,exchange=200,step=200,signed=true,reverif
   "lang-es":{addEventListener(n,fn){actionHandlers.set("lang-es:"+n,fn);},setAttribute(){}},
   "lang-fr":{addEventListener(n,fn){actionHandlers.set("lang-fr:"+n,fn);},setAttribute(){}}};
  const paths=[],tabProof=[],redirects=[];
- let signOutCalls=0;
+ let signOutCalls=0,exchangeCount=0;
  const mockClerk={
   session:signed?{getToken:async()=>"fake.synthetic.token"}:null,
   load:async()=>{},addListener(){},mountUserButton(){},mountSignIn(){},
@@ -102,7 +102,11 @@ async function browser({html=adminHtml,exchange=200,step=200,signed=true,reverif
    getElementById:id=>els[id]},
   fetch:async(path,opts)=>{
    paths.push({path,opts});
-   return new Response(JSON.stringify({}),{status:path.includes("/admin/step-up")?step:exchange});
+   let status=exchange;
+   if(path==="/v1/auth/clerk/claim-original")status=claim;
+   else if(path.includes("/admin/step-up"))status=step;
+   else if(path==="/v1/auth/clerk/exchange"){exchangeCount++;status=exchangeCount>1&&retryExchange!==null?retryExchange:exchange;}
+   return new Response(JSON.stringify({}),{status});
   },
   Response,sessionStorage:{setItem:(k,v)=>tabProof.push([k,v])},
   location:{assign:t=>redirects.push(t)}
@@ -129,7 +133,19 @@ assert.ok(adminSuccess.paths.every(x=>x.opts.method==="POST"));
 const noLink=await browser({exchange:403});
 assert.deepEqual(noLink.redirects,[]);
 assert.deepEqual(noLink.tabProof,[]);
-assert.equal(noLink.paths.length,1);
+assert.deepEqual(noLink.paths.map(x=>x.path),[
+ "/v1/auth/clerk/exchange","/v1/auth/clerk/claim-original"
+]);
+const repairedOwner=await browser({exchange:403,claim:200,retryExchange:200});
+assert.deepEqual(repairedOwner.paths.map(x=>x.path),[
+ "/v1/auth/clerk/exchange","/v1/auth/clerk/claim-original",
+ "/v1/auth/clerk/exchange","/v1/auth/clerk/admin/step-up"
+]);
+assert.deepEqual(repairedOwner.redirects,["/administracion/"]);
+assert.deepEqual(repairedOwner.tabProof,[["bf_admin_tab_login","1"]]);
+const notOwner=await browser({exchange:403,claim:403});
+assert.equal(notOwner.tabProof.length,0);
+assert.equal(notOwner.redirects.length,0);
 const withoutStep=await browser({step:403});
 assert.equal(withoutStep.paths.length,2);
 assert.deepEqual(withoutStep.tabProof,[]);
