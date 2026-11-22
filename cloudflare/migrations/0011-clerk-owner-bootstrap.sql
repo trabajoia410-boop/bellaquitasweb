@@ -1,13 +1,13 @@
 -- Bellaquitas Fest: optional NEW owner administrator, only after actual
--- Clerk Google OAuth proof (not the API-seeded email's "verified" field).
+-- a fresh Clerk first-factor sign-in (not the API-seeded email's flag).
 -- This is ADDITIVE and deliberately leaves all historical profiles intact.
 CREATE TABLE IF NOT EXISTS auth_clerk_owner_admins (
   clerk_user_id TEXT PRIMARY KEY NOT NULL
     CHECK(clerk_user_id GLOB 'user_*' AND length(clerk_user_id) BETWEEN 15 AND 140),
   profile_id TEXT NOT NULL UNIQUE REFERENCES profiles(id) ON DELETE RESTRICT,
-  google_subject TEXT NOT NULL UNIQUE
-    CHECK(length(google_subject) BETWEEN 1 AND 64 AND
-      google_subject NOT GLOB '*[^0-9]*'),
+  evidence_type TEXT NOT NULL
+    CHECK(evidence_type='clerk_recent_verified_session'),
+  signed_in_at_ms INTEGER NOT NULL CHECK(signed_in_at_ms > 0),
   approved_at INTEGER NOT NULL DEFAULT (unixepoch()) CHECK(approved_at > 0)
 );
 -- One initial owner account per Bellaquitas installation, even under races.
@@ -16,10 +16,7 @@ BEFORE INSERT ON auth_clerk_owner_admins
 BEGIN
  SELECT RAISE(ABORT,'Owner administrator already provisioned')
  WHERE EXISTS(SELECT 1 FROM auth_clerk_owner_admins);
- SELECT RAISE(ABORT,'Bootstrap cannot seize original identity')
- WHERE EXISTS(SELECT 1 FROM auth_identity_links
-              WHERE provider='google' AND provider_subject=NEW.google_subject);
- SELECT RAISE(ABORT,'Bootstrap requires a fresh zero-balance admin profile')
+  SELECT RAISE(ABORT,'Bootstrap requires a fresh zero-balance admin profile')
  WHERE NOT EXISTS (
   SELECT 1 FROM profiles p
   WHERE p.id=NEW.profile_id AND p.role='admin'
@@ -32,7 +29,7 @@ BEGIN
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_clerk_owner_admin_immutable
-BEFORE UPDATE OF clerk_user_id,profile_id,google_subject,approved_at
+BEFORE UPDATE OF clerk_user_id,profile_id,evidence_type,signed_in_at_ms,approved_at
 ON auth_clerk_owner_admins
 BEGIN
  SELECT RAISE(ABORT,'Owner identity cannot be reassigned');
