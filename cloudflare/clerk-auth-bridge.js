@@ -181,14 +181,13 @@ export async function clerkIdentityRoute(request,env){
     "JOIN auth_identity_links proof ON proof.profile_id=l.profile_id "+
     "AND proof.provider=l.evidence_provider AND proof.provider_subject=l.evidence_subject "+
     "WHERE l.clerk_user_id=? AND l.link_method='migration_confirmed' "+
-    "AND l.verified_at IS NOT NULL AND p.role='admin' "+
-    "AND l.evidence_provider='google' LIMIT 1"
+    "AND l.verified_at IS NOT NULL LIMIT 1"
   ).bind(identity.subject).first();
  }catch{
   // Missing schema is not a reason to create accounts or bypass mapping.
   return reply({error:"Vinculación todavía no preparada"},503);
  }
- if(!row||row.role!=="admin")return reply({authenticated:false,error:"Acceso reservado a administradores verificados"},403);
+ if(!row)return reply({authenticated:false,error:"Identidad sin vinculación verificada"},403);
  // Admin role is only informational; this read-only endpoint cannot open the
  // administration console. The existing BF admin step-up remains mandatory.
  return reply({authenticated:true,profile:row,adminSessionAuthorized:false},200);
