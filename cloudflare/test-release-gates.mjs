@@ -121,6 +121,18 @@ fake.phase6ZeroSpend.billingAuditComplete = true;
 fake.phase6CpuSafety.realStagingCpuP99Below10ms = true;
 fake.phase6CpuSafety.realStagingCpuMaxBelow10ms = true;
 fake.phase6CpuSafety.realStagingExceededCpuCountVerifiedZero = true;
+fake.phase6CpuSafety.releaseCpuAttestation = {
+  observedOnDeployedStaging: true,
+  correctWorkerVersionVerified: true,
+  scriptVersion: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+  sampleRows: 120,
+  sampleRowsOver10ms: 0,
+  approximateMaxCpuUs: 9000,
+  realClerkJwtProfiled: true,
+  coldVideo206Profiled: true,
+  source: 'synthetic-release-gate-fixture-ONLY'
+};
+
 // Solo simulación: el release final utiliza JWT de Clerk, NO PBKDF2.
 fake.phase6CpuSafety.realClerkJwtAndColdVideo206Profiled = true;
 fake.phase6CpuSafety.clerkJwtFreeCpuCompatible = true;
@@ -164,6 +176,25 @@ assert.equal(releaseWithPhysicalQaPending.fullyVerified, false);
 assert.deepEqual(releaseWithPhysicalQaPending.pendingOwnerPostpublication,
   DEFERRED_OWNER_CHECKS);
 assert.deepEqual(releaseWithPhysicalQaPending.pendingPrepublication, []);
+const cpuMissingEvidence = structuredClone(fake);
+delete cpuMissingEvidence.phase6CpuSafety.releaseCpuAttestation;
+assert.equal(evaluateRelease(cpuMissingEvidence).cpu10msVerified, false,
+  'Banderas booleanas sin mediciones no certifican Workers Free');
+assert.equal(evaluateRelease(cpuMissingEvidence).readyForControlledPublication, false);
+const cpuOverrun = structuredClone(fake);
+cpuOverrun.phase6CpuSafety.releaseCpuAttestation.sampleRowsOver10ms = 7;
+cpuOverrun.phase6CpuSafety.releaseCpuAttestation.approximateMaxCpuUs = 18019;
+assert.equal(evaluateRelease(cpuOverrun).cpu10msVerified, false,
+  '7 solicitudes observadas >10ms cierran la publicación aunque el resto de flags sean yes');
+const cpuNotClerk = structuredClone(fake);
+cpuNotClerk.phase6CpuSafety.releaseCpuAttestation.realClerkJwtProfiled = false;
+assert.equal(evaluateRelease(cpuNotClerk).readyForControlledPublication, false,
+  'Medir solo vídeos 206 no sustituye medir JWT Clerk');
+const cpuWrongVersion = structuredClone(fake);
+cpuWrongVersion.phase6CpuSafety.releaseCpuAttestation.correctWorkerVersionVerified = false;
+assert.equal(evaluateRelease(cpuWrongVersion).readyForControlledPublication, false,
+  'El perfil de una versión anterior no habilita la versión final');
+
 
 for (const critical of [
   'productionDatabaseBackupConfirmed',
