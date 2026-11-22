@@ -46,6 +46,10 @@ const getHtml=async path=>{
  assert.match(html,/\/v1\/auth\/clerk\/admin\/step-up/);
  assert.match(html,/id="lang-es"/);
  assert.match(html,/id="lang-fr"/);
+ assert.match(html,/Acceso exclusivo para los dos administradores originales/);
+ assert.match(html,/Accès réservé aux deux administrateurs d’origine/);
+ assert.doesNotMatch(html,/Mi espacio|Espace membre/,
+  "Clerk no debe dar una entrada visible a los perfiles no-admin");
  assert.match(html,/data-fr="(?:Connexion à Bellaquitas Fest|Accès à l’administration)"/);
  assert.doesNotMatch(html,/sk_live_|password_hash|supabase|R2_BUCKET|GITHUB_TOKEN/);
  return html;
