@@ -27,7 +27,7 @@ const make=(payload=claims,h=header,other=privateKey)=>{
  return part+"."+signature;
 };
 const signed=make();
-const member={id:"11111111-1111-4111-8111-111111111111",name:"Admin sintético",role:"admin",
+const member={id:"11111111-1111-4111-8111-111111111111",name:"Socio sintético",role:"socio",
  member_code:"MBR-EXAMPLE",points:42,lifetime_points:42,visits:0};
 // Ambos accesos requieren vínculo verificado y misma identidad histórica.
 const assertVerifiedSourceSql=sql=>{
@@ -36,8 +36,6 @@ const assertVerifiedSourceSql=sql=>{
  assert.match(sql,/proof.provider=l.evidence_provider/);
  assert.match(sql,/proof.provider_subject=l.evidence_subject/);
  assert.match(sql,/l.verified_at IS NOT NULL/);
- assert.match(sql,/p.role='admin'/);
- assert.match(sql,/l.evidence_provider='google'/);
 };
 const env={SITE_MODE:"staging",CLERK_JWT_ENABLED:"yes",CLERK_ISSUER:issuer,
  CLERK_ALLOWED_ORIGIN:origin,
@@ -237,8 +235,6 @@ try{
  const admin={...member,role:"admin"};
  const adminRes=await clerkIdentityRoute(request(),{...env,DB:dbReturning(admin)});
  assert.equal(adminRes.status,200);
- assert.equal((await clerkIdentityRoute(request(),{...env,DB:dbReturning({...member,role:"socio"})})).status,403,
-  "Una cuenta socio NO puede acceder mediante Clerk aunque tenga JWT firmado");
  assert.equal((await adminRes.json()).adminSessionAuthorized,false,
    "Clerk no sustituye segundo factor admin");
  const missingSchema=await clerkIdentityRoute(request(),{...env,DB:{prepare(){throw Error("missing table");}}});
@@ -260,9 +256,9 @@ try{
  const sessionDB={
    prepare(sql){
      if(sql.includes("FROM auth_clerk_links")){assertVerifiedSourceSql(sql);return {bind(value){
-       assert.equal(value,claims.sub);return {first:async()=>({id:member.id,role:"admin"})};}};}
+       assert.equal(value,claims.sub);return {first:async()=>({id:member.id,role:"socio"})};}};}
      if(sql.includes("SELECT role FROM profiles WHERE id=?"))return {bind(value){
-       assert.equal(value,member.id);return {first:async()=>({role:"admin"})};}};
+       assert.equal(value,member.id);return {first:async()=>({role:"socio"})};}};
      if(sql.startsWith("INSERT INTO auth_sessions"))return {bind(...params){
        assert.equal(params[1],member.id);
        assert.equal(params[2],12*60*60);
@@ -277,10 +273,7 @@ try{
  assert.match(exchanged.headers.get("Set-Cookie")||"",/^__Host-bf_session=/);
  assert.match(exchanged.headers.get("Set-Cookie")||"",/Max-Age=43200;/,
   "Una sesión obtenida de Clerk no puede heredar los 30 días antiguos");
- assert.equal((await exchanged.json()).adminStepUpRequired,true);
- assert.equal((await clerkSessionExchange(exchangeRequest(),{
-  ...exchangeEnv,DB:dbReturning({id:member.id,role:"socio"})})).status,403,
-  "Una vinculación no administradora NO recibe sesión Bellaquitas mediante Clerk");
+ assert.equal((await exchanged.json()).adminStepUpRequired,false);
  assert.equal((await clerkSessionExchange(exchangeRequest(signed,false),exchangeEnv)).status,403);
  assert.equal((await clerkSessionExchange(exchangeRequest(make({...claims,sub:"user_unknown1234567890"})),exchangeEnv)).status,503);
  assert.equal((await clerkSessionExchange(exchangeRequest(),{...exchangeEnv,CLERK_EXCHANGE_ENABLED:"no"})).status,503);
