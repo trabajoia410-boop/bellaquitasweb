@@ -39,11 +39,14 @@ const db={
  }
 };
 const env={DB:db,CLERK_NATIVE_LOGIN_ENABLED:"yes",
-  CLERK_SELF_SIGNUP_ENABLED:"yes",CLERK_OWNER_GOOGLE_BOUND:"yes"};
+  CLERK_SELF_SIGNUP_ENABLED:"yes",CLERK_OWNER_GOOGLE_BOUND:"yes",
+  CLERK_OWNER_USER_ID:owner};
 const noFlags=[
  {...env,CLERK_NATIVE_LOGIN_ENABLED:"no"},
  {...env,CLERK_SELF_SIGNUP_ENABLED:"no"},
  {...env,CLERK_OWNER_GOOGLE_BOUND:"no"},
+ {...env,CLERK_OWNER_USER_ID:""},
+ {...env,CLERK_OWNER_USER_ID:"user_otherowner123456789"},
  {DB:db}
 ];
 for(const e of noFlags)assert.equal(await selfRegisterClerkMember(e,newUser),null);
