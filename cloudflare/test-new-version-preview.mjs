@@ -29,7 +29,7 @@ assert.match(res.headers.get("Content-Security-Policy"),/frame-src 'self'/);
 const mirror=readFileSync("cloudflare/mirror-snapshot.js","utf8");
 assert.match(mirror,/bellaquitas%20fiesta%20portada%20movil\.mp4/i,"Original mobile hero video exists");
 assert.match(mirror,/bell.*fondo\.mp4/i,"Original second/background video exists");
-assert.match(html, /href="\\/espejo\\/styles\\.css"/, "The new account UI must reuse the original design stylesheet");
+assert.ok(html.includes('href="/espejo/styles.css"'),"The new account UI must reuse the original design stylesheet");
 assert.doesNotMatch(html,/api\.clerk\.com|sk_live_|access_token|supabase\.co|\/v1\/rewards\/|sendBeacon|localStorage/);
 const script=await get("/nueva/demo.js");
 assert.equal(script.status,200);
