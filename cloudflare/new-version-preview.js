@@ -60,10 +60,15 @@ const SITE_SWITCH_JS=String.raw`
     if(!home && !video.paused)video.pause();
    }
   }catch{}
-  window.scrollTo({top:0,behavior:"instant"});
+  window.scrollTo({top:0,behavior:"auto"});
  };
  function routeFromIframe(event){
   const target=event.target;
+  // This frame is a visual reference, never an entry point to legacy auth.
+  if(target?.closest?.('[data-action="google-login"],[data-action="logout"],.auth-panel button,.auth-layout button')){
+   event.preventDefault();event.stopImmediatePropagation();
+   location.hash="#/mi-espacio";return;
+  }
   const link=target?.closest?.("a[href]");
   if(!link)return;
   let dest;
