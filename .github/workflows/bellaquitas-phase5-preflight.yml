@@ -133,6 +133,8 @@ jobs:
         run: node cloudflare/test-public-routes-browser.mjs
       - name: Simular administrador en navegador y probar editor visual WordPress y menú móvil sin sesiones reales
         run: node cloudflare/test-admin-wordpress-browser.mjs
+      - name: Probar Mi cuenta en Android, iPhone y admin con menú lateral real (usuarios ficticios)
+        run: node cloudflare/test-account-mobile-browser.mjs
       - name: Probar laboratorio visual anónimo con borrador local en Chrome PC/móvil
         run: node cloudflare/test-studio-sandbox-browser.mjs
       - name: Revisar panel independiente y ES/FR en WebKit
