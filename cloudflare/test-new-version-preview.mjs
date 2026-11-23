@@ -29,6 +29,7 @@ assert.match(res.headers.get("Content-Security-Policy"),/frame-src 'self'/);
 const mirror=readFileSync("cloudflare/mirror-snapshot.js","utf8");
 assert.match(mirror,/bellaquitas%20fiesta%20portada%20movil\.mp4/i,"Original mobile hero video exists");
 assert.match(mirror,/bell.*fondo\.mp4/i,"Original second/background video exists");
+assert.match(html, /href="\\/espejo\\/styles\\.css"/, "The new account UI must reuse the original design stylesheet");
 assert.doesNotMatch(html,/api\.clerk\.com|sk_live_|access_token|supabase\.co|\/v1\/rewards\/|sendBeacon|localStorage/);
 const script=await get("/nueva/demo.js");
 assert.equal(script.status,200);
@@ -36,6 +37,18 @@ assert.match(script.headers.get("Content-Type"),/javascript/);
 const js=await script.text();
 for(const route of ["/mi-espacio","/tarjeta","/premios","/panel","/editor","/puerta"]){
  assert.ok(js.includes(route),"Missing preview section "+route);
+}
+for(const asset of ["tarjeta-conejita-frente.webp","tarjeta-qr-dorso.webp"]){
+ assert.ok(js.includes("/espejo/assets/"+asset), "Missing real loyalty card image: "+asset);
+}
+assert.ok(js.includes("loyalty-profile"),"Must render the same original loyalty card markup");
+assert.ok(js.includes("loyalty-summary"),"Must show loyalty balance, visits and tier UI");
+assert.ok(js.includes("Puntos disponibles"),"Must preserve the old points system until authenticated cutover");
+assert.ok(js.includes('data-action=\\"loyalty-face\\"'),"Original front/back flip should be interactive");
+assert.ok(js.includes("Tu saldo aparecerá"),"Never invent a member points balance in visual QA");
+const mediaManifest=readFileSync("cloudflare/site-media-manifest.js","utf8");
+for(const asset of ["tarjeta-conejita-frente.webp","tarjeta-qr-dorso.webp"]){
+ assert.ok(mediaManifest.includes(asset),"Real card asset absent from Cloudflare mirror allowlist");
 }
 assert.match(js,/routeFromIframe/);
 assert.match(js,/frame\.contentDocument/);
