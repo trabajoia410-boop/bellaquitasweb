@@ -40,7 +40,7 @@ const FULL_HTML=DEMO_HTML
   <a href="/__qa/clerk/" aria-label="Iniciar sesión con Clerk de desarrollo">Acceso Clerk</a>
  </div>
  <iframe class="bf-original-frame" id="bf-real-web-preview"
-  src="/espejo/?admin_embed=1#/" title="Portada original con vídeos de Bellaquitas Fest"
+  src="/espejo/?admin_embed=1&bf_preview_guest=1#/" title="Portada original con vídeos de Bellaquitas Fest"
   referrerpolicy="same-origin"></iframe>
 </section>
 <div id="app">`)
