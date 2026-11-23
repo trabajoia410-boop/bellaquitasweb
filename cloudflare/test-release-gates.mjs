@@ -84,8 +84,8 @@ assert.equal(data.phase6CpuSafety.lastReadOnlyCpuAudit?.freeCpuCertified,false,
 assert.ok(data.phase6CpuSafety.lastReadOnlyCpuAudit?.stagingSampleRowsOver10Ms>0,
   'No ocultar las llamadas de staging por encima de 10 ms');
 assert.equal(data.phase6ReconciliationAudit.lastCompleteD1ReadOnlyParity?.schemaIdentical,true);
-assert.equal(data.phase6ReconciliationAudit.lastCompleteD1ReadOnlyParity?.userTablesCompared,23);
-assert.equal(data.phase6ReconciliationAudit.lastCompleteD1ReadOnlyParity?.identicalDataTables,18);
+assert.equal(data.phase6ReconciliationAudit.lastCompleteD1ReadOnlyParity?.userTablesCompared,17);
+assert.equal(data.phase6ReconciliationAudit.lastCompleteD1ReadOnlyParity?.identicalDataTables,17);
 assert.equal(data.phase6ReconciliationAudit.lastCompleteD1ReadOnlyParity?.originalProviderCheckedInThisAudit,false,
   'Dos bases D1 iguales no sustituyen reconciliar el origen histórico');
 assert.equal(data.phase6ReconciliationAudit.originalProviderDeltaCertified,false,
@@ -94,15 +94,22 @@ assert.equal(data.phase6RestoreAudit20261121?.tablesChecked,23,
   'La restauración aislada debe verificar el conjunto completo de tablas D1');
 assert.equal(data.phase6RestoreAudit20261121?.tablesIdentical,23,
   'No llamar restauración completa a una copia con registros discrepantes');
+assert.equal(data.phase6RestoreAudit20261123?.restoredIntoSeparateTemporaryCloudflareD1,true);
+assert.equal(data.phase6RestoreAudit20261123?.temporaryDatabaseDeletedAndVerified,true);
+assert.equal(data.phase6RestoreAudit20261123?.schemaObjectsIdentical,60);
+assert.equal(data.phase6RestoreAudit20261123?.durableTablesIdentical,17);
+assert.equal(data.phase6RestoreAudit20261123?.foreignKeyErrors,0);
+assert.equal(data.phase6RestoreAudit20261123?.originalProviderReconciledInThisTest,false);
+assert.equal(data.phase6RestoreAudit20261123?.originalOldBackupKeyRotated,false);
 assert.equal(data.phase6RestoreAudit20261121?.schemaObjectsEqual,50,
   'No perder índices ni triggers en la recuperación aislada');
 assert.equal(data.phase6PreproductionDb.schemaObjects,44,
   'Preservar la cifra historica del snapshot y su backup original');
-assert.equal(data.phase6PreproductionDb.currentSchemaObjects,50,
+assert.equal(data.phase6PreproductionDb.currentSchemaObjects,60,
   'Bloquear la publicación si no tiene el esquema actual completo');
-assert.equal(data.phase6PreproductionDb.currentTables,23);
-assert.equal(data.phase6PreproductionDb.currentIndexes,18);
-assert.equal(data.phase6PreproductionDb.currentTriggers,9);
+assert.equal(data.phase6PreproductionDb.currentTables,25);
+assert.equal(data.phase6PreproductionDb.currentIndexes,19);
+assert.equal(data.phase6PreproductionDb.currentTriggers,16);
 assert.equal(data.phase6PreproductionDb.currentSchemaVerifiedReadOnlyAgainstStaging,true);
 
 assert.equal(data.phase6RestoreAudit20261121?.temporaryDatabaseDeletedAndVerified,true,
