@@ -434,19 +434,21 @@
       "noR2Buckets": true
     },
     "resendUsageAudit": {
-      "verifiedDate": "2026-11-19",
-      "source": "Connected Resend account get_usage API, read-only",
+      "verifiedDate": "2026-11-23",
+      "source": "Connected Resend get_usage and list_domains API, read-only",
       "emailSentToday": 0,
       "dailyEmailLimit": 100,
       "monthlyEmailsUsed": 3,
       "monthlyEmailLimit": 3000,
       "currentDomains": 1,
       "domainLimit": 3,
-      "currentContacts": 0,
+      "domainVerified": true,
+      "senderCapabilityEnabled": true,
+      "contacts": 0,
       "contactLimit": 1000,
       "apiRateLimitRequestsPerSecond": 10,
       "paidSubscriptionNotIndependentlyAudited": true,
-      "note": "Datos reales de cuotas disponibles en Resend sin enviar correo. Es una cuota compatible con el plan Free, no una factura ni certificación de cobros futuros."
+      "note": "Current usage within Free-compatible quota, not proof of a zero invoice or guarantee of future zero costs."
     },
     "workersGraphqlDailyUsage": {
       "dateUTC": "2026-11-19",
@@ -720,6 +722,25 @@
       "requiredSecretsPresent": true,
       "sourceDatabaseUnchanged": true,
       "noDnsChanges": true
+    },
+    "privateWorkerDeployment20261123": {
+      "script": "bellaquitas-api-preproduccion",
+      "buildUuid": "b6e73217-e9c0-4558-9baa-d4601cfe9fe0",
+      "buildOutcome": "success",
+      "scriptVersionAfterOwnerPins": "70f8d644-d405-4dc6-a62a-a55a4b9561c5",
+      "d1BindingPresent": true,
+      "assetsBindingPresent": true,
+      "providerBrokerServicePresent": true,
+      "siteMode": "preproduction",
+      "publishApproved": "no",
+      "freeTierCpuVerified": "no",
+      "clerkJwtEnabled": "no",
+      "clerkUiEnabled": "no",
+      "signupsEnabled": false,
+      "workersDevSubdomainEnabled": false,
+      "workerPreviewsEnabled": false,
+      "publicRoutesAdded": 0,
+      "legacyUserOrPointsWrites": 0
     }
   },
   "phase6AuthCutoverPreparation": {
@@ -1528,6 +1549,20 @@
       "foreignKeyErrors": 0,
       "productionDnsChanged": false,
       "productionWorkerLiveEnabled": false
+    },
+    "ownerAccountPinnedInPrivatePreproduction": true,
+    "privatePreproductionOwnerPinVerified20261123": {
+      "atUtc": "2026-11-23",
+      "script": "bellaquitas-api-preproduccion",
+      "secretBindingsPresent": [
+        "CLERK_OWNER_USER_ID",
+        "CLERK_OWNER_EMAIL"
+      ],
+      "secretsNotCommittedToGitHub": true,
+      "ownerLastSignInVerified": false,
+      "adminPrivilegesGranted": false,
+      "productionRuntimePinned": false,
+      "requiredClerkProductionAccountCount": 1
     }
   }
 }
