@@ -10,7 +10,19 @@ assert.equal(cfg.main,'./bellaquitas-api-staging.js');
 assert.equal(cfg.compatibility_date,'2026-11-10','Conservar versión de runtime');
 assert.equal(cfg.workers_dev,true);
 assert.equal(cfg.keep_vars,true,'No sobrescribir variables existentes');
-assert.deepEqual(cfg.vars,{ADMIN_EMAIL_LINK_ENABLED:'yes'},'Solo habilitar auto-vinculación admin tras Google + correo; no versionar secretos');
+assert.equal(cfg.vars.ADMIN_EMAIL_LINK_ENABLED,'yes');
+assert.equal(cfg.vars.SITE_MODE,'staging','Clerk QA must never set production');
+assert.equal(cfg.vars.CLERK_QA_PREVIEW,'yes','The development Clerk login is enabled only for staging');
+assert.equal(cfg.vars.CLERK_JWT_ENABLED,'yes','Read-only JWT verification is enabled only for staging');
+assert.equal(cfg.vars.CLERK_ALLOWED_ORIGIN,'https://bellaquitas-api-staging.bellaquitas-fest-410.workers.dev');
+assert.match(cfg.vars.CLERK_ISSUER,/^https:\/\/[a-z0-9-]+\.clerk\.accounts\.dev$/);
+assert.match(cfg.vars.CLERK_PUBLISHABLE_KEY,/^pk_test_[A-Za-z0-9_-]{25,300}$/);
+for(const flag of ['CLERK_EXCHANGE_ENABLED','CLERK_ADMIN_STEPUP_ENABLED',
+ 'CLERK_OWNER_BOOTSTRAP_ENABLED','CLERK_NATIVE_LOGIN_ENABLED']){
+ assert.equal(cfg.vars[flag],'no','Never open member/admin access in isolated Clerk QA: '+flag);
+}
+assert.equal(cfg.vars.CLERK_PUBLISHABLE_KEY.startsWith('pk_live_'),false,
+ 'Never use the real production Clerk app in staging');
 assert.ok(!Object.hasOwn(cfg,'routes')&&!Object.hasOwn(cfg,'route'),'No cambiar DNS ni rutas de producción');
 assert.deepEqual(cfg.assets,{directory:'./dist-static',binding:'ASSETS',
  run_worker_first:['/*','!/assets/*']},
