@@ -11,6 +11,7 @@ import {adminConsoleRoute} from "./admin-console.js";
 import {studioSandboxRoute} from "./studio-sandbox.js";
 import {previewRoute} from "./preview-page.js";
 import {mirrorRoute} from "./web-mirror.js";
+import {newVersionPreviewRoute} from "./new-version-preview.js";
 import {mirrorDataRoute} from "./mirror-data-routes.js";
 import {mirrorWriteRoute} from "./mirror-write-routes.js";
 import {suggestionRoute} from "./suggestion-routes.js";
@@ -97,6 +98,10 @@ export default {
       // exists on the exact staging hostname with all mutations disabled.
       const studioPage = studioSandboxRoute(request,env);
       if (studioPage) return studioPage;
+      // Separate visual QA of the NEXT account UI, not the historical mirror.
+      // No Clerk credentials, profiles or live points available here.
+      const newVersionResponse = newVersionPreviewRoute(request, env);
+      if (newVersionResponse) return newVersionResponse;
       const mirrorResponse = await mirrorRoute(request, env);
       if (mirrorResponse) return mirrorResponse;
       const previewResponse = previewRoute(request);
