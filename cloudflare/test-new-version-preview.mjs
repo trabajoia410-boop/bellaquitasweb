@@ -23,6 +23,8 @@ assert.match(html,/<iframe[^>]+id="bf-real-web-preview"/);
 assert.match(html,/src="\/espejo\/\?admin_embed=1#\/"/);
 assert.match(html,/Portada original con vídeos/);
 assert.match(html,/Mi cuenta · Nueva interfaz/);
+assert.match(html,/href="\/__qa\/clerk\/"/,"Clerk development login must be reachable from the preview");
+assert.match(html,/Acceso Clerk/,"Clerk entry must be visible on the original cover");
 assert.match(html,/body class="bf-preview-home"/);
 assert.match(html,/bf-return-home/);
 assert.match(res.headers.get("Content-Security-Policy"),/frame-src 'self'/);
@@ -51,6 +53,7 @@ for(const asset of ["tarjeta-conejita-frente.webp","tarjeta-qr-dorso.webp"]){
  assert.ok(mediaManifest.includes(asset),"Real card asset absent from Cloudflare mirror allowlist");
 }
 assert.match(js,/routeFromIframe/);
+assert.ok(js.includes('location.assign("/__qa/clerk/")'),"Legacy sign-in in the iframe must redirect to Clerk development QA");
 assert.match(js,/frame\.contentDocument/);
 assert.match(js,/hashchange/);
 assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|localStorage|sessionStorage|document\.cookie|postMessage|\/v1\/auth/);
