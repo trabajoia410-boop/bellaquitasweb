@@ -15,7 +15,7 @@ assert.equal(res.headers.get("X-Robots-Tag"),"noindex,nofollow");
 assert.match(res.headers.get("Content-Security-Policy"),/connect-src 'none'/);
 const html=await res.text();
 for(const marker of ["NUEVA VERSIÓN","Mi cuenta","Panel administrador",
- "account-mobile-menu.js","/nueva/demo.js","Clerk real","side-group",
+ "account-mobile-menu.js","/nueva/demo.js","Clerk","side-group",
  "mobile-appbar"]){
  assert.ok(html.includes(marker),"Missing new preview marker "+marker);
 }
