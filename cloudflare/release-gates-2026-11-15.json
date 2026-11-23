@@ -1,7 +1,7 @@
 {
   "project": "Bellaquitas Fest",
   "migrationBranch": "migracion/fase5-segura-20261114",
-  "asOf": "2026-11-20",
+  "asOf": "2026-11-23",
   "productionDomain": "bellaquitas.fr",
   "productionChangesAuthorized": false,
   "readiness": {
@@ -596,23 +596,23 @@
     "name": "bellaquitas-produccion-preparada-20261116",
     "id": "3d65c23d-4d03-4988-9d7f-23d4f95cbc3c",
     "jurisdiction": "eu",
-    "status": "initial-snapshot-verified",
+    "status": "isolated-clerk-schema-deployed-db-parity-verified",
     "schemaSource": "bellaquitas-staging",
     "schemaObjects": 44,
     "tables": 22,
     "indexes": 17,
     "triggers": 5,
-    "currentSchemaObjects": 50,
-    "currentTables": 23,
-    "currentIndexes": 18,
-    "currentTriggers": 9,
-    "currentSchemaObservedAt": "2026-11-21",
+    "currentSchemaObjects": 60,
+    "currentTables": 25,
+    "currentIndexes": 19,
+    "currentTriggers": 16,
+    "currentSchemaObservedAt": "2026-11-23",
     "currentSchemaVerifiedReadOnlyAgainstStaging": true,
     "verifiedSchemaDifferences": 0,
     "foreignKeyErrors": 0,
     "realUsersImported": true,
     "publiclyAccessible": false,
-    "productionWorkerConfigured": false,
+    "productionWorkerConfigured": true,
     "dnsChanged": false,
     "lastVerified": "2026-11-17",
     "notes": "Importación de fotografía aislada verificada campo por campo contra staging; 6 usuarios de origen coinciden con restauración D1 original; 7ª cuenta email verificada conservada. No es una conciliación final, tampoco incluye contraseñas originales Google/Supabase.",
@@ -741,7 +741,8 @@
       "workerPreviewsEnabled": false,
       "publicRoutesAdded": 0,
       "legacyUserOrPointsWrites": 0
-    }
+    },
+    "preproductionAuthReady": false
   },
   "phase6AuthCutoverPreparation": {
     "status": "code-deployed-in-isolated-preproduction",
@@ -946,7 +947,7 @@
     "writesToD1": 0,
     "readyForProduction": false,
     "notes": "Comparación real fuente activa ↔ D1 destino realizada 19/11: 14/14 registros de 12 tablas iguales mediante normalización de fechas/JSON/bool, 6/6 identidades Google iguales. Séptimo perfil destino con identidad email se conserva. No constituye congelamiento final de escrituras ni respaldo privado nativo auth, así que originalProviderDeltaCertified sigue false.",
-    "lastReadOnlyCheck": "2026-11-19",
+    "lastReadOnlyCheck": "2026-11-23",
     "tablesRecentlyCompared": 16,
     "tablesRecentlyIdentical": 16,
     "readOnlyOriginSnapshotVerified": true,
@@ -961,25 +962,30 @@
     "sourceNewAccountsAfterOldExportDetected": 0,
     "finalWindowWriteFreezePerformed": false,
     "lastCompleteD1ReadOnlyParity": {
-      "observedAtUtc": "2026-11-21",
-      "source": "Cloudflare D1 SQL SELECT-only, SHA-256 normalized in connector (no rows returned)",
+      "observedAtUtc": "2026-11-23",
+      "source": "Cloudflare D1 SQL SELECT-only and SHA-256 canonical JSON fingerprints inside connected Cloudflare executor; no user rows returned",
       "preparedDatabase": "bellaquitas-produccion-preparada-20261116",
       "stagingDatabase": "bellaquitas-staging",
-      "userTablesCompared": 23,
-      "identicalDataTables": 18,
+      "userTablesCompared": 17,
+      "identicalDataTables": 17,
       "differingOperationalTables": [
         "auth_admin_sessions",
         "auth_email_rate_limits",
+        "auth_email_tokens",
+        "auth_oauth_states",
         "auth_sessions",
         "media_migration_log",
-        "migration_audit"
+        "migration_audit",
+        "_cf_KV"
       ],
-      "schemaObjectsPerDatabase": 51,
+      "schemaObjectsPerDatabase": 60,
       "schemaIdentical": true,
       "profilesAndPointsUnchanged": true,
+      "clerkRegistrationRows": 0,
+      "clerkOwnerAdminRows": 0,
       "originalProviderCheckedInThisAudit": false,
       "finalOriginReconciliationCertified": false,
-      "note": "No limpiar ni copiar sesiones ni auditorías. Paridad D1-D1 NO prueba delta final contra origen ni equivale a una nueva copia cifrada."
+      "note": "17 permanent business and identity tables exactly match by SHA-256 of sorted canonical serialized records; 60 schema objects match by the same digest, including 25 application tables, 19 indexes and 16 triggers. Operational transient tables intentionally excluded. This does not prove no new records in an external source."
     },
     "finalCutoverDeltaStillNeeded": true
   },
@@ -1111,6 +1117,16 @@
       "legacyArchiveRawAccessDenied": true,
       "newIndependentD1ArchiveConfirmed": true,
       "doNotDeleteOldCopiesWithoutVerifiedCompleteness": true
+    },
+    "d1TimeTravelCheck20261123": {
+      "date": "2026-11-23",
+      "stagingBookmarkReturned": true,
+      "preparedDatabaseBookmarkReturned": true,
+      "snapshotsRestoredThisTurn": false,
+      "freePlanRetentionDays": 7,
+      "independentOffsiteEncryptedBackupStillRequired": true,
+      "oldSharedBackupKeyRotated": false,
+      "note": "Cloudflare Time Travel bookmarks retrieved read-only without restoring a live database; these recovery points expire after Free plan retention and do not replace the encrypted offline backup."
     }
   },
   "phase6PrivateWorkerFailClosed": {
