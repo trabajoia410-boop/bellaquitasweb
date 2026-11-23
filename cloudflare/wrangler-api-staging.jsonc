@@ -20,11 +20,24 @@
     }
   ],
   "vars": {
-    "ADMIN_EMAIL_LINK_ENABLED": "yes"
+    "ADMIN_EMAIL_LINK_ENABLED": "yes",
+    "SITE_MODE": "staging",
+    "CLERK_QA_PREVIEW": "yes",
+    "CLERK_JWT_ENABLED": "yes",
+    "CLERK_ISSUER": "https://firm-skylark-7129.clerk.accounts.dev",
+    "CLERK_ALLOWED_ORIGIN": "https://bellaquitas-api-staging.bellaquitas-fest-410.workers.dev",
+    "CLERK_PUBLISHABLE_KEY": "pk_test_ZmlybS1za3lsYXJrLTcxMjkuY2xlcmsuYWNjb3VudHMuZGV2JA",
+    "CLERK_EXCHANGE_ENABLED": "no",
+    "CLERK_ADMIN_STEPUP_ENABLED": "no",
+    "CLERK_OWNER_BOOTSTRAP_ENABLED": "no",
+    "CLERK_NATIVE_LOGIN_ENABLED": "no"
   },
   "assets": {
     "directory": "./dist-static",
     "binding": "ASSETS",
-    "run_worker_first": ["/*", "!/assets/*"]
+    "run_worker_first": [
+      "/*",
+      "!/assets/*"
+    ]
   }
 }
