@@ -33,4 +33,5 @@ const api=readFileSync('cloudflare/bellaquitas-api-staging.js','utf8');
 assert.ok(api.includes("from \"./admin-console.js\""),'Bilingüismo administrativo debe formar parte del bundle');
 const admin=readFileSync('cloudflare/admin-console.js','utf8');
 assert.ok(admin.includes('bq-admin-language'),'Selector ES/FR ausente del código a desplegar');
+await import('./test-new-version-preview.mjs');
 console.log('OK: Worker STAGING, 1 D1, Static Assets directos, servicio QA solo fallback, keep_vars, 0 R2, 0 rutas DNS, admin ES/FR y secretos no versionados.');
