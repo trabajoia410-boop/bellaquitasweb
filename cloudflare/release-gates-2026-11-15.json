@@ -612,7 +612,7 @@
     "foreignKeyErrors": 0,
     "realUsersImported": true,
     "publiclyAccessible": false,
-    "productionWorkerConfigured": true,
+    "productionWorkerConfigured": false,
     "dnsChanged": false,
     "lastVerified": "2026-11-17",
     "notes": "Importación de fotografía aislada verificada campo por campo contra staging; 6 usuarios de origen coinciden con restauración D1 original; 7ª cuenta email verificada conservada. No es una conciliación final, tampoco incluye contraseñas originales Google/Supabase.",
@@ -742,7 +742,9 @@
       "publicRoutesAdded": 0,
       "legacyUserOrPointsWrites": 0
     },
-    "preproductionAuthReady": false
+    "preproductionAuthReady": false,
+    "privateWorkerConfigured": true,
+    "productionWorkerStateNote": "Public worker not configured; private preproduction Worker deployed and bound to DB/assets. Do not confuse these two states."
   },
   "phase6AuthCutoverPreparation": {
     "status": "code-deployed-in-isolated-preproduction",
