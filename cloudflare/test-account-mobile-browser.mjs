@@ -84,7 +84,9 @@ for(const [label,engine,viewport,role] of BROWSERS){
   await page.setViewportSize({width:1060,height:840});
   assert.equal(await nextToggle.isVisible(),false,label);
   assert.equal(await page.locator("#app > .app-shell .sidebar").isVisible(),true,label);
-  assert.equal(await page.locator("#app > .app-shell .sidebar").getAttribute("aria-hidden"),"false");
+  await page.waitForFunction(()=>
+   document.querySelector("#app > .app-shell .sidebar")?.getAttribute("aria-hidden")==="false",
+   null,{timeout:4000});
   assert.deepEqual(writes,[],label+" navigation should never write real data");
   assert.deepEqual(errors,[],label+" JavaScript console errors");
   await context.close();
