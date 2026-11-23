@@ -250,10 +250,17 @@ export function evaluateRelease(gates) {
     target?.realUsersImported === true &&
     target?.productionWorkerConfigured === true &&
     target?.authRoutePreflightPassed === true &&
-    target?.currentSchemaObjects === 50 &&
-    target?.currentTables === 23 &&
-    target?.currentIndexes === 18 &&
-    target?.currentTriggers === 9 &&
+    // Updated additive Clerk migrations 0010+0011: no release with an
+    // obsolete 23-table snapshot. The private EU restore was independently
+    // verified before this change (17 durable table digests + 60 DDL objects).
+    target?.currentSchemaObjects === 60 &&
+    target?.currentTables === 25 &&
+    target?.currentIndexes === 19 &&
+    target?.currentTriggers === 16 &&
+    gates.phase6RestoreAudit20261123?.temporaryDatabaseDeletedAndVerified === true &&
+    gates.phase6RestoreAudit20261123?.schemaObjectsIdentical === 60 &&
+    gates.phase6RestoreAudit20261123?.durableTablesIdentical === 17 &&
+    gates.phase6RestoreAudit20261123?.foreignKeyErrors === 0 &&
     target?.currentSchemaVerifiedReadOnlyAgainstStaging === true &&
     target?.verifiedSchemaDifferences === 0;
 
