@@ -378,6 +378,21 @@
       "allRoutesColdCacheProfiled": false,
       "fullProductionCpuCertified": false,
       "note": "Small version-scoped sample has 0 CPU rows above 10ms following safe isolated staging deployment. Not a certification of Workers Free CPU for all routes/loads or real Clerk JWT. Preserve FREE_TIER_CPU_VERIFIED=no; the historic staging measurements >10ms remain visible."
+    },
+    "stagingMobileAccountCpuReadOnlyAudit20261123": {
+      "observedOnUtc": "2026-11-23",
+      "scriptName": "bellaquitas-api-staging",
+      "scriptVersion": "ff7652d3-3a26-42d5-9697-f7254c696d8e",
+      "sampledInvocationCount": 553,
+      "sampledInvocationsOver10ms": 0,
+      "sampledHttp200Count": 421,
+      "sampledHttp206Count": 103,
+      "approximateMaxCpuUs": 6752,
+      "adaptiveSampling": true,
+      "authenticatedClerkJwtProfiled": false,
+      "coldVideoRangesAllPathsProfiled": false,
+      "fullCpuVerifiedForProduction": false,
+      "note": "Read-only exact-version Cloudflare Analytics SQL sampled 553 invocations from 2026-11-23 02:48:20 to 08:10:00 UTC; zero sampled CPU rows >10ms, max approximate 6.752ms. Does not certify untested real Clerk JWT or cold video paths."
     }
   },
   "phase6ZeroSpend": {
@@ -1475,7 +1490,7 @@
     "ownerBootstrapMode": "new-owner-admin-after-real-clerk-first-factor-email-or-google",
     "ownerBootstrapCodePrepared": true,
     "ownerBootstrapSqlMigrationPrepared": true,
-    "ownerBootstrapSqlMigrationAppliedToD1": false,
+    "ownerBootstrapSqlMigrationAppliedToD1": true,
     "ownerBootstrapRealClerkSignInVerified": false,
     "ownerBootstrapEmailAndUserIdPinned": false,
     "ownerBootstrapD1AdminMappingVerified": false,
@@ -1487,6 +1502,32 @@
     "ownerBootstrapFirstFactorAgeMaxMinutes": 2,
     "ownerBootstrapLastSignInAfterCreationRequired": true,
     "ownerBootstrapRuntimePinnedEmailAndUserIdRequired": true,
-    "ownerBootstrapNoHistoricalProfileDeletion": true
+    "ownerBootstrapNoHistoricalProfileDeletion": true,
+    "additiveSchemaIsolatedD1Applied20261123": {
+      "appliedOnUtc": "2026-11-23",
+      "databases": [
+        "bellaquitas-staging",
+        "bellaquitas-produccion-preparada-20261116"
+      ],
+      "stagingD1Uuid": "c7ada9c9-d397-4e22-b5b8-3fbd8d13e550",
+      "preproductionD1Uuid": "3d65c23d-4d03-4988-9d7f-23d4f95cbc3c",
+      "sqlScripts": [
+        "cloudflare/migrations/0010-clerk-new-members.sql",
+        "cloudflare/migrations/0011-clerk-owner-bootstrap.sql"
+      ],
+      "additiveTablesCreated": [
+        "auth_clerk_registrations",
+        "auth_clerk_owner_admins"
+      ],
+      "originalProfilesBeforeAndAfter": 7,
+      "originalAdminsBeforeAndAfter": 2,
+      "pointsBeforeAndAfter": 1999998,
+      "visitsBeforeAndAfter": 0,
+      "initialClerkLinkedProfilesCreated": 0,
+      "originalProfilesModified": 0,
+      "foreignKeyErrors": 0,
+      "productionDnsChanged": false,
+      "productionWorkerLiveEnabled": false
+    }
   }
 }
