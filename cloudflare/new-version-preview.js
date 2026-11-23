@@ -8,7 +8,7 @@ const DEMO_HTML="<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"/
  * mirror. This iframe restores ORIGINAL hero and second MP4, marquees,
  * media, typography and responsive sections without copying any bytes.
  * The new account preview remains explicitly non-authenticated. */
-const SITE_CSS=String.raw\`
+const SITE_CSS=String.raw`
 .bf-original-view{display:block;min-height:100dvh;background:#100a12}
 .bf-original-toolbar{min-height:62px;background:#150b18;display:flex;align-items:center;
  justify-content:space-between;gap:14px;padding:9px clamp(12px,3vw,36px);
@@ -29,10 +29,10 @@ body:not(.bf-preview-home) .bf-original-view{display:none!important}
  .bf-original-toolbar span{font-size:.66rem}
  .bf-original-toolbar a{font-size:.75rem;padding:8px 12px}
  .bf-original-frame{height:calc(100dvh - 74px)}
-}\`;
+}`;
 const FULL_HTML=DEMO_HTML
  .replace("<style>","<style>\\n"+SITE_CSS)
- .replace('<body><div id="app">',\`<body class="bf-preview-home">
+ .replace('<body><div id="app">',`<body class="bf-preview-home">
 <section class="bf-original-view" aria-label="Portada original de Bellaquitas Fest">
  <div class="bf-original-toolbar">
   <div><strong>♛ BELLAQUITAS FEST</strong> <span>· Portada original con vídeos · Pruebas visuales</span></div>
@@ -42,9 +42,9 @@ const FULL_HTML=DEMO_HTML
   src="/espejo/?admin_embed=1#/" title="Portada original con vídeos de Bellaquitas Fest"
   referrerpolicy="same-origin"></iframe>
 </section>
-<div id="app">\`)
+<div id="app">`)
  .replace('<h1 id="title">', '<a class="bf-return-home" href="#/">← Ver portada original con vídeos</a><h1 id="title">');
-const SITE_SWITCH_JS=String.raw\`
+const SITE_SWITCH_JS=String.raw`
 (()=>{
  "use strict";
  const frame=document.getElementById("bf-real-web-preview");
@@ -92,8 +92,8 @@ const SITE_SWITCH_JS=String.raw\`
  });
  window.addEventListener("hashchange",sync);
  sync();
-})();\`;
-const FULL_JS=SCRIPT+"\\n"+SITE_SWITCH_JS;
+})();`;
+const FULL_JS=SCRIPT+"\n"+SITE_SWITCH_JS;
 const CSP="default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'self'; base-uri 'none'; object-src 'none'";
 export function newVersionPreviewRoute(request,env){
  const u=new URL(request.url),p=u.pathname;
