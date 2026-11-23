@@ -135,10 +135,10 @@ function sameDesignJS(source){
     throw Error("Selector de vídeo original cambió; comprobar antes de aplicar parche iOS");
  // En la portada incrustada de /nueva/ nunca reanudar sesiones legadas.
  // El resto del espejo y su laboratorio siguen con su flujo de datos original.
- const initSession="if(live){\\n  try{\\n   const m=await import(";
+ const initSession="if(live){\n  try{\n   const m=await import(";
  if(!source.includes(initSession))throw Error("Punto de inicio original cambiado; revisar antes de continuar");
  const safeGuest=source.replace(initSession,
-   "if(live && !new URLSearchParams(location.search).has('bf_preview_guest')){\\n  try{\\n   const m=await import(");
+   "if(live && !new URLSearchParams(location.search).has('bf_preview_guest')){\n  try{\n   const m=await import(");
  // Solo se sustituye la conexión de datos y se corrige la elección de fuente.
  return fixMirrorNavigation(safeGuest.replace(needle,"await import('/espejo/bridge.js')")
    .replace(live,"const live = true; // Catálogos y sesiones de Cloudflare, sin Supabase.")
