@@ -20,7 +20,7 @@ for(const marker of ["NUEVA VERSIÓN","Mi cuenta","Panel administrador",
  assert.ok(html.includes(marker),"Missing new preview marker "+marker);
 }
 assert.match(html,/<iframe[^>]+id="bf-real-web-preview"/);
-assert.match(html,/src="\/espejo\/\?admin_embed=1#\/"/);
+assert.ok(html.includes('src="/espejo/?admin_embed=1&bf_preview_guest=1#/"'),"The full-site frame must not resume legacy sessions");
 assert.match(html,/Portada original con vídeos/);
 assert.match(html,/Mi cuenta · Nueva interfaz/);
 assert.match(html,/href="\/__qa\/clerk\/"/,"Clerk development login must be reachable from the preview");
@@ -28,6 +28,8 @@ assert.match(html,/Acceso Clerk/,"Clerk entry must be visible on the original co
 assert.match(html,/body class="bf-preview-home"/);
 assert.match(html,/bf-return-home/);
 assert.match(res.headers.get("Content-Security-Policy"),/frame-src 'self'/);
+const mirrorJs=readFileSync("cloudflare/web-mirror.js","utf8");
+assert.ok(mirrorJs.includes("bf_preview_guest"),"The visual mirror must have guest-only session bypass");
 const mirror=readFileSync("cloudflare/mirror-snapshot.js","utf8");
 assert.match(mirror,/bellaquitas%20fiesta%20portada%20movil\.mp4/i,"Original mobile hero video exists");
 assert.match(mirror,/bell.*fondo\.mp4/i,"Original second/background video exists");
