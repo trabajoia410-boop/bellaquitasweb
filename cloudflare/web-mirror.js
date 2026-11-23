@@ -109,7 +109,7 @@ function sameDesignHTML(html){
  out=out.replaceAll("https://esm.sh","https://challenges.cloudflare.com");
  out=out.replaceAll("frame-src 'self' blob: about:","frame-src 'self' blob: about: https://challenges.cloudflare.com");
  out=out.replace("</body>",`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script><script src="/espejo/auth-ui.js" defer></script><script src="/espejo/suggestions-ui.js" defer></script><script src="/espejo/admin-newtab.js" defer></script><script src="/espejo/account-mobile-menu.js" defer></script></body>`);
- out=out.replace("</body>",`<div role="status" aria-label="Copia de pruebas Cloudflare" style="position:fixed;bottom:12px;right:12px;z-index:99999;padding:8px 13px;border:1px solid #d5a749;border-radius:999px;color:#f8d98d;background:#100c12ee;box-shadow:0 4px 18px #0009;font:600 11px/1.4 system-ui,sans-serif">PRUEBAS · SOLO LECTURA</div></body>`);
+ out=out.replace("</body>",`<div role="status" aria-label="Copia de pruebas Cloudflare" style="position:fixed;bottom:12px;right:12px;z-index:99999;pointer-events:none;padding:8px 13px;border:1px solid #d5a749;border-radius:999px;color:#f8d98d;background:#100c12ee;box-shadow:0 4px 18px #0009;font:600 11px/1.4 system-ui,sans-serif">PRUEBAS · SOLO LECTURA</div></body>`);
  return out;
 }
 function sameDesignJS(source){
