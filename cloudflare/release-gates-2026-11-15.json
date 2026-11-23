@@ -985,7 +985,8 @@
       "clerkOwnerAdminRows": 0,
       "originalProviderCheckedInThisAudit": false,
       "finalOriginReconciliationCertified": false,
-      "note": "17 permanent business and identity tables exactly match by SHA-256 of sorted canonical serialized records; 60 schema objects match by the same digest, including 25 application tables, 19 indexes and 16 triggers. Operational transient tables intentionally excluded. This does not prove no new records in an external source."
+      "note": "17 permanent business and identity tables exactly match by SHA-256 of sorted canonical serialized records; 60 schema objects match by the same digest, including 25 application tables, 19 indexes and 16 triggers. Operational transient tables intentionally excluded. This does not prove no new records in an external source.",
+      "lastIndependentRestoreProofDate": "2026-11-23"
     },
     "finalCutoverDeltaStillNeeded": true
   },
@@ -1127,7 +1128,9 @@
       "independentOffsiteEncryptedBackupStillRequired": true,
       "oldSharedBackupKeyRotated": false,
       "note": "Cloudflare Time Travel bookmarks retrieved read-only without restoring a live database; these recovery points expire after Free plan retention and do not replace the encrypted offline backup."
-    }
+    },
+    "currentSchemaRestoredSuccessfully20261123": true,
+    "currentSchemaRestoredOffsiteEncrypted20261123": false
   },
   "phase6PrivateWorkerFailClosed": {
     "status": "deployed-private",
@@ -1580,5 +1583,36 @@
       "productionRuntimePinned": false,
       "requiredClerkProductionAccountCount": 1
     }
+  },
+  "phase6RestoreAudit20261123": {
+    "date": "2026-11-23",
+    "sourceDatabase": "bellaquitas-produccion-preparada-20261116",
+    "target": "bellaquitas-restore-qa-final-20261123",
+    "targetJurisdiction": "eu",
+    "restoredIntoSeparateTemporaryCloudflareD1": true,
+    "temporaryDatabaseDeletedAndVerified": true,
+    "schemasCreated": {
+      "tables": 25,
+      "indexes": 19,
+      "triggers": 16
+    },
+    "schemaObjectsCompared": 60,
+    "schemaObjectsIdentical": 60,
+    "durableTablesCompared": 17,
+    "durableTablesIdentical": 17,
+    "sourceDurableRowsRestored": 23,
+    "profilesRestored": 7,
+    "adminsOriginalStillPresent": 2,
+    "pointsOriginalStillPreserved": 1999998,
+    "visitsOriginalStillPreserved": 0,
+    "foreignKeyErrors": 0,
+    "authEphemeralSessionsIntentionallyExcluded": true,
+    "walletTablesCreated": false,
+    "sourceDatabaseModified": false,
+    "originalProviderReconciledInThisTest": false,
+    "originalOldBackupKeyRotated": false,
+    "independentNewEncryptedOffsiteBackupCreatedInThisTest": false,
+    "source": "Cloudflare D1 isolated EU CREATE TABLE/index/trigger, D1 batch INSERT with source SELECT-only, SHA-256 normalized schema and user data checks, SELECT count(*) FROM pragma_foreign_key_check, ephemeral DB removed.",
+    "notes": "Verified current D1 schema after Clerk additive migrations. Cloudflare REST API rejects PRAGMA integrity_check with SQLITE_AUTH, so integrity was independently checked using exact SHA-256 parity for 17 durable tables and 60 schema objects plus zero FK errors. The existing independent RSA/AES encrypted backup remains separate, the old exposed key has not been cryptographically rotated."
   }
 }
