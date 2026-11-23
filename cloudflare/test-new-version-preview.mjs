@@ -19,6 +19,16 @@ for(const marker of ["NUEVA VERSIÓN","Mi cuenta","Panel administrador",
  "mobile-appbar"]){
  assert.ok(html.includes(marker),"Missing new preview marker "+marker);
 }
+assert.match(html,/<iframe[^>]+id="bf-real-web-preview"/);
+assert.match(html,/src="\/espejo\/\?admin_embed=1#\/"/);
+assert.match(html,/Portada original con vídeos/);
+assert.match(html,/Mi cuenta · Nueva interfaz/);
+assert.match(html,/body class="bf-preview-home"/);
+assert.match(html,/bf-return-home/);
+assert.match(res.headers.get("Content-Security-Policy"),/frame-src 'self'/);
+const mirror=readFileSync("cloudflare/mirror-snapshot.js","utf8");
+assert.match(mirror,/bellaquitas%20fiesta%20portada%20movil\.mp4/i,"Original mobile hero video exists");
+assert.match(mirror,/bell.*fondo\.mp4/i,"Original second/background video exists");
 assert.doesNotMatch(html,/api\.clerk\.com|sk_live_|access_token|supabase\.co|\/v1\/rewards\/|sendBeacon|localStorage/);
 const script=await get("/nueva/demo.js");
 assert.equal(script.status,200);
@@ -27,6 +37,9 @@ const js=await script.text();
 for(const route of ["/mi-espacio","/tarjeta","/premios","/panel","/editor","/puerta"]){
  assert.ok(js.includes(route),"Missing preview section "+route);
 }
+assert.match(js,/routeFromIframe/);
+assert.match(js,/frame\.contentDocument/);
+assert.match(js,/hashchange/);
 assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|localStorage|sessionStorage|document\.cookie|postMessage|\/v1\/auth/);
 assert.equal((await get("/nueva",env)).status,308);
 assert.equal((await get("/nueva/",{...env,SITE_MODE:"production"})).status,404);
