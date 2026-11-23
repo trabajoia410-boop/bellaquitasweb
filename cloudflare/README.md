@@ -1,3 +1,37 @@
+# Verificación de pruebas — 23/11/2026
+
+**Aclaración importante para el propietario:** el enlace
+`https://bellaquitas-api-staging.bellaquitas-fest-410.workers.dev/espejo/`
+continúa sirviendo la copia del sitio **con el sistema antiguo de acceso y los
+puntos históricos**. No es una prueba real de Clerk. El enlace de
+`/preview` también es del mecanismo antiguo, no del inicio Clerk.
+
+**Cambio sí publicado a STAGING el 23/11/2026:** versión de Worker
+`4315f588-2147-44d4-b149-e94741a175ab`, build de Cloudflare
+`c7a89286-564d-4147-a38f-fabfb7f5b43d`, commit
+`7e873eeb71dd82e9bf77059ff7d46521f503c6d2`. La copia
+`/espejo/` importa `account-mobile-menu.js`, que añade al área de
+**Mi cuenta** el menú ☰ abajo y un panel lateral que se abre con deslizamiento
+de derecha a izquierda desde el borde derecho del móvil. El panel de escritorio
+no cambia. Las pruebas automatizadas de `test-account-mobile-menu.mjs`
+son satisfactorias; la verificación visual en dispositivo real queda pendiente.
+
+**Clerk real NO publicado ni probado por el dueño:** la cuenta Clerk de
+producción todavía no ha registrado un primer inicio real de sesión; el
+nuevo perfil admin por bootstrap no existe en D1 todavía. El login Clerk
+`/acceso/` está restringido al origen seguro `https://bellaquitas.fr` y
+cerrado en preproducción hasta verificar identidad y permisos. Un Worker
+`workers.dev` aislado no equivale al origen de producción. No presentar el
+espejo/preview de autenticación antigua como si fuera Clerk. No habilitar
+`CLERK_* ` o mutaciones para aparentar que ya funciona.
+
+**Comprobación posterior al despliegue:** staging conserva 7 perfiles, 2
+administradores, 1.999.998 puntos y 0 enlaces Clerk. Los bindings activos
+siguen `STAGING_MUTATIONS=disabled`, `ALLOW_NEW_ACCOUNTS=no`.
+Producción y DNS no se cambiaron.
+
+---
+
 # Estado actualizado de Bellaquitas Cloudflare — 11/11/2026
 
 **Producción NO modificada.** La web real `bellaquitas.fr` permanece con su
