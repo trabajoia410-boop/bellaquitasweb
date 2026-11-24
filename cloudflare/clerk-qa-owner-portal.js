@@ -142,6 +142,7 @@ function setFace(face){
 function paint(p){
  owner=p;
  $("account-root").hidden=false;
+ document.body.removeAttribute("data-qa-pending");
  for(const id of ["member-name","side-name","profile-name","card-name"])
   if($(id))$(id).textContent=p.name;
  $("welcome-name").textContent=p.name?.trim().split(/\s+/)[0]||"Bellaquitas";
@@ -284,10 +285,9 @@ async function startAccount(){
   await refresh();
   translate();upgradeMenuIcon();setFace("front");
   if(screen==="admin")selectAdminView(new URLSearchParams(location.search).get("section")==="points"?"points":"studio");
-  $("qa-account-skeleton").hidden=true;
   say("");
  }catch(e){
-  $("qa-account-skeleton").hidden=true;
+  $("account-root").hidden=true;
   say((e?.message&&/HTTP |token activo|Clerk/.test(e.message))?e.message:t("error"),"error");
   $("relogin").hidden=false;
  }
@@ -310,7 +310,7 @@ function qaOwnerIcon(name){
  return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[name]||icons.dashboard)+'</svg>';
 }
 
-function ownerPage(nonce){
+function ownerPage(nonce,path="/mi-cuenta/"){
  const html=[
  '<!doctype html><html lang="es"><head><meta charset="utf-8">',
  '<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">',
@@ -323,6 +323,11 @@ function ownerPage(nonce){
  '<link rel="stylesheet" href="/espejo/styles.css">',
  '<style>',
  '[hidden]{display:none!important}',
+ 'body[data-qa-page="home"] #account-root>[data-panel]:not([data-panel="home"]),body[data-qa-page="profile"] #account-root>[data-panel]:not([data-panel="profile"]),body[data-qa-page="card"] #account-root>[data-panel]:not([data-panel="card"]),body[data-qa-page="admin"] #account-root>[data-panel]:not([data-panel="admin"]){display:none!important}',
+ 'body[data-qa-pending] #account-root [data-stat],body[data-qa-pending] #account-root #member-code,body[data-qa-pending] #account-root #profile-code,body[data-qa-pending] #account-root #card-code,body[data-qa-pending] #account-root #welcome-name,body[data-qa-pending] #account-root #member-name,body[data-qa-pending] #account-root #card-name,body[data-qa-pending] #account-root .qa-profile-photo,body[data-qa-pending] .side-profile{visibility:hidden!important}',
+ 'body[data-qa-pending] #account-root form,body[data-qa-pending] #account-root button,body[data-qa-pending] #account-root iframe,body[data-qa-pending] .side-link[data-page-link="admin"]{visibility:hidden!important;pointer-events:none!important}',
+ 'body[data-qa-pending] #account-root{display:block!important}',
+ 'body[data-qa-pending] .qa-account-shell{min-height:100dvh}',
  'body.bf-neon .app-shell{min-height:100dvh}',
  '.app-shell .side-head .brand img{width:180px;max-width:100%;max-height:65px;object-fit:contain}',
  '.app-shell .side-profile .avatar,.qa-profile-photo{overflow:hidden;border:2px solid #d4a86d;background:#342130;color:#ffdeb2;display:grid;place-items:center}',
@@ -380,16 +385,9 @@ function ownerPage(nonce){
  '.qa-account-shell .app-public-home{display:block}',
  '.qa-login-banner{padding:12px 18px;color:#f1c981}',
  '#portal-status:empty{display:none!important}',
- '#qa-account-skeleton{margin:26px 0 0;max-width:850px}',
- '.qa-skeleton-heading{height:30px;max-width:46%;border-radius:12px;margin:0 0 30px;background:rgba(244,207,150,.08)}',
- '.qa-skeleton-panel{min-height:210px;border:1px solid rgba(200,155,136,.18);border-radius:20px;padding:25px;background:rgba(255,255,255,.025)}',
- '.qa-skeleton-panel>div{height:19px;max-width:70%;margin:20px 0;border-radius:10px;background:rgba(244,207,150,.08)}',
- '.qa-skeleton-panel>div:nth-child(2){max-width:42%}',
- '@media(prefers-reduced-motion:no-preference){#qa-account-skeleton>div,#qa-account-skeleton .qa-skeleton-panel>div{animation:qa-pulse 1.6s ease-in-out infinite alternate}}',
- '@keyframes qa-pulse{from{opacity:.55}to{opacity:1}}',
  '@media(max-width:900px){.qa-owner-grid{grid-template-columns:1fr}.qa-account-shell .app-main{padding:20px 17px 100px}}',
  '@media(max-width:600px){.qa-member-tally{grid-template-columns:repeat(3,minmax(0,1fr))}.qa-member-tally>div{padding:10px 7px}.app-header{margin-bottom:20px}.qa-account-shell .app-top-right .pill{display:none}.qa-account-shell .app-top{gap:8px;align-items:center}.qa-account-shell .app-top-right{gap:6px}}',
- '</style></head><body class="bf-neon"><div id="app">',
+ '</style></head><body class="bf-neon" data-qa-page="'+(path==="/perfil/"?"profile":path==="/tarjeta/"?"card":path==="/administracion/"?"admin":"home")+'" data-qa-pending="1"><div id="app">',
  '<div class="app-shell qa-account-shell">',
  '<aside class="sidebar"><div class="side-head"><a class="brand" href="/mi-cuenta/">',
  '<img alt="Bellaquitas Fest" src="/espejo/assets/logo-navbar.png"></a></div>',
@@ -415,9 +413,8 @@ function ownerPage(nonce){
  '</div></div>',
  '<p class="qa-member-label">CUENTA NUEVA · ENTORNO DE PRUEBAS</p>',
  '<p role="status" id="portal-status" aria-live="polite"></p>',
- '<div id="qa-account-skeleton" aria-hidden="true"><div class="qa-skeleton-heading"></div><div class="qa-skeleton-panel"><div></div><div></div><div></div></div></div>',
  '<a id="relogin" href="/acceso/" class="btn btn-primary" hidden>Acceso con Clerk</a>',
- '<div id="account-root" hidden>',
+ '<div id="account-root">',
  '<section data-panel="home"><div class="app-header"><div class="eyebrow">BELLAQUITAS MEMBER</div>',
  '<h1><span data-l10n="welcome">Hola</span>, <span id="welcome-name">Bellaquitas</span> ✦</h1>',
  '<p>Aquí tienes todo lo que ocurre en tu comunidad.</p></div>',
@@ -557,7 +554,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
    "form-action 'self' https://accounts.bellaquitas.fr",
    "base-uri 'none'","object-src 'none'","frame-ancestors 'none'"
   ].join("; ");
-  return new Response(request.method==="HEAD"?null:ownerPage(nonce),{
+  return new Response(request.method==="HEAD"?null:ownerPage(nonce,path),{
    status:200,headers:{...QA_OWNER_HEADERS,"Content-Type":"text/html; charset=utf-8",
     "Content-Security-Policy":csp}
   });
