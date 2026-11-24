@@ -36,6 +36,16 @@ test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",as
   const html=await r.text();
   assert.match(html,/Puntos de prueba|Mi cuenta Bellaquitas/);
   assert.match(html,/clerk\.bellaquitas\.fr/);
+  assert.match(html,/qa-admin-studio-frame/);
+  assert.match(html,/data-src="\/laboratorio\/\?admin_embed=1"/);
+  assert.match(html,/href="\/administracion\/" target="_blank" rel="noopener noreferrer"/);
+  assert.match(html,/class="mobile-appbar"/);
+  assert.match(html,/viewBox="0 0 24 24"/);
+  assert.match(html,/data-page-link="home"/);
+  assert.match(html,/profile-photo-button/);
+  assert.doesNotMatch(html,/id="clerk-user"/);
+  assert.match(html,/selectAdminView/);
+
   assert.match(html,/class="app-shell qa-account-shell"/);
   assert.match(html,/class="sidebar"/);
   assert.match(html,/class="mobile-appbar"/);
