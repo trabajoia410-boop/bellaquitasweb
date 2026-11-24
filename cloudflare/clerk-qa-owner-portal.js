@@ -31,6 +31,8 @@ async function readOwner(request,env,verify){
  ).bind(signed.subject).first();
 }
 function portalBrowser(){
+function upgradeMenuIcon(){const el=document.querySelector('.bf-account-menu-tab .ico');if(el)el.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';}
+
 "use strict";
 const $=id=>document.getElementById(id);
 let clerk=null,owner=null,saving=false;
@@ -223,15 +225,30 @@ window.addEventListener("load",async()=>{
   if(!clerk||!window.__internal_ClerkUICtor)throw Error("Clerk SDK");
   await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
   if(!clerk.isSignedIn){say(t("noSession"));location.replace("/acceso/");return;}
-  clerk.mountUserButton($("clerk-user"));
+  // Menú de Clerk disponible solo desde Perfil: sin segundo avatar ni menú.
   await refresh();
   translate();
+  upgradeMenuIcon();
   setFace("front");
   say("");
  }catch(e){say(t("error"),"error");$("relogin").hidden=false;}
 });
 translate();
 }
+function qaOwnerIcon(name){
+ const icons={
+  home:'<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/>',
+  dashboard:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  card:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/>',
+  profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  gift:'<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/><path d="M12 8H7.5a2.5 2.5 0 1 1 2.3-3.5L12 8Zm0 0h4.5a2.5 2.5 0 1 0-2.3-3.5L12 8Z"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/>'
+ };
+ return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[name]||icons.dashboard)+'</svg>';
+}
+
 function ownerPage(nonce){
  const html=[
  '<!doctype html><html lang="es"><head><meta charset="utf-8">',
@@ -263,6 +280,20 @@ function ownerPage(nonce){
  '.qa-profile-form label,.qa-admin-form label{display:block;margin:14px 0 6px;font-weight:700}',
  '.qa-profile-form input,.qa-admin-form input{max-width:440px;width:100%;border:1px solid #785160;background:#20131d;color:white;border-radius:12px;padding:12px}',
  '#portal-status{color:#f1c981;min-height:22px;margin:4px 0 14px}',
+ '.qa-account-shell .side-link .ico svg{width:21px;height:21px;display:block}',
+ '.qa-account-shell .mobile-appbar{display:flex!important;justify-content:space-around!important;align-items:stretch!important;min-height:76px!important;padding:7px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;background:rgba(16,9,18,.97)!important;border-top:1px solid rgba(237,194,132,.25)!important;box-shadow:0 -12px 38px #0007!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}',
+ '.qa-account-shell .mobile-appbar>a,.qa-account-shell .mobile-appbar>button{min-width:0!important;flex:1 1 0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;font-size:clamp(10px,2.7vw,12px)!important;line-height:1.15!important;font-weight:600!important;letter-spacing:0!important;padding:8px 2px!important;border-radius:11px!important;text-decoration:none!important;color:#c9b9c6!important}',
+ '.qa-account-shell .mobile-appbar .ico{display:flex!important;align-items:center!important;justify-content:center!important;height:27px!important;font-size:0!important}',
+ '.qa-account-shell .mobile-appbar .ico svg{width:23px;height:23px;display:block;stroke:currentColor;fill:none}',
+ '.qa-account-shell .mobile-appbar [aria-current=page],.qa-account-shell .mobile-appbar .active{color:#f4d08c!important;background:rgba(244,208,140,.08)!important}',
+ '.qa-account-shell .mobile-appbar .bf-account-menu-tab{gap:4px!important;color:#c9b9c6!important;font-weight:600!important}',
+ '.qa-account-shell .mobile-appbar .bf-account-menu-tab[aria-expanded=true]{color:#f4d08c!important;background:rgba(244,208,140,.08)!important}',
+ '.qa-account-shell .app-top-right{flex-wrap:wrap;align-items:center;gap:8px}',
+ '.qa-admin-tabbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 18px}',
+ '.qa-admin-tabbar button[aria-pressed=true]{color:#241407;background:#f0c987;border-color:#f0c987;font-weight:800}',
+ '.qa-admin-lab{margin-top:16px;border:1px solid #795366;border-radius:14px;background:#100b13;overflow:hidden;min-height:700px}',
+ '.qa-admin-lab iframe{display:block;border:0;width:100%;min-height:700px;height:78vh;max-height:900px;background:#100b13}',
+ '.qa-admin-help{color:#cbb8c6;font-size:14px;line-height:1.55}',
  '#portal-status[data-kind="error"]{color:#ffb7c8}',
  '.qa-card-stage{position:relative;max-width:540px;margin:auto}',
  '.qa-card-stage .loyalty-card-face{position:relative;display:block;overflow:hidden;border-radius:15px}',
@@ -287,14 +318,14 @@ function ownerPage(nonce){
  '<aside class="sidebar"><div class="side-head"><a class="brand" href="/mi-cuenta/">',
  '<img alt="Bellaquitas Fest" src="/espejo/assets/logo-navbar.png"></a></div>',
  '<div class="side-group"><div class="side-caption" data-l10n="member">Mi comunidad</div>',
- '<a class="side-link" href="/espejo/"><span class="ico">⌂</span><span data-l10n="home">Inicio</span></a>',
- '<a class="side-link" data-page-link="home" href="/mi-cuenta/"><span class="ico">⌂</span><span data-l10n="space">Mi espacio</span></a>',
- '<a class="side-link" data-page-link="card" href="/tarjeta/"><span class="ico">▦</span><span data-l10n="card">Mi tarjeta</span></a>',
- '<a class="side-link" href="/espejo/#/ventajas"><span class="ico">✦</span><span data-l10n="rewards">Premios</span></a>',
- '<a class="side-link" href="/espejo/#/eventos"><span class="ico">▣</span><span data-l10n="events">Eventos</span></a>',
- '<a class="side-link" data-page-link="profile" href="/perfil/"><span class="ico">♙</span><span data-l10n="profile">Perfil</span></a>',
- '<a class="side-link" data-page-link="admin" href="/administracion/"><span class="ico">⚙</span><span data-l10n="admin">Panel administrador</span></a>',
- '<a class="side-link" href="https://bellaquitas-api-staging.bellaquitas-fest-410.workers.dev/laboratorio/" target="_blank" rel="noopener noreferrer"><span class="ico">✎</span><span data-l10n="edit">Editar web</span></a>',
+ '<a class="side-link" href="/espejo/"><span class="ico">'+qaOwnerIcon('home')+'</span><span data-l10n="home">Inicio</span></a>',
+ '<a class="side-link" data-page-link="home" href="/mi-cuenta/"><span class="ico">'+qaOwnerIcon('dashboard')+'</span><span data-l10n="space">Mi espacio</span></a>',
+ '<a class="side-link" data-page-link="card" href="/tarjeta/"><span class="ico">'+qaOwnerIcon('card')+'</span><span data-l10n="card">Mi tarjeta</span></a>',
+ '<a class="side-link" href="/espejo/#/ventajas"><span class="ico">'+qaOwnerIcon('gift')+'</span><span data-l10n="rewards">Premios</span></a>',
+ '<a class="side-link" href="/espejo/#/eventos"><span class="ico">'+qaOwnerIcon('calendar')+'</span><span data-l10n="events">Eventos</span></a>',
+ '<a class="side-link" data-page-link="profile" href="/perfil/"><span class="ico">'+qaOwnerIcon('profile')+'</span><span data-l10n="profile">Perfil</span></a>',
+ '<a class="side-link" data-page-link="admin" href="/administracion/" target="_blank" rel="noopener noreferrer"><span class="ico">'+qaOwnerIcon('shield')+'</span><span data-l10n="admin">Panel administrador</span></a>',
+ '<a class="side-link" href="/administracion/?section=studio" target="_blank" rel="noopener noreferrer"><span class="ico">'+qaOwnerIcon('edit')+'</span><span data-l10n="edit">Editar web</span></a>',
  '</div><div class="side-bottom">',
  '<div class="side-profile"><div class="avatar"><img id="sidebar-avatar" alt="Foto de perfil" hidden><span id="sidebar-initials">BF</span></div>',
  '<span><b id="side-name">Bellaquitas Fest</b><small>Administrador</small></span></div>',
@@ -306,7 +337,7 @@ function ownerPage(nonce){
  '<button class="btn btn-secondary btn-mini" id="lang-es" type="button">ES</button>',
  '<button class="btn btn-secondary btn-mini" id="lang-fr" type="button">FR</button>',
  '<span class="pill"><span class="dot"></span><span data-l10n="active">Cuenta activa</span></span>',
- '<span id="clerk-user"></span></div></div>',
+ '</div></div>',
  '<p class="qa-member-label">CUENTA NUEVA · ENTORNO DE PRUEBAS</p>',
  '<p role="status" id="portal-status" aria-live="polite">Comprobando tu cuenta…</p>',
  '<a id="relogin" href="/acceso/" class="btn btn-primary" hidden>Acceso con Clerk</a>',
@@ -379,10 +410,10 @@ function ownerPage(nonce){
  '<p class="muted small">Todas las modificaciones quedan registradas y solo afectan a tu ficha nueva.</p></div></div></section>',
  '</div></main>',
  '<nav class="mobile-appbar" aria-label="Menú de cuenta">',
- '<a href="/espejo/" class="app-public-home"><span class="ico">⌂</span><span data-l10n="home">Inicio</span></a>',
- '<a href="/mi-cuenta/" data-page-link="home"><span class="ico">⌂</span><span data-l10n="space">Mi espacio</span></a>',
- '<a href="/tarjeta/" data-page-link="card"><span class="ico">▦</span><span data-l10n="card">Mi tarjeta</span></a>',
- '<a href="/perfil/" data-page-link="profile"><span class="ico">♙</span><span data-l10n="profile">Perfil</span></a>',
+ '<a href="/espejo/" class="app-public-home"><span class="ico">'+qaOwnerIcon('home')+'</span><span data-l10n="home">Inicio</span></a>',
+ '<a href="/mi-cuenta/" data-page-link="home"><span class="ico">'+qaOwnerIcon('dashboard')+'</span><span data-l10n="space">Mi espacio</span></a>',
+ '<a href="/tarjeta/" data-page-link="card"><span class="ico">'+qaOwnerIcon('card')+'</span><span data-l10n="card">Mi tarjeta</span></a>',
+ '<a href="/perfil/" data-page-link="profile"><span class="ico">'+qaOwnerIcon('profile')+'</span><span data-l10n="profile">Perfil</span></a>',
  '</nav></div></div>',
  '<script defer src="/espejo/assets/qr-local.js"></script>',
  '<script defer src="/espejo/account-mobile-menu.js"></script>',
@@ -407,7 +438,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
    "default-src 'none'","script-src 'self' 'nonce-"+nonce+"' https://clerk.bellaquitas.fr",
    "style-src 'self' 'unsafe-inline' https://clerk.bellaquitas.fr https://fonts.googleapis.com",
    "connect-src 'self' https://clerk.bellaquitas.fr https://accounts.bellaquitas.fr",
-   "frame-src https://accounts.bellaquitas.fr https://clerk.bellaquitas.fr",
+   "frame-src 'self' https://accounts.bellaquitas.fr https://clerk.bellaquitas.fr",
    "img-src 'self' data: blob: https:","font-src 'self' data: https: https://fonts.gstatic.com",
    "form-action 'self' https://accounts.bellaquitas.fr",
    "base-uri 'none'","object-src 'none'","frame-ancestors 'none'"
