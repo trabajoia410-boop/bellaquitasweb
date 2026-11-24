@@ -64,6 +64,15 @@ export function scopedFirstPartyClerkEnv(request, env) {
 
 function loginBrowser() {
   "use strict";
+  // Redirección de navegación, NO autenticación: Mi cuenta y sus API
+  // exigen igualmente una sesión JWT de Clerk y propietario verificados.
+  // Si la pista caducó, Mi cuenta la elimina y muestra acceso real.
+  try {
+    const last=Number(localStorage.getItem("bellaquitas-qa-signed-ui-v1"));
+    if(last>0&&Date.now()-last<48*60*60*1000&&last<Date.now()+60000){
+      location.replace("/mi-cuenta/");return;
+    }
+  }catch{}
   const $ = id => document.getElementById(id);
   let language = "es";
   try { if (localStorage.getItem("bellaquitas-lang") === "fr") language = "fr"; }
@@ -111,11 +120,12 @@ function loginBrowser() {
   }
   translate();
   const say = key => { status.textContent = t[language][key]; };
-  window.addEventListener("load", async () => {
+  async function startLogin(){
     try {
       const clerk = window.Clerk;
-      if (!clerk || !window.__internal_ClerkUICtor) throw Error("SDK unavailable");
-      await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+      if (!clerk) throw Error("SDK unavailable");
+      if(window.__internal_ClerkUICtor)await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+      else await clerk.load();
       if (!clerk.isSignedIn) {
         say("signedOut");
         clerk.mountSignIn(sign);
@@ -126,7 +136,6 @@ function loginBrowser() {
         }
         return;
       }
-      clerk.mountUserButton(account);
       let token = await clerk.session?.getToken();
       if (!token) token = await clerk.session?.getToken({skipCache:true});
       if (!token) { say("noSession"); return; }
@@ -162,7 +171,9 @@ function loginBrowser() {
     } catch {
       say("error");
     }
-  });
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{void startLogin();},{once:true});
+  else void startLogin();
 }
 
 /**
@@ -380,7 +391,7 @@ function pageHtml(nonce) {
     '<section class="panel"><h1 data-i18n="title">Iniciar sesión</h1>',
     '<p class="muted" data-i18n="intro">Accede con Clerk. Tu ficha original permanece protegida.</p>',
     '<div id="account"></div><div id="sign-in"></div>',
-    '<p id="status" role="status" aria-live="polite">Preparando inicio de sesión seguro…</p>',
+    '<p id="status" role="status" aria-live="polite"></p>',
     '<nav id="owner-nav" hidden><p><a href="/mi-cuenta/">Mi cuenta</a> · <a href="/administracion/">Panel administrador</a></p></nav>',
     '<p class="muted" data-i18n="restricted">El panel de administración permanece bloqueado durante las pruebas.</p>',
     '<p><a href="/espejo/" data-i18n="home">Volver al inicio</a></p></section></main>',
