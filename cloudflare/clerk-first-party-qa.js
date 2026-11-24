@@ -140,12 +140,95 @@ function loginBrowser() {
         ? (data?.profile?.role === "admin" && data?.profile?.points === 0 && data?.profile?.visits === 0 ? "newAdmin" : "linked")
         : "unlinked");
       if (data?.authenticated === true && data?.profile?.role === "admin") {
-        const menu = $("owner-nav"); if (menu) menu.hidden = false;
+        location.replace("/mi-cuenta/");
+        return;
       }
     } catch {
       say("error");
     }
   });
+}
+
+/**
+ * Sincroniza la cabecera del renderer PUBLICADO con una sesión Clerk
+ * autenticada en el dominio QA. No guarda JWT ni concede acceso a datos.
+ * El menú sólo se modifica tras confirmar la cuenta admin en el Worker.
+ */
+function syncClerkMirrorMenu(){
+ "use strict";
+ const root=document.getElementById("app");
+ if(!root||!window.MutationObserver)return;
+ let approved=false,clerk=null,checking=false;
+ const language=()=>document.documentElement.lang==="fr"?
+  {account:"Mon compte",admin:"Administration",exit:"Déconnexion"}:
+  {account:"Mi cuenta",admin:"Panel administrador",exit:"Cerrar sesión"};
+ function patch(){
+  if(!approved)return;
+  const header=root.querySelector(":scope > .site-header");
+  if(!header)return;
+  const words=language();
+  const top=header.querySelector(".nav-actions");
+  const menu=header.querySelector("#site-menu .bf-community-account-actions");
+  function replace(container){
+   if(!container)return;
+   const login=container.querySelector('a[href="#/acceso"]');
+   const signup=container.querySelector('a[href="#/registro"]');
+   if(login){login.href="/mi-cuenta/";login.textContent=words.account;}
+   if(signup){signup.href="/administracion/";signup.textContent=words.admin;}
+  }
+  replace(top);
+  replace(menu);
+  if(menu&&!menu.querySelector("#bf-qa-sign-out")){
+   const signout=document.createElement("button");
+   signout.id="bf-qa-sign-out";signout.type="button";
+   signout.className="btn btn-secondary";
+   signout.textContent=words.exit;
+   signout.addEventListener("click",async()=>{
+    signout.disabled=true;
+    try{await clerk?.signOut();}catch{}
+    location.replace("/espejo/");
+  });
+   menu.appendChild(signout);
+  }
+  // CTA y enlaces del pie sólo para cuenta validada; no modificar
+  // enlaces de navegación públicos Inicio / Experiencia / Eventos.
+  for(const a of root.querySelectorAll('a[href="#/acceso"]')){
+   a.href="/mi-cuenta/";
+   if(/iniciar sesi[oó]n|se connecter|ver en mi cuenta/i.test(a.textContent||""))
+    a.textContent=words.account;
+  }
+  for(const a of root.querySelectorAll('a[href="#/registro"]')){
+   if(a.closest(".footer"))a.hidden=true;
+   else {a.href="/administracion/";a.textContent=words.admin;}
+  }
+ }
+ const observer=new MutationObserver(()=>patch());
+ observer.observe(root,{childList:true});
+ async function check(){
+  if(checking)return;
+  checking=true;
+  try{
+   clerk=window.Clerk;
+   if(!clerk||!window.__internal_ClerkUICtor)return;
+   await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
+   if(!clerk.isSignedIn){approved=false;return;}
+   const token=await clerk.session?.getToken();
+   if(!token)return;
+   const reply=await fetch("/v1/auth/clerk/me",{
+    cache:"no-store",credentials:"omit",
+    headers:{"Authorization":"Bearer "+token,"Accept":"application/json"}
+   });
+   if(!reply.ok){approved=false;return;}
+   const data=await reply.json();
+   approved=data?.authenticated===true && data?.profile?.role==="admin";
+   patch();
+  }catch{approved=false;}
+  finally{checking=false;}
+ }
+ window.addEventListener("load",()=>{void check();});
+ document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden)void check();
+ });
 }
 
 function redirectLegacyLoginLinks() {
@@ -186,8 +269,24 @@ export async function decorateFirstPartyMirror(request, response) {
     return response;
   const html = await response.text();
   if (!html.includes("</body>")) return unavailable(503, "Espejo original no verificado");
-  const withGuard = html.replace("</body>",
-    '<script src="/espejo/clerk-entry-guard.js" defer></script></body>');
+  // El HTML contiene el CSP original del espejo: ampliar SOLO en QA
+  // para comprobar Clerk dentro de la portada como en producción.
+  const safeHtml = html
+    .replace("script-src 'self' https://challenges.cloudflare.com",
+      "script-src 'self' https://challenges.cloudflare.com https://clerk.bellaquitas.fr")
+    .replace("connect-src 'self'",
+      "connect-src 'self' https://clerk.bellaquitas.fr https://accounts.bellaquitas.fr")
+    .replace("frame-src 'self'",
+      "frame-src 'self' https://clerk.bellaquitas.fr https://accounts.bellaquitas.fr")
+    .replace("form-action 'self'",
+      "form-action 'self' https://accounts.bellaquitas.fr");
+  const withGuard = safeHtml.replace("</body>", [
+    '<script defer src="/espejo/clerk-entry-guard.js"></script>',
+    '<script defer crossorigin="anonymous" src="https://clerk.bellaquitas.fr/npm/@clerk/ui@1/dist/ui.browser.js"></script>',
+    '<script defer crossorigin="anonymous" data-clerk-publishable-key="' + CLERK_PUBLISHABLE_KEY + '" src="https://clerk.bellaquitas.fr/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>',
+    '<script defer src="/espejo/clerk-menu-sync.js"></script>',
+    '</body>'
+  ].join(""));
   const headers = new Headers(response.headers);
   headers.delete("Content-Length");
   return new Response(withGuard, {status: 200, headers});
@@ -231,6 +330,11 @@ export function firstPartyClerkPreviewRoute(request, env) {
     return Response.redirect(QA_FIRST_PARTY_ORIGIN + "/espejo/", 302);
   if (path === "/acceso")
     return Response.redirect(QA_FIRST_PARTY_ORIGIN + "/acceso/", 308);
+  if (path === "/espejo/clerk-menu-sync.js") {
+    return new Response("(" + syncClerkMirrorMenu.toString() + ")();", {
+      headers: {...HEADERS, "Content-Type": "application/javascript; charset=utf-8"}
+    });
+  }
   if (path === "/espejo/clerk-entry-guard.js") {
     return new Response("(" + redirectLegacyLoginLinks.toString() + ")();", {
       headers: {...HEADERS, "Content-Type": "application/javascript; charset=utf-8"}
