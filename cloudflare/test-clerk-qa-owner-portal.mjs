@@ -142,7 +142,14 @@ test("Diagnóstico QA no revela identidades y comprueba dependencias sin un JWT"
   const response=await qaOwnerPortalRoute(request("/__qa/auth-health"),safe,signed);
   assert.equal(response.status,200);
   const output=await response.json();
-  assert.deepEqual(output,{ok:true,database:"ok",clerkKeys:"ok"});
+  assert.deepEqual(output,{ok:true,database:"ok",clerkKeys:"ok",source:"remote"});
+  globalThis.fetch=async()=>{throw Error("El origen remoto no debe consultarse con el pin vigente");};
+  const pinned=await qaOwnerPortalRoute(request("/__qa/auth-health"),{
+   ...safe,CLERK_JWKS_JSON:JSON.stringify({issuer:"https://clerk.bellaquitas.fr",
+    keys:[{kty:"RSA",alg:"RS256",use:"sig",n:"publicrsa",e:"AQAB"}]})
+  },signed);
+  assert.equal(pinned.status,200);
+  assert.equal((await pinned.json()).source,"pinned");
   assert.doesNotMatch(JSON.stringify(output),/user_|secret|Bearer|points/);
   const elsewhere=await qaOwnerPortalRoute(new Request("https://bellaquitas.fr/__qa/auth-health"),safe,signed);
   assert.equal(elsewhere,null);
