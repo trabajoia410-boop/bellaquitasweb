@@ -93,6 +93,7 @@ const t=k=>dictionary[language]?.[k]||k;
 const say=(msg,kind="")=>{const n=$("portal-status");if(n){n.textContent=msg;n.dataset.kind=kind;}};
 function translate(){
  document.documentElement.lang=language;
+ for(const code of ["es","fr"]){const btn=$("lang-"+code);if(btn)btn.setAttribute("aria-pressed",String(language===code));}
  for(const el of document.querySelectorAll("[data-panel]"))el.hidden=el.dataset.panel!==screen;
  for(const el of document.querySelectorAll("[data-l10n]"))el.textContent=t(el.dataset.l10n);
  const links={"home":"/mi-cuenta/","card":"/tarjeta/","profile":"/perfil/","admin":"/administracion/"};
@@ -242,6 +243,16 @@ document.querySelectorAll("[data-face]").forEach(b=>b.addEventListener("click",(
 $("qr-show").addEventListener("click",()=>{
  const box=$("qr-expanded");box.hidden=!box.hidden;if(!box.hidden)renderQR();
 });
+// Abrir exclusivamente el panel administrativo en otra pestaña mediante
+// gesto directo. Mantener target="_blank" como alternativa de navegador.
+document.querySelectorAll('a.side-link[href^="/administracion/"]').forEach(link=>{
+ link.target="_blank";link.rel="noopener noreferrer";
+ link.addEventListener("click",e=>{
+  if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  const next=window.open(link.href,"_blank");
+  if(next){try{next.opener=null;}catch{}e.preventDefault();}
+ });
+});
 for(const btn of document.querySelectorAll("[data-logout]"))btn.addEventListener("click",async()=>{
  try{await clerk?.signOut();}finally{location.replace("/espejo/");}
 });
@@ -340,6 +351,13 @@ function ownerPage(nonce){
  '.qa-panel-badge{border:1px solid #9a7651;border-radius:99px;color:#f2ce90;padding:6px 12px;font-size:12px}',
  '.qa-inline-user{display:flex;align-items:center;gap:12px}',
  '.qa-account-shell .app-top-right{flex-wrap:wrap;justify-content:flex-end}',
+ '.qa-account-shell .app-top{position:relative!important;min-height:40px!important;gap:8px!important;padding-right:104px!important;align-items:center!important}',
+ '.qa-account-shell .app-page{min-width:0!important;overflow-wrap:anywhere}',
+ '.qa-account-shell .qa-language-corner{position:absolute!important;top:0!important;right:0!important;display:inline-flex!important;flex-wrap:nowrap!important;gap:0!important;align-items:center!important;padding:3px!important;border:1px solid rgba(238,198,148,.4)!important;border-radius:12px!important;background:rgba(28,14,25,.9)!important;z-index:5!important}',
+ '.qa-account-shell .qa-lang-button{appearance:none;border:0;background:transparent;color:#cbb7c4;font-size:12px;font-weight:800;line-height:1;letter-spacing:.02em;border-radius:9px;padding:8px 9px;min-width:38px;min-height:34px;cursor:pointer}',
+ '.qa-account-shell .qa-lang-button[aria-pressed=true]{background:#d6ac70;color:#221017}',
+ '.qa-account-shell .qa-lang-button:focus-visible{outline:2px solid #f6d49b;outline-offset:2px}',
+ '@media(max-width:600px){.qa-account-shell .app-top{padding-right:98px!important}.qa-account-shell .app-page{font-size:clamp(11px,3.2vw,14px)!important}.qa-account-shell .qa-lang-button{font-size:11px!important;min-width:34px!important;padding:8px 7px!important}}',
  '.qa-account-shell #clerk-user{min-width:35px;min-height:35px}',
  '.qa-account-shell .app-public-home{display:block}',
  '.qa-login-banner{padding:12px 18px;color:#f1c981}',
@@ -357,7 +375,6 @@ function ownerPage(nonce){
  '<a class="side-link" href="/espejo/#/eventos"><span class="ico">'+qaOwnerIcon('calendar')+'</span><span data-l10n="events">Eventos</span></a>',
  '<a class="side-link" data-page-link="profile" href="/perfil/"><span class="ico">'+qaOwnerIcon('profile')+'</span><span data-l10n="profile">Perfil</span></a>',
  '<a class="side-link" data-page-link="admin" href="/administracion/" target="_blank" rel="noopener noreferrer"><span class="ico">'+qaOwnerIcon('shield')+'</span><span data-l10n="admin">Panel administrador</span></a>',
- '<a class="side-link" href="/administracion/?section=studio" target="_blank" rel="noopener noreferrer"><span class="ico">'+qaOwnerIcon('edit')+'</span><span data-l10n="edit">Editar web</span></a>',
  '</div><div class="side-bottom">',
  '<div class="side-profile"><div class="avatar"><img id="sidebar-avatar" alt="Foto de perfil" hidden><span id="sidebar-initials">BF</span></div>',
  '<span><b id="side-name">Bellaquitas Fest</b><small>Administrador</small></span></div>',
@@ -365,9 +382,9 @@ function ownerPage(nonce){
  '</div></aside>',
  '<main class="app-main"><div class="app-top">',
  '<div class="app-page"><a class="gold" href="/mi-cuenta/">Bellaquitas Club</a> / <b data-page-title>Mi espacio</b></div>',
- '<div class="app-top-right"><a class="btn btn-secondary btn-mini app-home-btn" href="/espejo/">⌂ <span data-l10n="home">Inicio</span></a>',
- '<button class="btn btn-secondary btn-mini" id="lang-es" type="button">ES</button>',
- '<button class="btn btn-secondary btn-mini" id="lang-fr" type="button">FR</button>',
+ '<div class="app-top-right qa-language-corner" role="group" aria-label="Idioma / Langue">',
+ '<button class="qa-lang-button" id="lang-es" type="button" aria-label="Español" aria-pressed="true">ES</button>',
+ '<button class="qa-lang-button" id="lang-fr" type="button" aria-label="Français" aria-pressed="false">FR</button>',
  '<span class="pill"><span class="dot"></span><span data-l10n="active">Cuenta activa</span></span>',
  '</div></div>',
  '<p class="qa-member-label">CUENTA NUEVA · ENTORNO DE PRUEBAS</p>',
