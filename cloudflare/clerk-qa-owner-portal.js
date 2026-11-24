@@ -72,6 +72,23 @@ const dictionary={
  resetting:"Remettre à zéro vos points et visites de TEST ?",
  pointSaved:"Points et visites mis à jour sans toucher aux autres comptes."}
 };
+
+function selectAdminView(view){
+ const selected=view==="points"?"points":"studio";
+ document.querySelectorAll("[data-admin-view]").forEach(btn=>{
+  const active=btn.dataset.adminView===selected;
+  btn.setAttribute("aria-pressed",String(active));
+  btn.classList.toggle("active",active);
+ });
+ document.querySelectorAll("[data-admin-section]").forEach(box=>{box.hidden=box.dataset.adminSection!==selected;});
+ if(selected==="studio"){
+  const iframe=$("qa-admin-studio-frame");
+  if(iframe&&!iframe.getAttribute("src")&&iframe.dataset.src)iframe.src=iframe.dataset.src;
+ }
+}
+document.querySelectorAll("[data-admin-view]").forEach(b=>
+ b.addEventListener("click",()=>selectAdminView(b.dataset.adminView)));
+
 const t=k=>dictionary[language]?.[k]||k;
 const say=(msg,kind="")=>{const n=$("portal-status");if(n){n.textContent=msg;n.dataset.kind=kind;}};
 function translate(){
@@ -230,6 +247,7 @@ window.addEventListener("load",async()=>{
   translate();
   upgradeMenuIcon();
   setFace("front");
+  if(screen==="admin")selectAdminView(new URLSearchParams(location.search).get("section")==="points"?"points":"studio");
   say("");
  }catch(e){say(t("error"),"error");$("relogin").hidden=false;}
 });
@@ -393,10 +411,16 @@ function ownerPage(nonce){
  '<div class="qa-owner-actions"><button class="btn btn-primary" id="profile-save" type="submit" data-l10n="save">Guardar cambios</button>',
  '<button class="btn btn-secondary" id="clerk-settings" type="button">Gestionar correo y seguridad</button></div>',
  '</form><p class="form-note">Tu foto y acceso se gestionan con Clerk. Tu nombre se guarda solo en tu ficha nueva de pruebas.</p></div></section>',
- '<section data-panel="admin"><div class="app-header"><div class="eyebrow">ADMINISTRACIÓN · PRUEBAS</div>',
- '<h1 data-l10n="admin">Panel administrador</h1>',
- '<p>Prueba los cambios en tu propia tarjeta sin modificar otros socios.</p></div>',
- '<div class="qa-owner-grid"><div class="qa-owner-card"><h2>Tu cuenta de prueba</h2>',
+ '<section data-panel="admin"><div class="app-header"><div class="eyebrow">BELLAQUITAS · ADMINISTRACIÓN</div>',
+ '<h1 data-l10n="admin">Panel administrador</h1><p>Laboratorio visual y controles de tu cuenta de pruebas.</p></div>',
+ '<div class="qa-admin-tabbar" role="group" aria-label="Herramientas de administración">',
+ '<button class="btn btn-primary" type="button" data-admin-view="studio" aria-pressed="true">Editor web y plantillas</button>',
+ '<button class="btn btn-secondary" type="button" data-admin-view="points" aria-pressed="false">Mis puntos de prueba</button></div>',
+ '<div data-admin-section="studio"><p class="qa-admin-help">Laboratorio visual de Bellaquitas: prueba diseños, menús, tarjetas, colores e iconos. Los cambios son locales y todavía no se publican en la web pública.</p>',
+ '<div class="qa-admin-lab"><iframe id="qa-admin-studio-frame" title="Laboratorio visual de administración Bellaquitas" loading="lazy" referrerpolicy="same-origin" data-src="/laboratorio/?admin_embed=1"></iframe></div>',
+ '<p class="qa-admin-help">Para probar puntos y visitas de tu cuenta nueva, selecciona «Mis puntos de prueba» arriba. El resto de socios permanece protegido.</p></div>',
+ '<div data-admin-section="points" hidden><div class="qa-owner-grid">',
+ '<div class="qa-owner-card"><h2>Mi cuenta de pruebas</h2>',
  '<p>Rango: <strong>Administrador</strong> · <code id="card-name">Bellaquitas Fest</code></p>',
  '<div class="qa-member-tally"><div><b data-stat="points">0</b><small>Puntos</small></div>',
  '<div><b data-stat="visits">0</b><small>Visitas</small></div>',
@@ -407,7 +431,7 @@ function ownerPage(nonce){
  '<label for="visits">Visitas de prueba</label><input id="visits" type="number" min="0" max="10000" required>',
  '<div class="qa-owner-actions"><button id="save" type="submit" class="btn btn-primary">Guardar cambios</button>',
  '<button id="reset" type="button" class="btn btn-secondary">Poner a cero</button></div></form>',
- '<p class="muted small">Todas las modificaciones quedan registradas y solo afectan a tu ficha nueva.</p></div></div></section>',
+ '<p class="muted small">Cambios auditados solo en tu ficha nueva.</p></div></div></div></section>',
  '</div></main>',
  '<nav class="mobile-appbar" aria-label="Menú de cuenta">',
  '<a href="/espejo/" class="app-public-home"><span class="ico">'+qaOwnerIcon('home')+'</span><span data-l10n="home">Inicio</span></a>',
