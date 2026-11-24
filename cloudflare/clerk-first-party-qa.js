@@ -372,6 +372,7 @@ export function firstPartyClerkPreviewRoute(request, env) {
   if (path === "/v1/auth/clerk/me" || path === "/health" ||
       path === "/v1/events" || path === "/v1/site" ||
       path === "/v1/rewards" || path === "/v1/promos" || path === "/v1/moments" ||
-      path.startsWith("/espejo/")) return null;
+      path.startsWith("/espejo/") ||
+      path === "/laboratorio/" || path === "/laboratorio") return null;
   return unavailable(404, "No disponible en la vista segura de pruebas");
 }
