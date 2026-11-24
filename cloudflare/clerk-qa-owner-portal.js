@@ -43,6 +43,9 @@ function portalBrowser(){
   $("role").textContent=p.role==="admin"?"Administrador":p.role;
   for(const k of ["points","lifetime_points","visits"])$("stat-"+k).textContent=String(p[k]);
   $("points").value=String(p.points);$("visits").value=String(p.visits);
+  try { if(window.BellaQR?.render){
+   window.BellaQR.render($("member-qr"),String(p.member_code),{label:"Código QR personal del socio"});
+  }}catch { $("member-qr").textContent="QR no disponible"; }
   $("edit-card").hidden=location.pathname!=="/administracion/";
  };
  async function call(path,options={}){
@@ -125,6 +128,7 @@ function ownerPage(nonce){
  '<a target="_blank" rel="noopener noreferrer" href="https://bellaquitas-api-staging.bellaquitas-fest-410.workers.dev/laboratorio/">Editor visual de pruebas</a></nav>',
  '<section class="card"><h2 id="name">Administrador Bellaquitas</h2>',
  '<p>Rango: <b id="role">Administrador</b> · Tarjeta: <code id="code"></code></p>',
+ '<div id="member-qr" style="width:max-content;max-width:100%;padding:12px;background:white;border-radius:12px;margin:14px auto"></div>',
  '<div class="stats"><div class="stat"><b id="stat-points">0</b><small>Puntos</small></div>',
  '<div class="stat"><b id="stat-visits">0</b><small>Visitas</small></div>',
  '<div class="stat"><b id="stat-lifetime_points">0</b><small>Puntos acumulados</small></div></div>',
@@ -139,6 +143,7 @@ function ownerPage(nonce){
  '<button id="reset" type="button">Poner a cero</button></div></form>',
  '<p class="muted">Los cambios quedan auditados en la base de pruebas. No afectan a producción.</p></section>',
  '</div></main>',
+ '<script defer src="/espejo/assets/qr-local.js"></script>',
  '<script defer crossorigin="anonymous" src="https://clerk.bellaquitas.fr/npm/@clerk/ui@1/dist/ui.browser.js"></script>',
  '<script defer crossorigin="anonymous" data-clerk-publishable-key="pk_live_Y2xlcmsuYmVsbGFxdWl0YXMuZnIk" src="https://clerk.bellaquitas.fr/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>',
  '<script nonce="'+nonce+'">('+portalBrowser.toString()+')();</script></body></html>'
@@ -156,7 +161,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
   if(!["GET","HEAD"].includes(request.method))return ownerReply({error:"Método no permitido"},405);
   const nonce=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
   const csp=[
-   "default-src 'none'","script-src 'nonce-"+nonce+"' https://clerk.bellaquitas.fr",
+   "default-src 'none'","script-src 'self' 'nonce-"+nonce+"' https://clerk.bellaquitas.fr",
    "style-src 'self' 'unsafe-inline' https://clerk.bellaquitas.fr",
    "connect-src 'self' https://clerk.bellaquitas.fr https://accounts.bellaquitas.fr",
    "frame-src https://accounts.bellaquitas.fr https://clerk.bellaquitas.fr",
