@@ -31,130 +31,368 @@ async function readOwner(request,env,verify){
  ).bind(signed.subject).first();
 }
 function portalBrowser(){
- "use strict";
- const $=s=>document.getElementById(s);
- const notice=$("notice"),root=$("account-root");
- let clerk=null,profile=null,submitting=false;
- const label=(txt)=>{notice.textContent=txt;};
- const fields=p=>{
-  profile=p;root.hidden=false;
-  $("name").textContent=p.name;
-  $("code").textContent=p.member_code;
-  $("role").textContent=p.role==="admin"?"Administrador":p.role;
-  for(const k of ["points","lifetime_points","visits"])$("stat-"+k).textContent=String(p[k]);
-  $("points").value=String(p.points);$("visits").value=String(p.visits);
-  try { if(window.BellaQR?.render){
-   window.BellaQR.render($("member-qr"),String(p.member_code),{label:"Código QR personal del socio"});
-  }}catch { $("member-qr").textContent="QR no disponible"; }
-  $("edit-card").hidden=location.pathname!=="/administracion/";
- };
- async function call(path,options={}){
-  const token=await clerk.session?.getToken();
-  if(!token)throw Error("Sesión Clerk caducada");
-  const response=await fetch(path,{
-   ...options,cache:"no-store",credentials:"omit",
-   headers:{"Authorization":"Bearer "+token,"Accept":"application/json",...(options.headers||{})}
+"use strict";
+const $=id=>document.getElementById(id);
+let clerk=null,owner=null,saving=false;
+const path=location.pathname;
+const screen=path==="/perfil/"?"profile":path==="/tarjeta/"?"card":path==="/administracion/"?"admin":"home";
+const lang=()=>{try{return localStorage.getItem("bellaquitas-lang")==="fr"?"fr":"es";}catch{return "es";}};
+let language=lang();
+const dictionary={
+ es:{home:"Inicio",space:"Mi espacio",card:"Mi tarjeta",rewards:"Premios",events:"Eventos",
+ profile:"Perfil",admin:"Panel administrador",edit:"Editar web",logout:"Cerrar sesión",
+ active:"Cuenta activa",member:"Mi comunidad",welcome:"Hola",name:"Nombre visible",
+ photo:"Cambiar foto de perfil",uploading:"Subiendo tu foto a Clerk…",
+ photoDone:"Foto de perfil actualizada.",save:"Guardar cambios",
+ accountReady:"Tu cuenta nueva de Bellaquitas está conectada.",
+ noSession:"Inicia sesión con Clerk para abrir tu cuenta.",
+ error:"No hemos podido cargar tu cuenta. Revisa tu sesión Clerk.",
+ saved:"Cambios guardados en tu cuenta nueva de pruebas.",
+ badPhoto:"Usa una foto JPG, PNG o WebP de hasta 5 MB.",
+ badName:"El nombre debe tener entre 2 y 80 caracteres.",
+ badNumbers:"Introduce puntos y visitas válidos.",
+ editOwn:"Solo puedes modificar tu nueva ficha de pruebas.",
+ resetting:"¿Restablecer a cero tus puntos y visitas de PRUEBAS?",
+ pointSaved:"Puntos y visitas actualizados sin tocar otras cuentas."},
+ fr:{home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",
+ profile:"Profil",admin:"Administration",edit:"Modifier le site",logout:"Déconnexion",
+ active:"Compte actif",member:"Ma communauté",welcome:"Bonjour",name:"Nom affiché",
+ photo:"Changer ma photo de profil",uploading:"Envoi de la photo vers Clerk…",
+ photoDone:"Photo de profil mise à jour.",save:"Enregistrer",
+ accountReady:"Votre nouveau compte Bellaquitas est connecté.",
+ noSession:"Connectez-vous avec Clerk pour accéder à votre compte.",
+ error:"Impossible de charger votre compte. Vérifiez votre session Clerk.",
+ saved:"Modifications enregistrées dans votre nouveau compte de test.",
+ badPhoto:"Choisissez un JPG, PNG ou WebP de 5 Mo maximum.",
+ badName:"Le nom doit contenir entre 2 et 80 caractères.",
+ badNumbers:"Saisissez des points et visites valides.",
+ editOwn:"Vous ne pouvez modifier que votre nouvelle fiche de test.",
+ resetting:"Remettre à zéro vos points et visites de TEST ?",
+ pointSaved:"Points et visites mis à jour sans toucher aux autres comptes."}
+};
+const t=k=>dictionary[language]?.[k]||k;
+const say=(msg,kind="")=>{const n=$("portal-status");if(n){n.textContent=msg;n.dataset.kind=kind;}};
+function translate(){
+ document.documentElement.lang=language;
+ for(const el of document.querySelectorAll("[data-l10n]"))el.textContent=t(el.dataset.l10n);
+ const links={"home":"/mi-cuenta/","card":"/tarjeta/","profile":"/perfil/","admin":"/administracion/"};
+ document.querySelectorAll("[data-page-link]").forEach(link=>{
+  const k=link.dataset.pageLink;link.classList.toggle("active",k===screen);
+  if(k===screen)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");
+  if(links[k]&&link.tagName==="A")link.href=links[k];
+ });
+ const pageTitle=document.querySelector("[data-page-title]");
+ if(pageTitle)pageTitle.textContent=t(screen==="admin"?"admin":screen==="card"?"card":screen==="profile"?"profile":"space");
+}
+function imageUpdate(){
+ const u=clerk?.user;
+ const url=u?.imageUrl;
+ for(const id of ["profile-avatar","sidebar-avatar"]){
+  const img=$(id);if(!img)continue;
+  if(typeof url==="string"&&/^https:\/\//i.test(url)){
+   img.src=url;img.hidden=false;
+  }else{img.removeAttribute("src");img.hidden=true;}
+ }
+ const initials=(owner?.name||"B").trim().split(/\s+/).slice(0,2).map(v=>v[0]).join("").toUpperCase();
+ $("sidebar-initials").textContent=initials;
+ $("sidebar-initials").hidden=!$("sidebar-avatar").hidden;
+ $("profile-initials").textContent=initials;
+ $("profile-initials").hidden=!$("profile-avatar").hidden;
+}
+function renderQR(){
+ if(!owner?.member_code||!window.BellaQR?.render)return;
+ for(const id of ["qr-card","qr-large"]){
+  const el=$(id);if(!el)continue;
+  try{window.BellaQR.render(el,owner.member_code,{label:"Bellaquitas QR"});}
+  catch{el.textContent=owner.member_code;}
+ }
+}
+function setFace(face){
+ const isBack=face==="back";
+ $("loyalty-front").hidden=isBack;
+ $("loyalty-back").hidden=!isBack;
+ for(const button of document.querySelectorAll("[data-face]")){
+  const active=button.dataset.face===face;
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-pressed",String(active));
+ }
+ if(isBack)renderQR();
+}
+function paint(p){
+ owner=p;
+ $("account-root").hidden=false;
+ for(const id of ["member-name","side-name","profile-name","card-name"])
+  if($(id))$(id).textContent=p.name;
+ $("welcome-name").textContent=p.name?.trim().split(/\s+/)[0]||"Bellaquitas";
+ for(const id of ["member-code","profile-code","card-code"])
+  if($(id))$(id).textContent=p.member_code||"";
+ for(const key of ["points","lifetime_points","visits"]){
+  for(const el of document.querySelectorAll('[data-stat="'+key+'"]'))el.textContent=String(p[key]??0);
+ }
+ $("profile-name-input").value=p.name;
+ $("points").value=String(p.points);
+ $("visits").value=String(p.visits);
+ imageUpdate();renderQR();
+}
+async function api(endpoint,options={}){
+ const token=await clerk?.session?.getToken();
+ if(!token)throw Error("No Clerk session");
+ const resp=await fetch(endpoint,{...options,cache:"no-store",credentials:"omit",
+  headers:{"Authorization":"Bearer "+token,"Accept":"application/json",...(options.headers||{})}});
+ const result=await resp.json().catch(()=>({}));
+ if(!resp.ok)throw Error(result.error||"Request failed");
+ return result;
+}
+async function refresh(){const x=await api("/v1/qa/owner/me");paint(x.profile);}
+async function lockSubmit(node,callback){
+ if(saving)return;
+ saving=true;if(node)node.disabled=true;
+ try{await callback();}catch(e){say(e?.message||t("error"),"error");}
+ finally{saving=false;if(node)node.disabled=false;}
+}
+$("profile-form").addEventListener("submit",e=>{
+ e.preventDefault();
+ const name=$("profile-name-input").value.trim().replace(/\s+/g," ");
+ if(name.length<2||name.length>80){say(t("badName"),"error");return;}
+ void lockSubmit($("profile-save"),async()=>{
+  const x=await api("/v1/qa/owner/update-profile",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({name,reason:"Actualización de perfil de administrador QA"})
   });
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw Error(data.error||"No autorizado");
-  return data;
+  paint(x.profile);say(t("saved"),"success");
+ });
+});
+$("profile-photo-input").addEventListener("change",e=>{
+ const file=e.target.files?.[0];
+ if(!file)return;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){
+  say(t("badPhoto"),"error");e.target.value="";return;
  }
- async function load(){
-  const data=await call("/v1/qa/owner/me");
-  fields(data.profile);
- }
- $("adjust").addEventListener("submit",async e=>{
-  e.preventDefault();if(submitting||!profile)return;
-  const points=Number($("points").value),visits=Number($("visits").value);
-  if(!Number.isSafeInteger(points)||points<0||points>100000||
-     !Number.isSafeInteger(visits)||visits<0||visits>10000){
-   label("Escribe puntos y visitas válidos.");return;
-  }
-  submitting=true;$("save").disabled=true;label("Guardando cambios de prueba…");
-  try{
-   const data=await call("/v1/qa/owner/adjust",{
-    method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({points,visits,reason:"Prueba del panel administrador Bellaquitas"})
-   });
-   fields(data.profile);label("Guardado. Solo tu cuenta nueva de pruebas ha cambiado.");
-  }catch{label("No se pudieron guardar los cambios. Vuelve a intentar.");}
-  finally{submitting=false;$("save").disabled=false;}
+ void lockSubmit($("profile-photo-button"),async()=>{
+  say(t("uploading"));
+  if(!clerk?.user?.setProfileImage)throw Error(t("error"));
+  await clerk.user.setProfileImage({file});
+  await clerk.user.reload?.();
+  imageUpdate();say(t("photoDone"),"success");e.target.value="";
  });
- $("reset").addEventListener("click",async()=>{
-  if(submitting||!profile||!confirm("¿Poner a cero tu cuenta de pruebas?"))return;
-  submitting=true;$("reset").disabled=true;label("Restableciendo…");
-  try{
-   const data=await call("/v1/qa/owner/adjust",{
-    method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({points:0,visits:0,reset:true,
-      reason:"Restablecimiento de la cuenta nueva de pruebas"})
-   });
-   fields(data.profile);label("Puntos y visitas de prueba restablecidos a cero.");
-  }catch{label("No se pudo restablecer. Vuelve a intentar.");}
-  finally{submitting=false;$("reset").disabled=false;}
+});
+$("profile-photo-button").addEventListener("click",()=>$("profile-photo-input").click());
+$("clerk-settings").addEventListener("click",()=>{
+ if(clerk?.openUserProfile)clerk.openUserProfile();
+});
+$("adjust").addEventListener("submit",e=>{
+ e.preventDefault();if(!owner)return;
+ const points=Number($("points").value),visits=Number($("visits").value);
+ if(!Number.isSafeInteger(points)||points<0||points>100000||
+    !Number.isSafeInteger(visits)||visits<0||visits>10000){say(t("badNumbers"),"error");return;}
+ void lockSubmit($("save"),async()=>{
+  const x=await api("/v1/qa/owner/adjust",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({points,visits,reason:"Prueba del panel administrador Bellaquitas"})
+  });
+  paint(x.profile);say(t("pointSaved"),"success");
  });
- window.addEventListener("load",async()=>{
-  try{
-   clerk=window.Clerk;
-   if(!clerk||!window.__internal_ClerkUICtor)throw Error("Clerk no cargó");
-   await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
-   if(!clerk.isSignedIn){
-    label("Inicia sesión con Clerk para entrar a tu cuenta.");
-    $("login-link").hidden=false;return;
-   }
-   clerk.mountUserButton($("user-button"));
-   await load();label("");
-  }catch{
-   label("No se pudo verificar la sesión. Entra otra vez con Clerk.");
-   $("login-link").hidden=false;
-  }
+});
+$("reset").addEventListener("click",()=>{
+ if(!owner||!confirm(t("resetting")))return;
+ void lockSubmit($("reset"),async()=>{
+  const x=await api("/v1/qa/owner/adjust",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({points:0,visits:0,reset:true,reason:"Restablecimiento de mi cuenta de pruebas"})
+  });
+  paint(x.profile);say(t("pointSaved"),"success");
  });
+});
+document.querySelectorAll("[data-face]").forEach(b=>b.addEventListener("click",()=>setFace(b.dataset.face)));
+$("qr-show").addEventListener("click",()=>{
+ const box=$("qr-expanded");box.hidden=!box.hidden;if(!box.hidden)renderQR();
+});
+for(const btn of document.querySelectorAll("[data-logout]"))btn.addEventListener("click",async()=>{
+ try{await clerk?.signOut();}finally{location.replace("/espejo/");}
+});
+for(const code of ["es","fr"])$("lang-"+code).addEventListener("click",()=>{
+ language=code;try{localStorage.setItem("bellaquitas-lang",code);}catch{}
+ translate();
+});
+window.addEventListener("load",async()=>{
+ try{
+  say(language==="fr"?"Chargement de votre compte…":"Comprobando tu cuenta…");
+  clerk=window.Clerk;
+  if(!clerk||!window.__internal_ClerkUICtor)throw Error("Clerk SDK");
+  await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
+  if(!clerk.isSignedIn){say(t("noSession"));location.replace("/acceso/");return;}
+  clerk.mountUserButton($("clerk-user"));
+  await refresh();
+  translate();
+  setFace("front");
+  say("");
+ }catch(e){say(t("error"),"error");$("relogin").hidden=false;}
+});
+translate();
 }
 function ownerPage(nonce){
- const css="*{box-sizing:border-box}:root{color-scheme:dark}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#432438,#100b12 70%);color:#fff4e9;font:16px/1.5 system-ui,Arial,sans-serif}a{color:#f2ca80}header,main{max-width:950px;margin:auto;padding:20px}header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.brand{font-weight:900;letter-spacing:.08em}h1{font-size:clamp(28px,5vw,42px);color:#f2ca80}h2{margin-top:0}.card{border:1px solid #b99a65;border-radius:18px;background:#231820ee;padding:clamp(18px,4vw,30px);margin:20px 0;box-shadow:0 15px 35px #0006}.muted{color:#c8b6c5}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{border:1px solid #6e5864;border-radius:12px;background:#130e15;padding:14px}.stat b{display:block;color:#f2ca80;font-size:30px}.stat small{color:#d4c1cf}nav,.buttons{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}nav a,button,.btn{display:inline-block;border:1px solid #ad8954;border-radius:10px;padding:10px 14px;background:#2a2028;color:#f2ca80;font:inherit;cursor:pointer;text-decoration:none}button.primary{background:#eac374;color:#221409;font-weight:800}button:disabled{opacity:.5}input{display:block;width:100%;max-width:400px;padding:12px;background:#130e15;color:white;border:1px solid #b99a65;border-radius:9px;font:inherit;margin:6px 0 12px}label{font-weight:650}[hidden]{display:none!important}#notice{color:#f2ca80;min-height:25px}@media(max-width:580px){.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:span 2}}";
- return [
+ const html=[
  '<!doctype html><html lang="es"><head><meta charset="utf-8">',
- '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
- '<meta name="robots" content="noindex,nofollow"><title>Mi cuenta · Bellaquitas Fest</title>',
- '<style>'+css+'</style></head><body>',
- '<header><a class="brand" href="/espejo/">BELLAQUITAS FEST</a>',
- '<div><a href="/espejo/">Inicio</a> <span id="user-button"></span></div></header>',
- '<main><p class="muted">CUENTA NUEVA · ENTORNO DE PRUEBAS</p>',
- '<h1>Mi cuenta Bellaquitas</h1><p id="notice" role="status">Conectando con Clerk…</p>',
- '<a href="/acceso/" id="login-link" hidden>Iniciar sesión con Clerk</a>',
+ '<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">',
+ '<meta name="robots" content="noindex,nofollow">',
+ '<meta name="theme-color" content="#120607">',
+ '<title>Mi cuenta · Bellaquitas Fest</title>',
+ '<link rel="stylesheet" href="/espejo/styles.css">',
+ '<style>',
+ '[hidden]{display:none!important}',
+ 'body.bf-neon .app-shell{min-height:100dvh}',
+ '.app-shell .side-head .brand img{width:180px;max-width:100%;max-height:65px;object-fit:contain}',
+ '.app-shell .side-profile .avatar,.qa-profile-photo{overflow:hidden;border:2px solid #d4a86d;background:#342130;color:#ffdeb2;display:grid;place-items:center}',
+ '.app-shell .side-profile .avatar img,.qa-profile-photo img{width:100%;height:100%;object-fit:cover}',
+ '.qa-profile-photo{width:104px;height:104px;border-radius:50%;margin:0 auto 14px}',
+ '.qa-profile-photo span{font-weight:900;font-size:27px}',
+ '.qa-owner-header{text-align:center;padding:4px 0 20px}',
+ '.qa-owner-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}',
+ '.qa-owner-card{background:linear-gradient(145deg,#261923,#120e15);border:1px solid #6e4459;border-radius:16px;padding:22px;min-width:0}',
+ '.qa-owner-actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}',
+ '.qa-member-tally{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:17px}',
+ '.qa-member-tally>div{border:1px solid #684552;border-radius:13px;padding:14px;background:#1b121b}',
+ '.qa-member-tally b{font:900 clamp(23px,4vw,34px) Outfit,sans-serif;color:#f4cc87;display:block}',
+ '.qa-member-tally small{color:#cbb3bf}',
+ '.qa-member-label{color:#d8bcc9;font-size:13px}',
+ '.qa-profile-form label,.qa-admin-form label{display:block;margin:14px 0 6px;font-weight:700}',
+ '.qa-profile-form input,.qa-admin-form input{max-width:440px;width:100%;border:1px solid #785160;background:#20131d;color:white;border-radius:12px;padding:12px}',
+ '#portal-status{color:#f1c981;min-height:22px;margin:4px 0 14px}',
+ '#portal-status[data-kind="error"]{color:#ffb7c8}',
+ '.qa-card-stage{position:relative;max-width:540px;margin:auto}',
+ '.qa-card-stage .loyalty-card-face{position:relative;display:block;overflow:hidden;border-radius:15px}',
+ '.qa-card-stage img{display:block;width:100%;height:auto;aspect-ratio:1.586;object-fit:cover}',
+ '.qa-card-stage .loyalty-qr-overlay{position:absolute;inset:21% 20%;display:grid;place-content:center}',
+ '.qa-card-stage #qr-card{width:min(140px,28vw);height:min(140px,28vw);overflow:hidden}',
+ '#qr-card canvas,#qr-card img,#qr-large canvas,#qr-large img{max-width:100%;height:auto;object-fit:contain;aspect-ratio:auto}',
+ '.qa-card-face-buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0}',
+ '.qa-card-face-buttons button[aria-pressed="true"]{background:#e7be73;color:#21140d}',
+ '#qr-expanded{padding:16px;text-align:center}',
+ '#qr-large{display:flex;justify-content:center;margin:auto;background:white;padding:12px;width:max-content;max-width:100%;border-radius:10px}',
+ '.qa-panel-badge{border:1px solid #9a7651;border-radius:99px;color:#f2ce90;padding:6px 12px;font-size:12px}',
+ '.qa-inline-user{display:flex;align-items:center;gap:12px}',
+ '.qa-account-shell .app-top-right{flex-wrap:wrap;justify-content:flex-end}',
+ '.qa-account-shell #clerk-user{min-width:35px;min-height:35px}',
+ '.qa-account-shell .app-public-home{display:block}',
+ '.qa-login-banner{padding:12px 18px;color:#f1c981}',
+ '@media(max-width:900px){.qa-owner-grid{grid-template-columns:1fr}.qa-account-shell .app-main{padding:20px 17px 100px}}',
+ '@media(max-width:600px){.qa-member-tally{grid-template-columns:repeat(3,minmax(0,1fr))}.qa-member-tally>div{padding:10px 7px}.app-header{margin-bottom:20px}.qa-account-shell .app-top-right .pill{display:none}.qa-account-shell .app-top{gap:8px;align-items:center}.qa-account-shell .app-top-right{gap:6px}}',
+ '</style></head><body class="bf-neon"><div id="app">',
+ '<div class="app-shell qa-account-shell">',
+ '<aside class="sidebar"><div class="side-head"><a class="brand" href="/mi-cuenta/">',
+ '<img alt="Bellaquitas Fest" src="/espejo/assets/logo-navbar.png"></a></div>',
+ '<div class="side-group"><div class="side-caption" data-l10n="member">Mi comunidad</div>',
+ '<a class="side-link" href="/espejo/"><span class="ico">⌂</span><span data-l10n="home">Inicio</span></a>',
+ '<a class="side-link" data-page-link="home" href="/mi-cuenta/"><span class="ico">⌂</span><span data-l10n="space">Mi espacio</span></a>',
+ '<a class="side-link" data-page-link="card" href="/tarjeta/"><span class="ico">▦</span><span data-l10n="card">Mi tarjeta</span></a>',
+ '<a class="side-link" href="/espejo/#/ventajas"><span class="ico">✦</span><span data-l10n="rewards">Premios</span></a>',
+ '<a class="side-link" href="/espejo/#/eventos"><span class="ico">▣</span><span data-l10n="events">Eventos</span></a>',
+ '<a class="side-link" data-page-link="profile" href="/perfil/"><span class="ico">♙</span><span data-l10n="profile">Perfil</span></a>',
+ '<a class="side-link" data-page-link="admin" href="/administracion/"><span class="ico">⚙</span><span data-l10n="admin">Panel administrador</span></a>',
+ '<a class="side-link" href="https://bellaquitas-api-staging.bellaquitas-fest-410.workers.dev/laboratorio/" target="_blank" rel="noopener noreferrer"><span class="ico">✎</span><span data-l10n="edit">Editar web</span></a>',
+ '</div><div class="side-bottom">',
+ '<div class="side-profile"><div class="avatar"><img id="sidebar-avatar" alt="Foto de perfil" hidden><span id="sidebar-initials">BF</span></div>',
+ '<span><b id="side-name">Bellaquitas Fest</b><small>Administrador</small></span></div>',
+ '<button class="btn btn-secondary btn-mini" style="width:100%" data-logout type="button" data-l10n="logout">Cerrar sesión</button>',
+ '</div></aside>',
+ '<main class="app-main"><div class="app-top">',
+ '<div class="app-page"><a class="gold" href="/mi-cuenta/">Bellaquitas Club</a> / <b data-page-title>Mi espacio</b></div>',
+ '<div class="app-top-right"><a class="btn btn-secondary btn-mini app-home-btn" href="/espejo/">⌂ <span data-l10n="home">Inicio</span></a>',
+ '<button class="btn btn-secondary btn-mini" id="lang-es" type="button">ES</button>',
+ '<button class="btn btn-secondary btn-mini" id="lang-fr" type="button">FR</button>',
+ '<span class="pill"><span class="dot"></span><span data-l10n="active">Cuenta activa</span></span>',
+ '<span id="clerk-user"></span></div></div>',
+ '<p class="qa-member-label">CUENTA NUEVA · ENTORNO DE PRUEBAS</p>',
+ '<p role="status" id="portal-status" aria-live="polite">Comprobando tu cuenta…</p>',
+ '<a id="relogin" href="/acceso/" class="btn btn-primary" hidden>Acceso con Clerk</a>',
  '<div id="account-root" hidden>',
- '<nav><a href="/mi-cuenta/">Mi cuenta</a><a href="/administracion/">Panel administrador</a>',
- '<a href="/espejo/#/eventos">Eventos</a>',
- '<a target="_blank" rel="noopener noreferrer" href="https://bellaquitas-api-staging.bellaquitas-fest-410.workers.dev/laboratorio/">Editor visual de pruebas</a></nav>',
- '<section class="card"><h2 id="name">Administrador Bellaquitas</h2>',
- '<p>Rango: <b id="role">Administrador</b> · Tarjeta: <code id="code"></code></p>',
- '<div id="member-qr" style="width:max-content;max-width:100%;padding:12px;background:white;border-radius:12px;margin:14px auto"></div>',
- '<div class="stats"><div class="stat"><b id="stat-points">0</b><small>Puntos</small></div>',
- '<div class="stat"><b id="stat-visits">0</b><small>Visitas</small></div>',
- '<div class="stat"><b id="stat-lifetime_points">0</b><small>Puntos acumulados</small></div></div>',
- '<p class="muted">Tu cuenta anterior y los datos de otros socios permanecen separados.</p></section>',
- '<section class="card" id="edit-card" hidden><h2>Editar mi tarjeta de pruebas</h2>',
- '<p class="muted">Estos cambios se aplican únicamente a tu nueva cuenta de administrador de pruebas.</p>',
- '<form id="adjust"><label for="points">Puntos de prueba</label>',
- '<input id="points" type="number" min="0" max="100000" required inputmode="numeric">',
- '<label for="visits">Visitas de prueba</label>',
- '<input id="visits" type="number" min="0" max="10000" required inputmode="numeric">',
- '<div class="buttons"><button class="primary" type="submit" id="save">Guardar cambios</button>',
- '<button id="reset" type="button">Poner a cero</button></div></form>',
- '<p class="muted">Los cambios quedan auditados en la base de pruebas. No afectan a producción.</p></section>',
+ '<section data-panel="home"><div class="app-header"><div class="eyebrow">BELLAQUITAS MEMBER</div>',
+ '<h1><span data-l10n="welcome">Hola</span>, <span id="welcome-name">Bellaquitas</span> ✦</h1>',
+ '<p>Aquí tienes todo lo que ocurre en tu comunidad.</p></div>',
+ '<div class="dash-grid"><div><div class="points-banner"><div>',
+ '<div class="eyebrow">TUS PUNTOS DISPONIBLES</div><div class="points-number" data-stat="points">0</div>',
+ '<p>Puntos para tus recompensas de prueba.</p>',
+ '<a class="btn btn-primary btn-mini" href="/tarjeta/">Ver mi tarjeta ↗</a>',
+ '</div><div class="points-symbol">✦</div></div>',
+ '<div class="metric-row"><div class="metric"><strong data-stat="visits">0</strong><span>Visitas</span></div>',
+ '<div class="metric"><strong data-stat="lifetime_points">0</strong><span>Puntos históricos de esta cuenta</span></div></div>',
+ '<div class="pane section-gap"><div class="section-title"><h2>Próximas experiencias</h2>',
+ '<a class="link-tiny" href="/espejo/#/eventos">Ver todas ↗</a></div><div class="empty">Próximamente</div></div></div>',
+ '<div><div class="pane"><div class="section-title"><h2>Tu tarjeta</h2><span class="pill">♛ Miembro</span></div>',
+ '<p class="muted small">Tu código personal de Bellaquitas Fest.</p><p><strong id="member-code"></strong></p>',
+ '<a class="btn btn-secondary btn-mini" href="/tarjeta/">Ver mi tarjeta ↗</a></div>',
+ '<div class="pane section-gap"><h2>Mi perfil</h2><div class="qa-inline-user">',
+ '<div class="avatar"><span>♛</span></div><p id="member-name">Bellaquitas</p></div>',
+ '<a class="btn btn-secondary btn-mini" href="/perfil/">Editar perfil ↗</a></div></div></div></section>',
+ '<section data-panel="card"><div class="app-header"><div class="eyebrow">MI IDENTIDAD</div>',
+ '<h1>Tu tarjeta de socio</h1><p>Tu identificación digital para las actividades de Bellaquitas.</p></div>',
+ '<section class="loyalty-profile"><div class="loyalty-profile-header"><div><div class="eyebrow">BELLAQUITAS FEST · MEMBER CLUB</div>',
+ '<h2>La tarjeta de fidelidad</h2><p>Tu tarjeta digital original, con dos caras y QR personal.</p></div>',
+ '<span class="loyalty-tier">♛ SOCIO</span></div>',
+ '<div class="qa-card-face-buttons"><button class="btn btn-secondary active" data-face="front" aria-pressed="true" type="button">✦ Cara delantera</button>',
+ '<button class="btn btn-secondary" data-face="back" aria-pressed="false" type="button">▦ Ver mi QR</button></div>',
+ '<div class="qa-card-stage">',
+ '<div class="loyalty-card-face" id="loyalty-front"><img alt="Cara delantera de Bellaquitas Fest" src="/espejo/assets/tarjeta-conejita-frente.webp"></div>',
+ '<div class="loyalty-card-face" id="loyalty-back" hidden><img alt="Reverso de tarjeta Bellaquitas Fest" src="/espejo/assets/tarjeta-qr-dorso.webp">',
+ '<div class="loyalty-qr-overlay"><div id="qr-card"></div></div></div></div>',
+ '<div class="loyalty-code-tools"><div><span class="eyebrow">TU CÓDIGO PERSONAL</span>',
+ '<strong id="card-code"></strong><small>Escanea este QR al entrar.</small></div>',
+ '<button id="qr-show" class="btn btn-primary btn-mini" type="button">Ampliar QR</button></div>',
+ '<div id="qr-expanded" hidden><div id="qr-large"></div></div>',
+ '<div class="loyalty-summary"><div><span>Puntos disponibles</span><strong data-stat="points">0</strong></div>',
+ '<div><span>Visitas registradas</span><strong data-stat="visits">0</strong></div>',
+ '<div><span>Puntos de esta cuenta</span><strong data-stat="lifetime_points">0</strong></div></div></section></section>',
+ '<section data-panel="profile"><div class="app-header"><div class="eyebrow">CUENTA PERSONAL</div>',
+ '<h1 data-l10n="profile">Mi perfil</h1><p>Gestiona los datos visibles de tu cuenta.</p></div>',
+ '<div class="pane profile-form"><div class="qa-owner-header">',
+ '<div class="qa-profile-photo"><img alt="Tu foto de perfil" id="profile-avatar" hidden><span id="profile-initials">BF</span></div>',
+ '<h2 id="profile-name">Bellaquitas Fest</h2><p class="muted">Administrador Bellaquitas</p>',
+ '<button id="profile-photo-button" type="button" class="btn btn-secondary" data-l10n="photo">Cambiar foto de perfil</button>',
+ '<input id="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>',
+ '</div><form id="profile-form" class="qa-profile-form">',
+ '<label for="profile-name-input" data-l10n="name">Nombre visible</label>',
+ '<input id="profile-name-input" minlength="2" maxlength="80" required>',
+ '<label for="profile-code">Código de socio</label><input id="profile-code" type="text" disabled>',
+ '<label for="profile-role">Tipo de cuenta</label><input id="profile-role" type="text" value="Administrador" disabled>',
+ '<div class="qa-owner-actions"><button class="btn btn-primary" id="profile-save" type="submit" data-l10n="save">Guardar cambios</button>',
+ '<button class="btn btn-secondary" id="clerk-settings" type="button">Gestionar correo y seguridad</button></div>',
+ '</form><p class="form-note">Tu foto y acceso se gestionan con Clerk. Tu nombre se guarda solo en tu ficha nueva de pruebas.</p></div></section>',
+ '<section data-panel="admin"><div class="app-header"><div class="eyebrow">ADMINISTRACIÓN · PRUEBAS</div>',
+ '<h1 data-l10n="admin">Panel administrador</h1>',
+ '<p>Prueba los cambios en tu propia tarjeta sin modificar otros socios.</p></div>',
+ '<div class="qa-owner-grid"><div class="qa-owner-card"><h2>Tu cuenta de prueba</h2>',
+ '<p>Rango: <strong>Administrador</strong> · <code id="card-name">Bellaquitas Fest</code></p>',
+ '<div class="qa-member-tally"><div><b data-stat="points">0</b><small>Puntos</small></div>',
+ '<div><b data-stat="visits">0</b><small>Visitas</small></div>',
+ '<div><b data-stat="lifetime_points">0</b><small>Acumulado</small></div></div></div>',
+ '<div class="qa-owner-card"><h2>Modificar mis puntos</h2>',
+ '<form id="adjust" class="qa-admin-form">',
+ '<label for="points">Puntos de prueba</label><input id="points" type="number" min="0" max="100000" required>',
+ '<label for="visits">Visitas de prueba</label><input id="visits" type="number" min="0" max="10000" required>',
+ '<div class="qa-owner-actions"><button id="save" type="submit" class="btn btn-primary">Guardar cambios</button>',
+ '<button id="reset" type="button" class="btn btn-secondary">Poner a cero</button></div></form>',
+ '<p class="muted small">Todas las modificaciones quedan registradas y solo afectan a tu ficha nueva.</p></div></div></section>',
  '</div></main>',
+ '<nav class="mobile-appbar" aria-label="Menú de cuenta">',
+ '<a href="/espejo/" class="app-public-home"><span class="ico">⌂</span><span data-l10n="home">Inicio</span></a>',
+ '<a href="/mi-cuenta/" data-page-link="home"><span class="ico">⌂</span><span data-l10n="space">Mi espacio</span></a>',
+ '<a href="/tarjeta/" data-page-link="card"><span class="ico">▦</span><span data-l10n="card">Mi tarjeta</span></a>',
+ '<a href="/perfil/" data-page-link="profile"><span class="ico">♙</span><span data-l10n="profile">Perfil</span></a>',
+ '</nav></div></div>',
  '<script defer src="/espejo/assets/qr-local.js"></script>',
+ '<script defer src="/espejo/account-mobile-menu.js"></script>',
  '<script defer crossorigin="anonymous" src="https://clerk.bellaquitas.fr/npm/@clerk/ui@1/dist/ui.browser.js"></script>',
  '<script defer crossorigin="anonymous" data-clerk-publishable-key="pk_live_Y2xlcmsuYmVsbGFxdWl0YXMuZnIk" src="https://clerk.bellaquitas.fr/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>',
  '<script nonce="'+nonce+'">('+portalBrowser.toString()+')();</script></body></html>'
- ].join("\n");
+ ];
+ return html.join("");
 }
 export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  const url=new URL(request.url);
  if(url.origin!==QA_OWNER_ORIGIN)return null; // No interceptar el panel antiguo ni produccion.
  const path=url.pathname;
- const pages=["/mi-cuenta/","/administracion/"];
- const apis=["/v1/qa/owner/me","/v1/qa/owner/adjust"];
+ const pages=["/mi-cuenta/","/administracion/","/tarjeta/","/perfil/"];
+ const apis=["/v1/qa/owner/me","/v1/qa/owner/adjust","/v1/qa/owner/update-profile"];
  if(!pages.includes(path)&&!apis.includes(path))return null;
  if(!ownerReady(request,env))return ownerReply({error:"No disponible"},404);
  if(pages.includes(path)){
@@ -175,8 +413,8 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
   });
  }
  if(path==="/v1/qa/owner/me"&&request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
- if(path==="/v1/qa/owner/adjust"&&request.method!=="POST")return ownerReply({error:"Método no permitido"},405);
- if(path==="/v1/qa/owner/adjust"&&(request.headers.get("Origin")!==QA_OWNER_ORIGIN||
+ if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile"].includes(path)&&request.method!=="POST")return ownerReply({error:"Método no permitido"},405);
+ if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile"].includes(path)&&(request.headers.get("Origin")!==QA_OWNER_ORIGIN||
     (request.headers.get("Sec-Fetch-Site")&&request.headers.get("Sec-Fetch-Site")!=="same-origin")))
   return ownerReply({error:"Origen no autorizado"},403);
  let owner;
@@ -194,6 +432,33 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  let body;
  try{const raw=await request.text();if(raw.length>1024)throw Error("size");body=JSON.parse(raw);}
  catch{return ownerReply({error:"JSON inválido"},400);}
+ if(path==="/v1/qa/owner/update-profile"){
+  const name=typeof body?.name==="string"?body.name.trim().replace(/\s+/g," "):"";
+  if(name.length<2||name.length>80||/[\x00-\x1f\x7f]/.test(name)||
+     typeof body?.reason!=="string"||body.reason.trim().length<5||body.reason.length>100)
+   return ownerReply({error:"Nombre no válido"},400);
+  if(name===owner.name)return ownerReply({ok:true,unchanged:true,profile:{
+   name:owner.name,role:owner.role,member_code:owner.member_code,
+   points:owner.points,lifetime_points:owner.lifetime_points,visits:owner.visits
+  }});
+  try{
+   const recently=await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM admin_member_changes WHERE admin_id=? "+
+    "AND created_at>=datetime('now','-1 minute')").bind(owner.id).first();
+   if((recently?.n||0)>=12)return ownerReply({error:"Demasiados cambios seguidos"},429);
+   const before={name:owner.name,role:owner.role,points:owner.points,
+    lifetime_points:owner.lifetime_points,visits:owner.visits};
+   const after={...before,name};
+   await env.DB.prepare(
+    "INSERT INTO admin_member_changes(id,member_id,admin_id,before_data,after_data,reason) "+
+    "VALUES (?,?,?,?,?,?)"
+   ).bind(crypto.randomUUID(),owner.id,owner.id,JSON.stringify(before),JSON.stringify(after),body.reason.trim()).run();
+   const updated=await env.DB.prepare(
+    "SELECT name,role,member_code,points,lifetime_points,visits FROM profiles WHERE id=?"
+   ).bind(owner.id).first();
+   return ownerReply({ok:true,profile:updated});
+  }catch{return ownerReply({error:"No se pudo guardar el nombre con seguridad"},409);}
+ }
  if(!body||Array.isArray(body)||typeof body!=="object"||
     !Number.isSafeInteger(body.points)||body.points<0||body.points>100000||
     !Number.isSafeInteger(body.visits)||body.visits<0||body.visits>10000||
