@@ -6,6 +6,8 @@ on:
     paths:
       - "cloudflare/clerk-first-party-qa.js"
       - "cloudflare/test-clerk-first-party-qa.mjs"
+      - "cloudflare/clerk-qa-owner-portal.js"
+      - "cloudflare/test-clerk-qa-owner-portal.mjs"
       - "cloudflare/bellaquitas-api-staging.js"
       - "cloudflare/web-mirror.js"
       - ".github/workflows/qa-clerk-first-party.yml"
@@ -13,6 +15,8 @@ on:
     paths:
       - "cloudflare/clerk-first-party-qa.js"
       - "cloudflare/test-clerk-first-party-qa.mjs"
+      - "cloudflare/clerk-qa-owner-portal.js"
+      - "cloudflare/test-clerk-qa-owner-portal.mjs"
       - "cloudflare/bellaquitas-api-staging.js"
       - "cloudflare/web-mirror.js"
       - ".github/workflows/qa-clerk-first-party.yml"
@@ -31,4 +35,4 @@ jobs:
         with:
           node-version: "22"
       - name: Asegurar dominio propio, bloqueo de escrituras y vinculación segura
-        run: node --test cloudflare/test-clerk-first-party-qa.mjs
+        run: node --test cloudflare/test-clerk-first-party-qa.mjs cloudflare/test-clerk-qa-owner-portal.mjs
