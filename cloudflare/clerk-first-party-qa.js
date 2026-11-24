@@ -196,6 +196,12 @@ function syncClerkMirrorMenu(){
   }
   replace(top);
   replace(menu);
+  // El renderer público debe eliminar cualquier opción de edición
+  // duplicada cuando Clerk gestiona la cuenta nueva de pruebas.
+  for(const oldEditor of header.querySelectorAll('a[href="#/editor"],a.admin-edit-top')){
+   oldEditor.hidden=true;
+  }
+
   if(menu&&!menu.querySelector("#bf-qa-sign-out")){
    const signout=document.createElement("button");
    signout.id="bf-qa-sign-out";signout.type="button";
@@ -228,8 +234,13 @@ function syncClerkMirrorMenu(){
   checking=true;
   try{
    clerk=window.Clerk;
-   if(!clerk||!window.__internal_ClerkUICtor)return;
-   await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
+   if(!clerk)return;
+   // El menú no necesita la interfaz Clerk UI (puede tardar más o
+   // fallar en navegadores integrados de Android). Basta una sesión real.
+   if(typeof clerk.load==="function"){
+    if(window.__internal_ClerkUICtor)await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
+    else await clerk.load();
+   }
    if(!clerk.isSignedIn){approved=false;signedIn=false;return;}
    signedIn=true;
    patch(); // Mi cuenta desde la sesión Clerk, pero no mostrar admin sin JWT validado.
@@ -256,6 +267,17 @@ function syncClerkMirrorMenu(){
  document.addEventListener("visibilitychange",()=>{
   if(!document.hidden)void check();
  });
+ window.addEventListener("pageshow",()=>{void check();});
+ window.addEventListener("focus",()=>{void check();});
+ window.addEventListener("hashchange",()=>{if(signedIn)patch();});
+ // El objeto Clerk puede terminar de inicializarse después de window.load;
+ // el callback se desconecta tras una primera confirmación positiva.
+ let tries=0;
+ const probe=()=>{
+  if(signedIn||tries++>=8){clearInterval(interval);return;}
+  void check();
+ };
+ const interval=setInterval(probe,900);
 }
 
 function redirectLegacyLoginLinks() {
