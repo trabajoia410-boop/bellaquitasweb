@@ -18,7 +18,7 @@ function temporaryMediaAllowed(request,env){
   typeof env?.VIDEO_QA_PROXY?.fetch==="function"&&
   env?.STAGING_MUTATIONS==="disabled"&&
   env?.ALLOW_NEW_ACCOUNTS==="no"&&
-  new URL(request.url).hostname===STAGING_HOSTNAME;
+  [STAGING_HOSTNAME,"pruebas.bellaquitas.fr"].includes(new URL(request.url).hostname);
 }
 async function fromTemporaryMedia(request,filename,env){
  const safe=new URL(QA_MEDIA_PROXY+"/assets/"+encodeURIComponent(filename));
