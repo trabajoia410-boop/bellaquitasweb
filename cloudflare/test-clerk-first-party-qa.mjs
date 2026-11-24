@@ -130,6 +130,13 @@ test("la capa de identidad usa el emisor real sin habilitar el intercambio de se
   assert.equal(flags.CLERK_ISSUER, "https://firm-skylark-7129.clerk.accounts.dev");
 });
 
+test("El laboratorio sólo lectura pasa a su ruta aislada en QA", () => {
+  assert.equal(firstPartyClerkPreviewRoute(request("/laboratorio/"),flags),null);
+  assert.equal(firstPartyClerkPreviewRoute(request("/laboratorio"),flags),null);
+  const unknown=firstPartyClerkPreviewRoute(request("/laboratorio/privado"),flags);
+  assert.equal(unknown.status,404);
+});
+
 test("La navegacion de Inicio se actualiza solo con Clerk verificado",async()=>{
   const script=firstPartyClerkPreviewRoute(request("/espejo/clerk-menu-sync.js"),flags);
   assert.equal(script.status,200);
