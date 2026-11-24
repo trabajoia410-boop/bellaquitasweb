@@ -40,6 +40,10 @@ test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",as
   assert.match(html,/data-src="\/laboratorio\/\?admin_embed=1"/);
   assert.match(html,/href="\/administracion\/" target="_blank" rel="noopener noreferrer"/);
   assert.match(html,/class="mobile-appbar"/);
+  assert.match(html,/id="qa-account-skeleton"/);
+  assert.match(html,/DOMContentLoaded/);
+  assert.match(html,/bellaquitas-qa-signed-ui-v1/);
+  assert.doesNotMatch(html,/id="portal-status" aria-live="polite">Comprobando tu cuenta/);
   assert.match(html,/viewBox="0 0 24 24"/);
   assert.match(html,/data-page-link="home"/);
   assert.match(html,/profile-photo-button/);
