@@ -174,7 +174,7 @@ function syncClerkMirrorMenu(){
    const login=container.querySelector('a[href="#/acceso"]');
    const signup=container.querySelector('a[href="#/registro"]');
    if(login){login.href="/mi-cuenta/";login.textContent=words.account;}
-   if(signup){signup.href="/administracion/";signup.textContent=words.admin;}
+   if(signup){signup.href="/administracion/";signup.target="_blank";signup.rel="noopener noreferrer";signup.textContent=words.admin;}
   }
   replace(top);
   replace(menu);
@@ -199,7 +199,7 @@ function syncClerkMirrorMenu(){
   }
   for(const a of root.querySelectorAll('a[href="#/registro"]')){
    if(a.closest(".footer"))a.hidden=true;
-   else {a.href="/administracion/";a.textContent=words.admin;}
+   else {a.href="/administracion/";a.target="_blank";a.rel="noopener noreferrer";a.textContent=words.admin;}
   }
  }
  const observer=new MutationObserver(()=>patch());
