@@ -102,6 +102,9 @@ test("el espejo original conserva diseño y redirige accesos antiguos a Clerk", 
   const text = await result.text();
   assert.match(text, /Inicio original/);
   assert.ok(text.includes("clerk-entry-guard.js"));
+  assert.ok(text.includes("clerk-menu-sync.js"));
+  assert.ok(text.includes("clerk.browser.js"));
+  assert.ok(text.includes("connect-src"));
   const js = firstPartyClerkPreviewRoute(request("/espejo/clerk-entry-guard.js"), flags);
   assert.equal(js.status, 200);
   assert.ok((await js.text()).includes("/acceso/"));
@@ -125,4 +128,24 @@ test("la capa de identidad usa el emisor real sin habilitar el intercambio de se
   assert.equal(active.SUGGESTIONS_ENABLED, "no");
   assert.equal(active.DB, flags.DB);
   assert.equal(flags.CLERK_ISSUER, "https://firm-skylark-7129.clerk.accounts.dev");
+});
+
+test("La navegacion de Inicio se actualiza solo con Clerk verificado",async()=>{
+  const script=firstPartyClerkPreviewRoute(request("/espejo/clerk-menu-sync.js"),flags);
+  assert.equal(script.status,200);
+  assert.match(script.headers.get("content-type"),/javascript/);
+  const code=await script.text();
+  assert.match(code,/\/v1\/auth\/clerk\/me/);
+  assert.match(code,/data\?\.authenticated===true/);
+  assert.match(code,/\/mi-cuenta\//);
+  assert.match(code,/\/administracion\//);
+  assert.match(code,/bf-community-account-actions/);
+  assert.match(code,/MutationObserver/);
+  assert.doesNotMatch(code,/localStorage\.setItem\(.+token/);
+});
+
+test("Al confirmar administrador, el acceso salta a Mi cuenta sin pantalla intermedia",async()=>{
+  const r=firstPartyClerkPreviewRoute(request("/acceso/"),flags);
+  const html=await r.text();
+  assert.match(html,/location\.replace\(\"\/mi-cuenta\/\"\)/);
 });
