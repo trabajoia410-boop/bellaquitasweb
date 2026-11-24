@@ -239,6 +239,9 @@ function ownerPage(nonce){
  '<meta name="robots" content="noindex,nofollow">',
  '<meta name="theme-color" content="#120607">',
  '<title>Mi cuenta · Bellaquitas Fest</title>',
+ '<link rel="preconnect" href="https://fonts.googleapis.com">',
+ '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
+ '<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">',
  '<link rel="stylesheet" href="/espejo/styles.css">',
  '<style>',
  '[hidden]{display:none!important}',
@@ -402,10 +405,10 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
   const nonce=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
   const csp=[
    "default-src 'none'","script-src 'self' 'nonce-"+nonce+"' https://clerk.bellaquitas.fr",
-   "style-src 'self' 'unsafe-inline' https://clerk.bellaquitas.fr",
+   "style-src 'self' 'unsafe-inline' https://clerk.bellaquitas.fr https://fonts.googleapis.com",
    "connect-src 'self' https://clerk.bellaquitas.fr https://accounts.bellaquitas.fr",
    "frame-src https://accounts.bellaquitas.fr https://clerk.bellaquitas.fr",
-   "img-src 'self' data: blob: https:","font-src 'self' data: https:",
+   "img-src 'self' data: blob: https:","font-src 'self' data: https: https://fonts.gstatic.com",
    "form-action 'self' https://accounts.bellaquitas.fr",
    "base-uri 'none'","object-src 'none'","frame-ancestors 'none'"
   ].join("; ");
