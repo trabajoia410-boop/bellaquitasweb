@@ -1,6 +1,7 @@
 import {authRoute} from "./auth-routes.js";
 import {clerkIdentityRoute} from "./clerk-auth-bridge.js";
 import {clerkQaPreview} from "./clerk-qa-preview.js";
+import {firstPartyClerkPreviewRoute, scopedFirstPartyClerkEnv, decorateFirstPartyMirror} from "./clerk-first-party-qa.js";
 import {clerkLoginPage} from "./clerk-login-page.js";
 import {clerkSessionExchange} from "./clerk-session-exchange.js";
 import {clerkOwnerClaimRoute} from "./clerk-owner-claim.js";
@@ -76,6 +77,10 @@ export default {
     // el preflight CORS cuando se habilite producción sin credenciales.
     const productionGate=productionAccessGate(request,env);
     if(productionGate)return productionGate;
+    // Clerk real en QA: SOLO subdominio del dominio propio, sin escrituras ni DNS.
+    // Mantener /__qa/clerk/ de workers.dev aislado en la instancia de desarrollo.
+    const firstPartyPreview = firstPartyClerkPreviewRoute(request, env);
+    if(firstPartyPreview)return firstPartyPreview;
     // Los secretos OAuth/Resend siguen en este Worker. Este RPC privado
     // exige HMAC y no devuelve sus valores; no cambia el API público.
     const broker=await providerBrokerRoute(request,env);
@@ -103,7 +108,7 @@ export default {
       const newVersionResponse = newVersionPreviewRoute(request, env);
       if (newVersionResponse) return newVersionResponse;
       const mirrorResponse = await mirrorRoute(request, env);
-      if (mirrorResponse) return mirrorResponse;
+      if (mirrorResponse) return await decorateFirstPartyMirror(request, mirrorResponse);
       const previewResponse = previewRoute(request);
       if (previewResponse) return previewResponse;
       // Clerk opt-in: JWT firmado y vínculo sujeto->perfil verificado, solo lectura.
@@ -118,7 +123,7 @@ export default {
       if(newAdminClaim) return newAdminClaim;
       const clerkSession = await clerkSessionExchange(request, env);
       if (clerkSession) return clerkSession;
-      const clerkResponse = await clerkIdentityRoute(request, env);
+      const clerkResponse = await clerkIdentityRoute(request, scopedFirstPartyClerkEnv(request, env));
       if (clerkResponse) return clerkResponse;
       const emailResponse = await emailAuthRoute(request, env);
       if (emailResponse) return emailResponse;
