@@ -148,6 +148,12 @@ test("La navegacion de Inicio se actualiza solo con Clerk verificado",async()=>{
   assert.match(code,/\/administracion\//);
   assert.match(code,/bf-community-account-actions/);
   assert.match(code,/MutationObserver/);
+  assert.match(code,/subtree:true/);
+  assert.match(code,/bellaquitas-qa-signed-ui-v1/);
+  assert.match(code,/if\(!clerk\)return/);
+  assert.match(code,/localStorage\.removeItem\(HINT_KEY\)/);
+  assert.match(code,/approved=data\?\.authenticated===true&&data\?\.profile\?\.role==="admin"/);
+
   assert.match(code,/else await clerk.load\(\)/);
   assert.match(code,/window.addEventListener\("pageshow"/);
   assert.match(code,/window.addEventListener\("focus"/);
