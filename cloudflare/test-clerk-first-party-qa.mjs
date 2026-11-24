@@ -148,6 +148,11 @@ test("La navegacion de Inicio se actualiza solo con Clerk verificado",async()=>{
   assert.match(code,/\/administracion\//);
   assert.match(code,/bf-community-account-actions/);
   assert.match(code,/MutationObserver/);
+  assert.match(code,/link\.remove\(\)/);
+  assert.match(code,/data-clerk-qa-admin/);
+  assert.match(code,/href==="#\/registro"/);
+  assert.match(code,/link\.href="\/mi-cuenta\/"/);
+
   assert.match(code,/subtree:true/);
   assert.match(code,/bellaquitas-qa-signed-ui-v1/);
   assert.match(code,/if\(!clerk\)return/);
