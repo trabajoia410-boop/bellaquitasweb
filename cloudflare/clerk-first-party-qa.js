@@ -1,0 +1,206 @@
+/*
+ * Bellaquitas Fest / Fase 6
+ * Entrada Clerk de PRODUCCIÓN exclusivamente desde un subdominio propio de QA.
+ *
+ * Este módulo NO modifica DNS, no crea usuarios ni enlaza perfiles por email.
+ * No sirve Clerk de producción desde workers.dev.
+ */
+export const QA_FIRST_PARTY_HOST = "pruebas.bellaquitas.fr";
+export const QA_FIRST_PARTY_ORIGIN = "https://" + QA_FIRST_PARTY_HOST;
+const CLERK_ISSUER = "https://clerk.bellaquitas.fr";
+// La publishable key es pública. No incluir SECRET KEY en código ni GitHub.
+const CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsuYmVsbGFxdWl0YXMuZnIk";
+const HEADERS = {
+  "Cache-Control": "no-store, private",
+  "X-Robots-Tag": "noindex, nofollow",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "X-Frame-Options": "DENY",
+  "Cross-Origin-Resource-Policy": "same-origin"
+};
+
+function isPreviewHost(request) {
+  try {
+    const u = new URL(request.url);
+    return u.protocol === "https:" && !u.port && u.hostname === QA_FIRST_PARTY_HOST;
+  } catch { return false; }
+}
+
+function permittedQaEnv(env) {
+  return env?.SITE_MODE === "staging" &&
+    env.STAGING_MUTATIONS === "disabled" &&
+    env.ALLOW_NEW_ACCOUNTS === "no" &&
+    env.CLERK_JWT_ENABLED === "yes" &&
+    env.CLERK_EXCHANGE_ENABLED === "no" &&
+    env.CLERK_NATIVE_LOGIN_ENABLED === "no";
+}
+
+function unavailable(status, text) {
+  return new Response(text, {
+    status, headers: { ...HEADERS, "Content-Type": "text/plain; charset=utf-8" }
+  });
+}
+
+/** Este entorno se usa ÚNICAMENTE para la ruta de lectura /v1/auth/clerk/me. */
+export function scopedFirstPartyClerkEnv(request, env) {
+  if (!isPreviewHost(request) || !permittedQaEnv(env)) return env;
+  return {
+    ...env,
+    CLERK_ISSUER,
+    CLERK_ALLOWED_ORIGIN: QA_FIRST_PARTY_ORIGIN,
+    CLERK_PUBLISHABLE_KEY,
+    CLERK_QA_PREVIEW: "no",
+    CLERK_OWNER_LINK_ENABLED: "no",
+    CLERK_OWNER_BOOTSTRAP_ENABLED: "no",
+    CLERK_OWNER_BOOTSTRAP_LOGIN_ENABLED: "no",
+    CLERK_OWNER_AUTH_CONFIRMED: "no",
+    CLERK_ADMIN_STEPUP_ENABLED: "no",
+    EMAIL_AUTH_ENABLED: "no",
+    EMAIL_REGISTRATION_ENABLED: "no",
+    ADMIN_EMAIL_LINK_ENABLED: "no",
+    SUGGESTIONS_ENABLED: "no"
+  };
+}
+
+function loginBrowser() {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  let language = "es";
+  try { if (localStorage.getItem("bellaquitas-lang") === "fr") language = "fr"; }
+  catch {}
+  const t = {
+    es: {
+      title: "Iniciar sesión", intro: "Accede con Clerk. Tu ficha original permanece protegida.",
+      loading: "Preparando inicio de sesión seguro…",
+      signedOut: "Inicia sesión con la cuenta que ya tienes en Clerk.",
+      linked: "Tu identidad está verificada y tu ficha original se ha encontrado.",
+      unlinked: "Has iniciado sesión con Clerk, pero tu ficha Bellaquitas anterior todavía necesita una vinculación de identidad verificada. No hemos creado ni modificado otra ficha.",
+      error: "No se ha podido comprobar la vinculación. No se han cambiado tus datos.",
+      noSession: "Clerk todavía no ha entregado una sesión válida.",
+      home: "Volver al inicio", qa: "ENTORNO DE PRUEBAS · SOLO LECTURA",
+      restricted: "El panel de administración permanece bloqueado durante las pruebas."
+    },
+    fr: {
+      title: "Se connecter", intro: "Connectez-vous avec Clerk. Votre profil initial reste protégé.",
+      loading: "Préparation de la connexion sécurisée…",
+      signedOut: "Connectez-vous avec votre compte Clerk existant.",
+      linked: "Votre identité est vérifiée et votre profil initial a été retrouvé.",
+      unlinked: "Vous êtes connecté à Clerk, mais votre profil Bellaquitas initial nécessite encore une association d'identité vérifiée. Aucun autre profil n'a été créé ou modifié.",
+      error: "Impossible de vérifier l'association. Vos données n'ont pas été modifiées.",
+      noSession: "Clerk n'a pas encore fourni une session valide.",
+      home: "Retour à l'accueil", qa: "ENVIRONNEMENT DE TEST · LECTURE SEULE",
+      restricted: "L'administration reste bloquée pendant les tests."
+    }
+  };
+  const status = $("status"), sign = $("sign-in"), account = $("account");
+  const translate = () => {
+    document.documentElement.lang = language;
+    document.title = "Bellaquitas Fest · " + t[language].title;
+    for (const node of document.querySelectorAll("[data-i18n]")) {
+      const key = node.getAttribute("data-i18n");
+      node.textContent = t[language][key] || "";
+    }
+  };
+  for (const value of ["es", "fr"]) {
+    $("lang-" + value).addEventListener("click", () => {
+      language = value; translate();
+      try { localStorage.setItem("bellaquitas-lang", language); } catch {}
+    });
+  }
+  translate();
+  const say = key => { status.textContent = t[language][key]; };
+  window.addEventListener("load", async () => {
+    try {
+      const clerk = window.Clerk;
+      if (!clerk || !window.__internal_ClerkUICtor) throw Error("SDK unavailable");
+      await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+      if (!clerk.isSignedIn) {
+        say("signedOut");
+        clerk.mountSignIn(sign);
+        if (typeof clerk.addListener === "function") {
+          clerk.addListener(payload => {
+            if (payload?.user && payload?.session) location.replace("/acceso/");
+          });
+        }
+        return;
+      }
+      clerk.mountUserButton(account);
+      const token = await clerk.session?.getToken();
+      if (!token) { say("noSession"); return; }
+      const response = await fetch("/v1/auth/clerk/me", {
+        method: "GET", cache: "no-store", credentials: "omit",
+        headers: { Authorization: "Bearer " + token, Accept: "application/json" }
+      });
+      if (response.status === 403) { say("unlinked"); return; }
+      if (!response.ok) { say("error"); return; }
+      const data = await response.json();
+      say(data?.authenticated === true ? "linked" : "unlinked");
+    } catch {
+      say("error");
+    }
+  });
+}
+
+function pageHtml(nonce) {
+  const client = "(" + loginBrowser.toString() + ")();";
+  return [
+    '<!doctype html><html lang="es"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
+    '<meta name="robots" content="noindex,nofollow">',
+    '<title>Bellaquitas Fest · Iniciar sesión</title>',
+    '<style> :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#35202d,#100b12 68%);font:16px/1.5 system-ui;color:#fff5ee}main{width:min(700px,calc(100% - 32px));margin:0 auto;padding:34px 0}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(27px,5vw,38px);color:#f1c981;margin:24px 0 8px}.panel{padding:clamp(18px,3vw,28px);background:#211820;border:1px solid #ab8662;border-radius:16px;box-shadow:0 16px 35px #0006}.muted{color:#d6c6d1}.brand{font-weight:900;letter-spacing:.08em;color:#f1c981}a{color:#f1c981}button{cursor:pointer;border:1px solid #86658a;border-radius:9px;color:#fff;background:#34263c;padding:8px 12px}#status{min-height:3em;line-height:1.6}.badge{font-size:12px;letter-spacing:.04em;color:#f1c981;margin:24px 0}#account{display:flex;justify-content:flex-end;min-height:12px}a:focus-visible,button:focus-visible{outline:2px solid #f1c981;outline-offset:3px}</style>',
+    '</head><body><main><header><a class="brand" href="/espejo/">BELLAQUITAS FEST</a>',
+    '<div><button id="lang-es" type="button">ES</button> <button id="lang-fr" type="button">FR</button></div></header>',
+    '<p class="badge" data-i18n="qa">ENTORNO DE PRUEBAS · SOLO LECTURA</p>',
+    '<section class="panel"><h1 data-i18n="title">Iniciar sesión</h1>',
+    '<p class="muted" data-i18n="intro">Accede con Clerk. Tu ficha original permanece protegida.</p>',
+    '<div id="account"></div><div id="sign-in"></div>',
+    '<p id="status" role="status" aria-live="polite">Preparando inicio de sesión seguro…</p>',
+    '<p class="muted" data-i18n="restricted">El panel de administración permanece bloqueado durante las pruebas.</p>',
+    '<p><a href="/espejo/" data-i18n="home">Volver al inicio</a></p></section></main>',
+    '<script defer crossorigin="anonymous" src="https://clerk.bellaquitas.fr/npm/@clerk/ui@1/dist/ui.browser.js"></script>',
+    '<script defer crossorigin="anonymous" data-clerk-publishable-key="' + CLERK_PUBLISHABLE_KEY + '" src="https://clerk.bellaquitas.fr/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>',
+    '<script nonce="' + nonce + '">' + client + '</script></body></html>'
+  ].join("\n");
+}
+
+/**
+ * Devuelve null cuando la petición NO es del subdominio de QA.
+ * En el subdominio bloquea accesos legacy / escrituras.
+ */
+export function firstPartyClerkPreviewRoute(request, env) {
+  if (!isPreviewHost(request)) return null;
+  if (!permittedQaEnv(env)) return unavailable(503, "Entorno de pruebas no habilitado");
+  const url = new URL(request.url), path = url.pathname;
+  if (request.method !== "GET" && request.method !== "HEAD")
+    return unavailable(405, "Las operaciones están desactivadas en este entorno");
+  if (path === "/" || path === "/inicio" || path === "/nueva" || path === "/nueva/")
+    return Response.redirect(QA_FIRST_PARTY_ORIGIN + "/espejo/", 302);
+  if (path === "/acceso")
+    return Response.redirect(QA_FIRST_PARTY_ORIGIN + "/acceso/", 308);
+  if (path === "/acceso/") {
+    const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
+    const csp = [
+      "default-src 'none'",
+      "script-src 'nonce-" + nonce + "' https://clerk.bellaquitas.fr",
+      "style-src 'self' 'unsafe-inline' https://clerk.bellaquitas.fr",
+      "connect-src 'self' https://clerk.bellaquitas.fr https://accounts.bellaquitas.fr",
+      "frame-src https://accounts.bellaquitas.fr https://clerk.bellaquitas.fr",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data: https:",
+      "form-action 'self' https://accounts.bellaquitas.fr",
+      "base-uri 'none'", "object-src 'none'", "frame-ancestors 'none'"
+    ].join("; ");
+    return new Response(request.method === "HEAD" ? null : pageHtml(nonce), {
+      status: 200, headers: {
+        ...HEADERS, "Content-Type": "text/html; charset=utf-8",
+        "Content-Security-Policy": csp
+      }
+    });
+  }
+  if (path === "/v1/auth/clerk/me" || path === "/health" ||
+      path === "/v1/events" || path === "/v1/site" ||
+      path === "/v1/rewards" || path === "/v1/promos" || path === "/v1/moments" ||
+      path.startsWith("/espejo/")) return null;
+  return unavailable(404, "No disponible en la vista segura de pruebas");
+}
