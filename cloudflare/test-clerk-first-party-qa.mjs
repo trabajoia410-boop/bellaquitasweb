@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   QA_FIRST_PARTY_HOST, QA_FIRST_PARTY_ORIGIN,
-  scopedFirstPartyClerkEnv, firstPartyClerkPreviewRoute
+  scopedFirstPartyClerkEnv, firstPartyClerkPreviewRoute, decorateFirstPartyMirror
 } from "./clerk-first-party-qa.js";
 
 const flags = Object.freeze({
@@ -78,6 +78,22 @@ test("ninguna escritura se permite aunque el endpoint sea de lectura", () => {
   assert.equal(res.status, 405);
   const res2 = firstPartyClerkPreviewRoute(request("/v1/site", {method:"PUT"}), flags);
   assert.equal(res2.status, 405);
+});
+
+
+test("el espejo original conserva diseño y redirige accesos antiguos a Clerk", async () => {
+  const req = request("/espejo/");
+  const original = new Response("<html><body><h1>Inicio original</h1></body></html>", {
+    status: 200, headers: {"Content-Type":"text/html; charset=utf-8"}
+  });
+  const result = await decorateFirstPartyMirror(req, original);
+  const text = await result.text();
+  assert.match(text, /Inicio original/);
+  assert.match(text, /clerk-entry-guard\\.js/);
+  const js = firstPartyClerkPreviewRoute(request("/espejo/clerk-entry-guard.js"), flags);
+  assert.equal(js.status, 200);
+  assert.match(await js.text(), /\\/acceso\\//);
+  assert.match(js.headers.get("content-type"), /javascript/);
 });
 
 test("la capa de identidad usa el emisor real sin habilitar el intercambio de sesiones", () => {
