@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - "cloudflare/clerk-auth-bridge.js"
+      - "cloudflare/clerk-first-party-qa.js"
+      - "cloudflare/test-clerk-first-party-qa.mjs"
       - "cloudflare/bellaquitas-api-staging.js"
       - "cloudflare/test-staging-no-r2.mjs"
       - "cloudflare/protected-routes.js"
@@ -31,5 +33,7 @@ jobs:
         run: node --test cloudflare/test-staging-no-r2.mjs
       - name: Verificar bloqueo de cargas admin sin R2
         run: node --test cloudflare/test-protected-no-r2.mjs
+      - name: Validar acceso Clerk de produccion en subdominio propio de QA
+        run: node --test cloudflare/test-clerk-first-party-qa.mjs
       - name: Validar migracion D1 con SQLite en memoria
         run: python3 -m unittest discover -s cloudflare -p 'test_clerk_migration.py' -v
