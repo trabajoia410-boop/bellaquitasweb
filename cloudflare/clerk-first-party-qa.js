@@ -155,6 +155,7 @@ function loginBrowser() {
         ? (data?.profile?.role === "admin" && data?.profile?.points === 0 && data?.profile?.visits === 0 ? "newAdmin" : "linked")
         : "unlinked");
       if (data?.authenticated === true && data?.profile?.role === "admin") {
+        try{localStorage.setItem("bellaquitas-qa-signed-ui-v1",String(Date.now()));}catch{}
         location.replace("/mi-cuenta/");
         return;
       }
@@ -173,7 +174,12 @@ function syncClerkMirrorMenu(){
  "use strict";
  const root=document.getElementById("app");
  if(!root||!window.MutationObserver)return;
- let approved=false,signedIn=false,clerk=null,checking=false;
+ const HINT_KEY="bellaquitas-qa-signed-ui-v1";
+ const hintValid=()=>{try{
+  const timestamp=Number(localStorage.getItem(HINT_KEY));
+  return timestamp>0&&Date.now()-timestamp<48*60*60*1000&&timestamp<Date.now()+60000;
+ }catch{return false;}};
+ let approved=false,signedIn=hintValid(),clerk=null,checking=false,initialized=false;
  const language=()=>document.documentElement.lang==="fr"?
   {account:"Mon compte",admin:"Administration",exit:"Déconnexion"}:
   {account:"Mi cuenta",admin:"Panel administrador",exit:"Cerrar sesión"};
@@ -188,10 +194,13 @@ function syncClerkMirrorMenu(){
    if(!container)return;
    const login=container.querySelector('a[href="#/acceso"]');
    const signup=container.querySelector('a[href="#/registro"]');
-   if(login){login.href="/mi-cuenta/";login.textContent=words.account;}
+   if(login){login.href="/mi-cuenta/";if(login.textContent!==words.account)login.textContent=words.account;}
    if(signup){
-    if(approved){signup.hidden=false;signup.href="/administracion/";signup.target="_blank";signup.rel="noopener noreferrer";signup.textContent=words.admin;}
-    else signup.hidden=true;
+    if(approved){
+     if(signup.hidden)signup.hidden=false;
+     signup.href="/administracion/";signup.target="_blank";signup.rel="noopener noreferrer";
+     if(signup.textContent!==words.admin)signup.textContent=words.admin;
+    }else if(!signup.hidden)signup.hidden=true;
    }
   }
   replace(top);
@@ -199,7 +208,7 @@ function syncClerkMirrorMenu(){
   // El renderer público debe eliminar cualquier opción de edición
   // duplicada cuando Clerk gestiona la cuenta nueva de pruebas.
   for(const oldEditor of header.querySelectorAll('a[href="#/editor"],a.admin-edit-top')){
-   oldEditor.hidden=true;
+   if(!oldEditor.hidden)oldEditor.hidden=true;
   }
 
   if(menu&&!menu.querySelector("#bf-qa-sign-out")){
@@ -210,6 +219,7 @@ function syncClerkMirrorMenu(){
    signout.addEventListener("click",async()=>{
     signout.disabled=true;
     try{await clerk?.signOut();}catch{}
+    try{localStorage.removeItem(HINT_KEY);}catch{}
     location.replace("/espejo/");
   });
    menu.appendChild(signout);
@@ -218,32 +228,45 @@ function syncClerkMirrorMenu(){
   // enlaces de navegación públicos Inicio / Experiencia / Eventos.
   for(const a of root.querySelectorAll('a[href="#/acceso"]')){
    a.href="/mi-cuenta/";
-   if(/iniciar sesi[oó]n|se connecter|ver en mi cuenta/i.test(a.textContent||""))
+   if(a.textContent!==words.account&&/iniciar sesi[oó]n|se connecter|ver en mi cuenta/i.test(a.textContent||""))
     a.textContent=words.account;
   }
   for(const a of root.querySelectorAll('a[href="#/registro"]')){
-   if(a.closest(".footer"))a.hidden=true;
-   else if(approved){a.hidden=false;a.href="/administracion/";a.target="_blank";a.rel="noopener noreferrer";a.textContent=words.admin;}
-   else a.hidden=true;
+   if(a.closest(".footer")){if(!a.hidden)a.hidden=true;}
+   else if(approved){if(a.hidden)a.hidden=false;a.href="/administracion/";a.target="_blank";a.rel="noopener noreferrer";if(a.textContent!==words.admin)a.textContent=words.admin;}
+   else if(!a.hidden)a.hidden=true;
   }
  }
  const observer=new MutationObserver(()=>patch());
- observer.observe(root,{childList:true});
+ // El SPA reescribe tanto el header completo como enlaces dentro de él.
+ // Los cambios idempotentes anteriores evitan loops del MutationObserver.
+ observer.observe(root,{childList:true,subtree:true});
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",patch,{once:true});
+ else patch();
  async function check(){
   if(checking)return;
   checking=true;
   try{
    clerk=window.Clerk;
-   if(!clerk)return;
-   // El menú no necesita la interfaz Clerk UI (puede tardar más o
-   // fallar en navegadores integrados de Android). Basta una sesión real.
-   if(typeof clerk.load==="function"){
-    if(window.__internal_ClerkUICtor)await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
-    else await clerk.load();
+   if(!clerk)return; // La pista visual mantiene Mi cuenta, sin privilegios.
+   if(!initialized&&typeof clerk.load==="function"){
+    try{
+     if(window.__internal_ClerkUICtor)await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
+     else await clerk.load();
+    }catch{await clerk.load();}
+    initialized=true;
    }
-   if(!clerk.isSignedIn){approved=false;signedIn=false;return;}
+   if(!clerk.isSignedIn){
+    approved=false;
+    if(signedIn){
+     try{localStorage.removeItem(HINT_KEY);}catch{}
+     signedIn=false;location.replace("/espejo/");return;
+    }
+    signedIn=false;return;
+   }
    signedIn=true;
-   patch(); // Mi cuenta desde la sesión Clerk, pero no mostrar admin sin JWT validado.
+   try{localStorage.setItem(HINT_KEY,String(Date.now()));}catch{}
+   patch(); // Solo navegación visual. Admin requiere JWT y rol validado.
    let token=await clerk.session?.getToken();
    if(!token)token=await clerk.session?.getToken({skipCache:true});
    if(!token)return;
@@ -263,6 +286,8 @@ function syncClerkMirrorMenu(){
   }catch{approved=false;}
   finally{checking=false;}
  }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{void check();},{once:true});
+ else void check();
  window.addEventListener("load",()=>{void check();});
  document.addEventListener("visibilitychange",()=>{
   if(!document.hidden)void check();
