@@ -89,10 +89,10 @@ test("el espejo original conserva diseño y redirige accesos antiguos a Clerk", 
   const result = await decorateFirstPartyMirror(req, original);
   const text = await result.text();
   assert.match(text, /Inicio original/);
-  assert.match(text, /clerk-entry-guard\\.js/);
+  assert.ok(text.includes("clerk-entry-guard.js"));
   const js = firstPartyClerkPreviewRoute(request("/espejo/clerk-entry-guard.js"), flags);
   assert.equal(js.status, 200);
-  assert.match(await js.text(), /\\/acceso\\//);
+  assert.ok((await js.text()).includes("/acceso/"));
   assert.match(js.headers.get("content-type"), /javascript/);
 });
 
