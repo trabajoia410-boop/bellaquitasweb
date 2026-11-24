@@ -1,0 +1,34 @@
+name: QA Clerk en dominio propio (sin despliegue)
+on:
+  push:
+    branches:
+      - "migracion/fase5-segura-20261114"
+    paths:
+      - "cloudflare/clerk-first-party-qa.js"
+      - "cloudflare/test-clerk-first-party-qa.mjs"
+      - "cloudflare/bellaquitas-api-staging.js"
+      - "cloudflare/web-mirror.js"
+      - ".github/workflows/qa-clerk-first-party.yml"
+  pull_request:
+    paths:
+      - "cloudflare/clerk-first-party-qa.js"
+      - "cloudflare/test-clerk-first-party-qa.mjs"
+      - "cloudflare/bellaquitas-api-staging.js"
+      - "cloudflare/web-mirror.js"
+      - ".github/workflows/qa-clerk-first-party.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clerk-first-party-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Asegurar dominio propio, bloqueo de escrituras y vinculación segura
+        run: node --test cloudflare/test-clerk-first-party-qa.mjs
