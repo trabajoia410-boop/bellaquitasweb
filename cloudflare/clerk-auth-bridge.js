@@ -59,16 +59,44 @@ async function readPinnedJwksOnce(cfg,network) {
  finally{if(jwksInFlight.get(cfg.issuer)===task)jwksInFlight.delete(cfg.issuer);}
 }
 
-async function verifiedClerkKey(cfg,kid,network) {
+async function verifiedClerkKey(cfg,kid,network,pinnedJson) {
  const clock=Date.now(),item=jwksCache.get(cfg.issuer);
  const fresh=!!item&&clock-item.fetchedAt<JWKS_MAX_AGE_MS;
  if(fresh){
   const known=item.keys.get(kid);
   if(known)return known;
-  // Each unknown KID must not trigger a new subrequest on every JWT.
-  if(clock-(item.lastRefreshAt??item.fetchedAt)<JWKS_UNKNOWN_KID_RETRY_MS)
-   return null;
  }
+ // Clave PUBLICA Clerk fijada desde su propio JWKS HTTPS: no requiere
+ // una subrequest en cada login. Sigue validándose RS256, iss, azp, sub, sid.
+ // El emisor se fija también dentro del JSON; nunca confiar en un kid del JWT
+ // para elegir URL, aplicación o identidad.
+ if(typeof pinnedJson==="string"&&pinnedJson.length>0&&pinnedJson.length<16000){
+  try{
+   const pinned=JSON.parse(pinnedJson);
+   const key=pinned?.issuer===cfg.issuer&&Array.isArray(pinned.keys)&&
+    pinned.keys.length<=4&&pinned.keys.find(k=>k.kid===kid&&
+     k.kty==="RSA"&&k.alg==="RS256"&&k.use==="sig"&&
+     typeof k.n==="string"&&typeof k.e==="string");
+   if(key){
+    const imported=await crypto.subtle.importKey("jwk",
+     {kty:"RSA",n:key.n,e:key.e,alg:"RS256",ext:true},
+     {name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+    const latest=jwksCache.get(cfg.issuer),valid=!!latest&&
+     Date.now()-latest.fetchedAt<JWKS_MAX_AGE_MS;
+    const keys=valid?new Map(latest.keys):new Map();
+    keys.set(kid,imported);
+    while(keys.size>2)keys.delete(keys.keys().next().value);
+    if(!jwksCache.has(cfg.issuer)&&jwksCache.size>=2)
+     jwksCache.delete(jwksCache.keys().next().value);
+    jwksCache.set(cfg.issuer,{fetchedAt:Date.now(),lastRefreshAt:Date.now(),keys});
+    return imported;
+   }
+  }catch{
+   // Fallar cerrado: si el pin está dañado, intentar JWKS oficial habitual.
+  }
+ }
+ if(fresh&&clock-(item.lastRefreshAt??item.fetchedAt)<JWKS_UNKNOWN_KID_RETRY_MS)
+  return null;
  // Fail closed during a provider incident; avoid repeated external
  // subrequests if JWT verification cannot obtain an authoritative JWKS.
  if((jwksFailureRetryAt.get(cfg.issuer)||0)>clock)return null;
@@ -156,7 +184,7 @@ export async function verifyClerkJwt(request,env,network=fetch){
     claims.iat>now+60||claims.exp<=now||
     claims.exp-claims.iat>3600||claims.exp-claims.iat<=0)return null;
  try{
-  const key=await verifiedClerkKey(cfg,header.kid,network);
+  const key=await verifiedClerkKey(cfg,header.kid,network,env.CLERK_JWKS_JSON);
   if(!key)return null;
   const ok=await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,decode64(parts[2]),
      new TextEncoder().encode(parts[0]+"."+parts[1]));
