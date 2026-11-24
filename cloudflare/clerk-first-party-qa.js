@@ -248,6 +248,15 @@ export function firstPartyClerkPreviewRoute(request, env) {
       }
     });
   }
+  // El renderer histórico consulta esta ruta al arrancar. En QA Clerk
+  // todavía NO hay vínculo firmado con perfiles legados: tratar el espejo
+  // como visitante sin sesión BF, sin cookies ni acceso a puntos privados.
+  // La ruta /v1/auth/clerk/me sí verifica Clerk por separado.
+  if (path === "/v1/auth/me") {
+    return new Response(JSON.stringify({authenticated: false, profile: null}), {
+      status: 200, headers: {...HEADERS, "Content-Type": "application/json; charset=utf-8"}
+    });
+  }
   if (path === "/v1/auth/clerk/me" || path === "/health" ||
       path === "/v1/events" || path === "/v1/site" ||
       path === "/v1/rewards" || path === "/v1/promos" || path === "/v1/moments" ||
