@@ -139,6 +139,9 @@ function loginBrowser() {
       say(data?.authenticated === true
         ? (data?.profile?.role === "admin" && data?.profile?.points === 0 && data?.profile?.visits === 0 ? "newAdmin" : "linked")
         : "unlinked");
+      if (data?.authenticated === true && data?.profile?.role === "admin") {
+        const menu = $("owner-nav"); if (menu) menu.hidden = false;
+      }
     } catch {
       say("error");
     }
@@ -205,6 +208,7 @@ function pageHtml(nonce) {
     '<p class="muted" data-i18n="intro">Accede con Clerk. Tu ficha original permanece protegida.</p>',
     '<div id="account"></div><div id="sign-in"></div>',
     '<p id="status" role="status" aria-live="polite">Preparando inicio de sesión seguro…</p>',
+    '<nav id="owner-nav" hidden><p><a href="/mi-cuenta/">Mi cuenta</a> · <a href="/administracion/">Panel administrador</a></p></nav>',
     '<p class="muted" data-i18n="restricted">El panel de administración permanece bloqueado durante las pruebas.</p>',
     '<p><a href="/espejo/" data-i18n="home">Volver al inicio</a></p></section></main>',
     '<script defer crossorigin="anonymous" src="https://clerk.bellaquitas.fr/npm/@clerk/ui@1/dist/ui.browser.js"></script>',
