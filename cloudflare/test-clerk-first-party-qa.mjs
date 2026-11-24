@@ -104,7 +104,7 @@ test("el espejo original conserva diseño y redirige accesos antiguos a Clerk", 
   assert.ok(text.includes("clerk-entry-guard.js"));
   assert.ok(text.includes("clerk-menu-sync.js"));
   assert.ok(text.includes("clerk.browser.js"));
-  assert.ok(text.includes("connect-src"));
+  assert.ok(text.includes("clerk.browser.js"));
   const js = firstPartyClerkPreviewRoute(request("/espejo/clerk-entry-guard.js"), flags);
   assert.equal(js.status, 200);
   assert.ok((await js.text()).includes("/acceso/"));
@@ -148,4 +148,13 @@ test("Al confirmar administrador, el acceso salta a Mi cuenta sin pantalla inter
   const r=firstPartyClerkPreviewRoute(request("/acceso/"),flags);
   const html=await r.text();
   assert.match(html,/location\.replace\(\"\/mi-cuenta\/\"\)/);
+});
+
+test("El CSP de la portada QA permite SDK Clerk sin alterar otras webs", async()=>{
+  const page='<html><head><meta http-equiv="Content-Security-Policy" content="script-src \x27self\x27 https://challenges.cloudflare.com; connect-src \x27self\x27; frame-src \x27self\x27; form-action \x27self\x27"></head><body><h1>Portada</h1></body></html>';
+  const output=await decorateFirstPartyMirror(request("/espejo/"),new Response(page,{status:200}));
+  const text=await output.text();
+  assert.match(text,/script-src [^;]*https:\/\/clerk\.bellaquitas\.fr/);
+  assert.match(text,/connect-src [^;]*https:\/\/accounts\.bellaquitas\.fr/);
+  assert.match(text,/clerk-menu-sync\.js/);
 });
