@@ -74,6 +74,7 @@ const t=k=>dictionary[language]?.[k]||k;
 const say=(msg,kind="")=>{const n=$("portal-status");if(n){n.textContent=msg;n.dataset.kind=kind;}};
 function translate(){
  document.documentElement.lang=language;
+ for(const el of document.querySelectorAll("[data-panel]"))el.hidden=el.dataset.panel!==screen;
  for(const el of document.querySelectorAll("[data-l10n]"))el.textContent=t(el.dataset.l10n);
  const links={"home":"/mi-cuenta/","card":"/tarjeta/","profile":"/perfil/","admin":"/administracion/"};
  document.querySelectorAll("[data-page-link]").forEach(link=>{
