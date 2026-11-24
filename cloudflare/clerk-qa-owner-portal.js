@@ -179,7 +179,13 @@ async function api(endpoint,options={}){
  if(!resp.ok)throw Error((result.error||"No se pudo verificar tu cuenta")+" (HTTP "+resp.status+")");
  return result;
 }
-async function refresh(){const x=await api("/v1/qa/owner/me");paint(x.profile);}
+async function refresh(){
+ const x=await api("/v1/qa/owner/me");
+ paint(x.profile);
+ // Solo una pista visual para el menú de la portada; no contiene JWT,
+ // identidad, correo, rol ni permisos. El servidor sigue verificando todo.
+ try{localStorage.setItem("bellaquitas-qa-signed-ui-v1",String(Date.now()));}catch{}
+}
 async function lockSubmit(node,callback){
  if(saving)return;
  saving=true;if(node)node.disabled=true;
@@ -254,28 +260,40 @@ document.querySelectorAll('a.side-link[href^="/administracion/"]').forEach(link=
  });
 });
 for(const btn of document.querySelectorAll("[data-logout]"))btn.addEventListener("click",async()=>{
- try{await clerk?.signOut();}finally{location.replace("/espejo/");}
+ try{await clerk?.signOut();}finally{
+  try{localStorage.removeItem("bellaquitas-qa-signed-ui-v1");}catch{}
+  location.replace("/espejo/");
+ }
 });
 for(const code of ["es","fr"])$("lang-"+code).addEventListener("click",()=>{
  language=code;try{localStorage.setItem("bellaquitas-lang",code);}catch{}
  translate();
 });
-window.addEventListener("load",async()=>{
+async function startAccount(){
  try{
-  say(language==="fr"?"Chargement de votre compte…":"Comprobando tu cuenta…");
+  // La cuenta se dibuja como esqueleto discreto mientras la API verifica;
+  // no mostrar una pantalla de espera textual en cada F5.
   clerk=window.Clerk;
-  if(!clerk||!window.__internal_ClerkUICtor)throw Error("Clerk SDK");
-  await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
-  if(!clerk.isSignedIn){say(t("noSession"));location.replace("/acceso/");return;}
-  // Menú de Clerk disponible solo desde Perfil: sin segundo avatar ni menú.
+  if(!clerk)throw Error("Clerk SDK");
+  if(window.__internal_ClerkUICtor)await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
+  else await clerk.load();
+  if(!clerk.isSignedIn){
+   try{localStorage.removeItem("bellaquitas-qa-signed-ui-v1");}catch{}
+   location.replace("/acceso/");return;
+  }
   await refresh();
-  translate();
-  upgradeMenuIcon();
-  setFace("front");
+  translate();upgradeMenuIcon();setFace("front");
   if(screen==="admin")selectAdminView(new URLSearchParams(location.search).get("section")==="points"?"points":"studio");
+  $("qa-account-skeleton").hidden=true;
   say("");
- }catch(e){say((e?.message&&/HTTP |token activo|Clerk/.test(e.message))?e.message:t("error"),"error");$("relogin").hidden=false;}
-});
+ }catch(e){
+  $("qa-account-skeleton").hidden=true;
+  say((e?.message&&/HTTP |token activo|Clerk/.test(e.message))?e.message:t("error"),"error");
+  $("relogin").hidden=false;
+ }
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{void startAccount();},{once:true});
+else void startAccount();
 translate();
 }
 function qaOwnerIcon(name){
@@ -361,6 +379,14 @@ function ownerPage(nonce){
  '.qa-account-shell #clerk-user{min-width:35px;min-height:35px}',
  '.qa-account-shell .app-public-home{display:block}',
  '.qa-login-banner{padding:12px 18px;color:#f1c981}',
+ '#portal-status:empty{display:none!important}',
+ '#qa-account-skeleton{margin:26px 0 0;max-width:850px}',
+ '.qa-skeleton-heading{height:30px;max-width:46%;border-radius:12px;margin:0 0 30px;background:rgba(244,207,150,.08)}',
+ '.qa-skeleton-panel{min-height:210px;border:1px solid rgba(200,155,136,.18);border-radius:20px;padding:25px;background:rgba(255,255,255,.025)}',
+ '.qa-skeleton-panel>div{height:19px;max-width:70%;margin:20px 0;border-radius:10px;background:rgba(244,207,150,.08)}',
+ '.qa-skeleton-panel>div:nth-child(2){max-width:42%}',
+ '@media(prefers-reduced-motion:no-preference){#qa-account-skeleton>div,#qa-account-skeleton .qa-skeleton-panel>div{animation:qa-pulse 1.6s ease-in-out infinite alternate}}',
+ '@keyframes qa-pulse{from{opacity:.55}to{opacity:1}}',
  '@media(max-width:900px){.qa-owner-grid{grid-template-columns:1fr}.qa-account-shell .app-main{padding:20px 17px 100px}}',
  '@media(max-width:600px){.qa-member-tally{grid-template-columns:repeat(3,minmax(0,1fr))}.qa-member-tally>div{padding:10px 7px}.app-header{margin-bottom:20px}.qa-account-shell .app-top-right .pill{display:none}.qa-account-shell .app-top{gap:8px;align-items:center}.qa-account-shell .app-top-right{gap:6px}}',
  '</style></head><body class="bf-neon"><div id="app">',
@@ -388,7 +414,8 @@ function ownerPage(nonce){
  '<span class="pill"><span class="dot"></span><span data-l10n="active">Cuenta activa</span></span>',
  '</div></div>',
  '<p class="qa-member-label">CUENTA NUEVA · ENTORNO DE PRUEBAS</p>',
- '<p role="status" id="portal-status" aria-live="polite">Comprobando tu cuenta…</p>',
+ '<p role="status" id="portal-status" aria-live="polite"></p>',
+ '<div id="qa-account-skeleton" aria-hidden="true"><div class="qa-skeleton-heading"></div><div class="qa-skeleton-panel"><div></div><div></div><div></div></div></div>',
  '<a id="relogin" href="/acceso/" class="btn btn-primary" hidden>Acceso con Clerk</a>',
  '<div id="account-root" hidden>',
  '<section data-panel="home"><div class="app-header"><div class="eyebrow">BELLAQUITAS MEMBER</div>',
