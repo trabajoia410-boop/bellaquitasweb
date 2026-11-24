@@ -452,6 +452,23 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  if(url.origin!==QA_OWNER_ORIGIN)return null; // No interceptar el panel antiguo ni produccion.
  const path=url.pathname;
  const pages=["/mi-cuenta/","/administracion/","/tarjeta/","/perfil/"];
+ // Diagnostic non-sensitive of backend dependencies (never JWTs, IDs or balances).
+ if(path==="/__qa/auth-health"){
+  if(request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
+  if(!ownerReady(request,env))return ownerReply({error:"No disponible"},404);
+  let dbOK=false,jwksOK=false;
+  try{dbOK=(await env.DB.prepare("SELECT 1 AS ok").first())?.ok===1;}catch{}
+  try{
+   const result=await fetch("https://clerk.bellaquitas.fr/.well-known/jwks.json",{
+    headers:{"Accept":"application/json"},signal:AbortSignal.timeout(4500),redirect:"error"
+   });
+   if(result.ok){
+    const len=Number(result.headers.get("Content-Length")||0);
+    if(len<=65536){const data=await result.json();jwksOK=Array.isArray(data?.keys)&&data.keys.some(k=>k.kty==="RSA"&&k.alg==="RS256");}
+   }
+  }catch{}
+  return ownerReply({ok:dbOK&&jwksOK,database:dbOK?"ok":"unavailable",clerkKeys:jwksOK?"ok":"unavailable"},dbOK&&jwksOK?200:503);
+ }
  const apis=["/v1/qa/owner/me","/v1/qa/owner/adjust","/v1/qa/owner/update-profile"];
  if(!pages.includes(path)&&!apis.includes(path))return null;
  if(!ownerReady(request,env))return ownerReply({error:"No disponible"},404);
