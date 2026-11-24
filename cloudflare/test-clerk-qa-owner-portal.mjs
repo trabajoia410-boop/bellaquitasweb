@@ -35,6 +35,8 @@ test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",as
   const html=await r.text();
   assert.match(html,/Puntos de prueba|Mi cuenta Bellaquitas/);
   assert.match(html,/clerk\.bellaquitas\.fr/);
+  assert.match(html,/id="member-qr"/);
+  assert.match(html,/\/espejo\/assets\/qr-local\.js/);
  }
 });
 test("la sesión Clerk debe tener el subject exacto del propietario",async()=>{
