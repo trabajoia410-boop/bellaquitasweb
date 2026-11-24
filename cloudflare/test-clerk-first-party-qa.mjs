@@ -148,6 +148,12 @@ test("La navegacion de Inicio se actualiza solo con Clerk verificado",async()=>{
   assert.match(code,/\/administracion\//);
   assert.match(code,/bf-community-account-actions/);
   assert.match(code,/MutationObserver/);
+  assert.match(code,/else await clerk.load\(\)/);
+  assert.match(code,/window.addEventListener\("pageshow"/);
+  assert.match(code,/window.addEventListener\("focus"/);
+  assert.match(code,/signOut/);
+  assert.match(code,/a\[href="#\/editor"\]/);
+
   assert.doesNotMatch(code,/localStorage\.setItem\(.+token/);
 });
 
