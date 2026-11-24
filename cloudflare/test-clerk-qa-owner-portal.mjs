@@ -31,6 +31,7 @@ test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",as
   const r=await qaOwnerPortalRoute(request(p),env,signed);
   assert.equal(r.status,200);
   assert.match(r.headers.get("content-security-policy"),/nonce-/);
+  assert.match(r.headers.get("content-security-policy"),/fonts.googleapis.com/);
   assert.match(r.headers.get("x-robots-tag"),/noindex/);
   const html=await r.text();
   assert.match(html,/Puntos de prueba|Mi cuenta Bellaquitas/);
@@ -89,6 +90,7 @@ test("Mi cuenta conserva navegación original, perfil con foto y tarjetas",async
   'class="app-shell qa-account-shell"','class="sidebar"',
   'class="mobile-appbar"','/espejo/styles.css',
   '/espejo/account-mobile-menu.js','/tarjeta/','/perfil/',
+  'fonts.googleapis.com','fonts.gstatic.com',
   'id="profile-avatar"','id="profile-photo-input"',
   'id="profile-form"','id="clerk-settings"',
   'id="loyalty-front"','id="loyalty-back"',
