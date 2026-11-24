@@ -73,6 +73,18 @@ test("solo las rutas publicas y la verificacion Clerk read-only pueden pasar", (
   }
 });
 
+test("QA no trata la sesion Clerk como sesion BF del socio legado", async () => {
+  const guest=firstPartyClerkPreviewRoute(request("/v1/auth/me"), flags);
+  assert.equal(guest.status,200);
+  assert.deepEqual(await guest.json(),{authenticated:false,profile:null});
+  assert.match(guest.headers.get("cache-control"),/no-store/);
+  assert.match(guest.headers.get("content-type"),/application\/json/);
+  const forbidden=firstPartyClerkPreviewRoute(request("/v1/auth/me",{method:"POST"}),flags);
+  assert.equal(forbidden.status,405);
+  const outside=new Request("https://bellaquitas-api-staging.bellaquitas-fest-410.workers.dev/v1/auth/me");
+  assert.equal(firstPartyClerkPreviewRoute(outside,flags),null);
+});
+
 test("ninguna escritura se permite aunque el endpoint sea de lectura", () => {
   const res = firstPartyClerkPreviewRoute(request("/v1/auth/clerk/me", {method:"POST"}), flags);
   assert.equal(res.status, 405);
