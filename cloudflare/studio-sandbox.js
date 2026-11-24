@@ -2,7 +2,7 @@
  * Bellaquitas Fest — laboratorio visual SIN AUTENTICACIÓN y SIN escrituras.
  * Distinto del editor real /administracion/ (que exige admin step-up).
  * No contiene datos de usuarios ni crea sesiones ni accede al catálogo privado.
- * Sólo en hostname exacto de staging con mutaciones/altas bloqueadas.
+ * Sólo en los dos hostnames de QA explícitos, con mutaciones/altas bloqueadas.
  */
 const HOST="bellaquitas-api-staging.bellaquitas-fest-410.workers.dev";
 const HTML=String.raw`<!doctype html>
@@ -675,7 +675,7 @@ export function studioSandboxRoute(request,env){
  if(env?.SITE_MODE==="production"||
     (env?.SITE_MODE!==undefined&&env.SITE_MODE!=="staging")||
     env?.STAGING_MUTATIONS!=="disabled"||env?.ALLOW_NEW_ACCOUNTS!=="no"||
-    url.hostname!==HOST)
+    ![HOST,"pruebas.bellaquitas.fr"].includes(url.hostname))
   return new Response("Laboratorio no disponible",{status:503,headers:{"Cache-Control":"no-store","X-Robots-Tag":"noindex,nofollow"}});
  if(url.pathname==="/laboratorio")return Response.redirect(url.origin+"/laboratorio/",308);
  if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Método no permitido",{status:405});
