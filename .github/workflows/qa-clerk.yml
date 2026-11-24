@@ -1,5 +1,12 @@
 name: QA de identidad Clerk (solo pruebas)
 on:
+  push:
+    branches:
+      - "fase6-clerk-enlace-seguro-20261120"
+    paths:
+      - "cloudflare/clerk-first-party-qa.js"
+      - "cloudflare/test-clerk-first-party-qa.mjs"
+      - ".github/workflows/qa-clerk.yml"
   pull_request:
     paths:
       - "cloudflare/clerk-auth-bridge.js"
