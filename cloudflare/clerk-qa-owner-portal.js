@@ -156,12 +156,26 @@ function paint(p){
  imageUpdate();renderQR();
 }
 async function api(endpoint,options={}){
- const token=await clerk?.session?.getToken();
- if(!token)throw Error("No Clerk session");
- const resp=await fetch(endpoint,{...options,cache:"no-store",credentials:"omit",
-  headers:{"Authorization":"Bearer "+token,"Accept":"application/json",...(options.headers||{})}});
+ // Clerk puede conservar un usuario visible con un JWT local ya caducado.
+ // Revalidar sólo cuando falta el token o la API responde 401.
+ let jwt=await clerk?.session?.getToken();
+ if(!jwt)jwt=await clerk?.session?.getToken({skipCache:true});
+ if(!jwt)throw Error("Clerk no ha entregado un token activo.");
+ const run=t=>fetch(endpoint,{...options,cache:"no-store",credentials:"omit",
+  headers:{"Authorization":"Bearer "+t,"Accept":"application/json",...(options.headers||{})}});
+ let resp=await run(jwt);
+ if(resp.status===401){
+  const fresh=await clerk?.session?.getToken({skipCache:true});
+  if(fresh)resp=await run(fresh);
+ }
+ // Sólo reintentar las lecturas ante caída transitoria; nunca duplicar escrituras.
+ if(resp.status===503&&(!options.method||options.method==="GET")){
+  await new Promise(resolve=>setTimeout(resolve,850));
+  const fresh=await clerk?.session?.getToken({skipCache:true});
+  if(fresh)resp=await run(fresh);
+ }
  const result=await resp.json().catch(()=>({}));
- if(!resp.ok)throw Error(result.error||"Request failed");
+ if(!resp.ok)throw Error((result.error||"No se pudo verificar tu cuenta")+" (HTTP "+resp.status+")");
  return result;
 }
 async function refresh(){const x=await api("/v1/qa/owner/me");paint(x.profile);}
@@ -249,7 +263,7 @@ window.addEventListener("load",async()=>{
   setFace("front");
   if(screen==="admin")selectAdminView(new URLSearchParams(location.search).get("section")==="points"?"points":"studio");
   say("");
- }catch(e){say(t("error"),"error");$("relogin").hidden=false;}
+ }catch(e){say((e?.message&&/HTTP |token activo|Clerk/.test(e.message))?e.message:t("error"),"error");$("relogin").hidden=false;}
 });
 translate();
 }
