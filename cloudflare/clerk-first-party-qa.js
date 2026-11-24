@@ -190,7 +190,7 @@ function syncClerkMirrorMenu(){
    const signup=container.querySelector('a[href="#/registro"]');
    if(login){login.href="/mi-cuenta/";login.textContent=words.account;}
    if(signup){
-    if(approved){signup.href="/administracion/";signup.target="_blank";signup.rel="noopener noreferrer";signup.textContent=words.admin;}
+    if(approved){signup.hidden=false;signup.href="/administracion/";signup.target="_blank";signup.rel="noopener noreferrer";signup.textContent=words.admin;}
     else signup.hidden=true;
    }
   }
@@ -217,7 +217,7 @@ function syncClerkMirrorMenu(){
   }
   for(const a of root.querySelectorAll('a[href="#/registro"]')){
    if(a.closest(".footer"))a.hidden=true;
-   else if(approved){a.href="/administracion/";a.target="_blank";a.rel="noopener noreferrer";a.textContent=words.admin;}
+   else if(approved){a.hidden=false;a.href="/administracion/";a.target="_blank";a.rel="noopener noreferrer";a.textContent=words.admin;}
    else a.hidden=true;
   }
  }
