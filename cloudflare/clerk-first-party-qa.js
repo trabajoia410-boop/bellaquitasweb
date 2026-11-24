@@ -127,14 +127,29 @@ function loginBrowser() {
         return;
       }
       clerk.mountUserButton(account);
-      const token = await clerk.session?.getToken();
+      let token = await clerk.session?.getToken();
+      if (!token) token = await clerk.session?.getToken({skipCache:true});
       if (!token) { say("noSession"); return; }
-      const response = await fetch("/v1/auth/clerk/me", {
-        method: "GET", cache: "no-store", credentials: "omit",
-        headers: { Authorization: "Bearer " + token, Accept: "application/json" }
+      const test = jwt => fetch("/v1/auth/clerk/me", {
+        method:"GET", cache:"no-store", credentials:"omit",
+        headers:{Authorization:"Bearer "+jwt, Accept:"application/json"}
       });
-      if (response.status === 403) { say("unlinked"); return; }
-      if (!response.ok) { say("error"); return; }
+      let response = await test(token);
+      if (response.status===401) {
+        const fresh = await clerk.session?.getToken({skipCache:true});
+        if (fresh) response = await test(fresh);
+      }
+      if (response.status===503) {
+        await new Promise(resolve=>setTimeout(resolve,850));
+        const fresh = await clerk.session?.getToken({skipCache:true});
+        if (fresh) response = await test(fresh);
+      }
+      if (response.status===403) { say("unlinked"); return; }
+      if (!response.ok) {
+        say("error");
+        status.textContent += " (HTTP "+response.status+")";
+        return;
+      }
       const data = await response.json();
       say(data?.authenticated === true
         ? (data?.profile?.role === "admin" && data?.profile?.points === 0 && data?.profile?.visits === 0 ? "newAdmin" : "linked")
@@ -158,12 +173,12 @@ function syncClerkMirrorMenu(){
  "use strict";
  const root=document.getElementById("app");
  if(!root||!window.MutationObserver)return;
- let approved=false,clerk=null,checking=false;
+ let approved=false,signedIn=false,clerk=null,checking=false;
  const language=()=>document.documentElement.lang==="fr"?
   {account:"Mon compte",admin:"Administration",exit:"Déconnexion"}:
   {account:"Mi cuenta",admin:"Panel administrador",exit:"Cerrar sesión"};
  function patch(){
-  if(!approved)return;
+  if(!signedIn)return;
   const header=root.querySelector(":scope > .site-header");
   if(!header)return;
   const words=language();
@@ -174,7 +189,10 @@ function syncClerkMirrorMenu(){
    const login=container.querySelector('a[href="#/acceso"]');
    const signup=container.querySelector('a[href="#/registro"]');
    if(login){login.href="/mi-cuenta/";login.textContent=words.account;}
-   if(signup){signup.href="/administracion/";signup.target="_blank";signup.rel="noopener noreferrer";signup.textContent=words.admin;}
+   if(signup){
+    if(approved){signup.href="/administracion/";signup.target="_blank";signup.rel="noopener noreferrer";signup.textContent=words.admin;}
+    else signup.hidden=true;
+   }
   }
   replace(top);
   replace(menu);
@@ -199,7 +217,8 @@ function syncClerkMirrorMenu(){
   }
   for(const a of root.querySelectorAll('a[href="#/registro"]')){
    if(a.closest(".footer"))a.hidden=true;
-   else {a.href="/administracion/";a.target="_blank";a.rel="noopener noreferrer";a.textContent=words.admin;}
+   else if(approved){a.href="/administracion/";a.target="_blank";a.rel="noopener noreferrer";a.textContent=words.admin;}
+   else a.hidden=true;
   }
  }
  const observer=new MutationObserver(()=>patch());
@@ -211,16 +230,24 @@ function syncClerkMirrorMenu(){
    clerk=window.Clerk;
    if(!clerk||!window.__internal_ClerkUICtor)return;
    await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
-   if(!clerk.isSignedIn){approved=false;return;}
-   const token=await clerk.session?.getToken();
+   if(!clerk.isSignedIn){approved=false;signedIn=false;return;}
+   signedIn=true;
+   patch(); // Mi cuenta desde la sesión Clerk, pero no mostrar admin sin JWT validado.
+   let token=await clerk.session?.getToken();
+   if(!token)token=await clerk.session?.getToken({skipCache:true});
    if(!token)return;
-   const reply=await fetch("/v1/auth/clerk/me",{
+   const test=jwt=>fetch("/v1/auth/clerk/me",{
     cache:"no-store",credentials:"omit",
-    headers:{"Authorization":"Bearer "+token,"Accept":"application/json"}
+    headers:{"Authorization":"Bearer "+jwt,"Accept":"application/json"}
    });
+   let reply=await test(token);
+   if(reply.status===401){
+    const fresh=await clerk.session?.getToken({skipCache:true});
+    if(fresh)reply=await test(fresh);
+   }
    if(!reply.ok){approved=false;return;}
    const data=await reply.json();
-   approved=data?.authenticated===true && data?.profile?.role==="admin";
+   approved=data?.authenticated===true&&data?.profile?.role==="admin";
    patch();
   }catch{approved=false;}
   finally{checking=false;}
