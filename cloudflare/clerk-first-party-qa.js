@@ -74,24 +74,24 @@ function loginBrowser() {
       loading: "Preparando inicio de sesión seguro…",
       signedOut: "Inicia sesión con la cuenta que ya tienes en Clerk.",
       linked: "Tu identidad está verificada y tu ficha original se ha encontrado.",
-      newAdmin: "Tu cuenta NUEVA de Bellaquitas está activa con rango administrador. Tienes 0 puntos y 0 visitas. La cuenta anterior permanece independiente.",
+      newAdmin: "Tu cuenta NUEVA Bellaquitas tiene rango administrador. Puedes probar tus propios puntos y visitas desde Mi cuenta o Panel administrador, sin recuperar la cuenta anterior.",
       unlinked: "Has iniciado sesión con Clerk, pero tu ficha Bellaquitas anterior todavía necesita una vinculación de identidad verificada. No hemos creado ni modificado otra ficha.",
       error: "No se ha podido comprobar la vinculación. No se han cambiado tus datos.",
       noSession: "Clerk todavía no ha entregado una sesión válida.",
       home: "Volver al inicio", qa: "ENTORNO DE PRUEBAS · SOLO LECTURA",
-      restricted: "El panel de administración permanece bloqueado durante las pruebas."
+      restricted: "Las pruebas de administración solo permiten cambiar tu cuenta nueva; el resto de socios sigue protegido."
     },
     fr: {
       title: "Se connecter", intro: "Connectez-vous avec Clerk. Votre profil initial reste protégé.",
       loading: "Préparation de la connexion sécurisée…",
       signedOut: "Connectez-vous avec votre compte Clerk existant.",
       linked: "Votre identité est vérifiée et votre profil initial a été retrouvé.",
-      newAdmin: "Votre NOUVEAU compte Bellaquitas est actif avec le rôle administrateur. Vous avez 0 point et 0 visite. Votre ancien compte reste indépendant.",
+      newAdmin: "Votre NOUVEAU compte Bellaquitas est administrateur. Vous pouvez essayer vos points et visites depuis Mon compte ou le panneau admin, sans récupérer le compte précédent.",
       unlinked: "Vous êtes connecté à Clerk, mais votre profil Bellaquitas initial nécessite encore une association d'identité vérifiée. Aucun autre profil n'a été créé ou modifié.",
       error: "Impossible de vérifier l'association. Vos données n'ont pas été modifiées.",
       noSession: "Clerk n'a pas encore fourni une session valide.",
       home: "Retour à l'accueil", qa: "ENVIRONNEMENT DE TEST · LECTURE SEULE",
-      restricted: "L'administration reste bloquée pendant les tests."
+      restricted: "Seul votre nouveau compte de test peut être modifié. Les autres membres restent protégés."
     }
   };
   const status = $("status"), sign = $("sign-in"), account = $("account");
