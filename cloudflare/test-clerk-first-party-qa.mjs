@@ -115,6 +115,12 @@ test("la capa de identidad usa el emisor real sin habilitar el intercambio de se
   assert.equal(active.CLERK_ALLOWED_ORIGIN, QA_FIRST_PARTY_ORIGIN);
   assert.match(active.CLERK_PUBLISHABLE_KEY, /^pk_live_/);
   assert.equal(active.CLERK_EXCHANGE_ENABLED, "no");
+  assert.equal(active.CLERK_OWNER_BOOTSTRAP_LOGIN_ENABLED, "no");
+  const ownerId = "user_TestOwner123456789";
+  const granted = scopedFirstPartyClerkEnv(request("/v1/auth/clerk/me"), {...flags, CLERK_OWNER_USER_ID: ownerId});
+  assert.equal(granted.CLERK_OWNER_USER_ID, ownerId);
+  assert.equal(granted.CLERK_OWNER_BOOTSTRAP_LOGIN_ENABLED, "yes");
+  assert.equal(granted.CLERK_EXCHANGE_ENABLED, "no");
   assert.equal(active.EMAIL_AUTH_ENABLED, "no");
   assert.equal(active.SUGGESTIONS_ENABLED, "no");
   assert.equal(active.DB, flags.DB);
