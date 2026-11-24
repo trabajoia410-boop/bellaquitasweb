@@ -44,6 +44,24 @@ const env={SITE_MODE:"staging",CLERK_JWT_ENABLED:"yes",CLERK_ISSUER:issuer,
       return {async first(){queries++;return member;}};}};}}};
 const request=(token=signed,path="/v1/auth/clerk/me",method="GET")=>new Request(origin+path,{method,headers:{"Authorization":"Bearer "+token}});
 try{
+ // El pin contiene solo una clave PUBLICA certificada por el emisor.
+ // Debe funcionar cuando la red externa de Cloudflare Workers está caída.
+ const offlineIssuer="https://qa-offline.clerk.accounts.dev";
+ const offlineEnv={...env,CLERK_ISSUER:offlineIssuer,
+  CLERK_JWKS_JSON:JSON.stringify({issuer:offlineIssuer,keys:[jwk]})};
+ const offlineToken=make({...claims,iss:offlineIssuer});
+ const offlineSigned=await verifyClerkJwt(request(offlineToken),offlineEnv,
+  async()=>{throw Error("Network not available")});
+ assert.equal(offlineSigned?.subject,claims.sub,"Un JWKS público fijado permite verificar offline");
+ const otherIssuer="https://qa-other.clerk.accounts.dev";
+ const wrongPinned={...offlineEnv,CLERK_ISSUER:otherIssuer};
+ assert.equal(await verifyClerkJwt(request(make({...claims,iss:otherIssuer})),wrongPinned,
+  async()=>{throw Error("Network not available")}),null,
+  "No se puede reutilizar un JWK fijado para otro emisor");
+ assert.equal(await verifyClerkJwt(request(make({...claims,iss:offlineIssuer},header,
+  generateKeyPairSync("rsa",{modulusLength:2048}).privateKey)),offlineEnv,
+  async()=>{throw Error("Network not available")}),null,
+  "El pin no omite la verificación de firma RS256");
  // JWKS no es fiable: Content-Length ausente NO autoriza descargar JSON
  // excesivo. El token de prueba está firmado, así que la única barrera debe
  // ser el límite real de bytes, no una firma incorrecta.
