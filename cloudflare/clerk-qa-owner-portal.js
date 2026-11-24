@@ -470,18 +470,33 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  if(path==="/__qa/auth-health"){
   if(request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
   if(!ownerReady(request,env))return ownerReply({error:"No disponible"},404);
-  let dbOK=false,jwksOK=false;
+  let dbOK=false,jwksOK=false,source="none";
   try{dbOK=(await env.DB.prepare("SELECT 1 AS ok").first())?.ok===1;}catch{}
+  // Preferir la clave pública fijada; evita subrequests repetidas y falsas
+  // alarmas cuando el Worker no logra alcanzar el JWKS externo.
   try{
-   const result=await fetch("https://clerk.bellaquitas.fr/.well-known/jwks.json",{
-    headers:{"Accept":"application/json"},signal:AbortSignal.timeout(4500),redirect:"error"
-   });
-   if(result.ok){
-    const len=Number(result.headers.get("Content-Length")||0);
-    if(len<=65536){const data=await result.json();jwksOK=Array.isArray(data?.keys)&&data.keys.some(k=>k.kty==="RSA"&&k.alg==="RS256");}
-   }
+   const pin=JSON.parse(env.CLERK_JWKS_JSON||"null");
+   jwksOK=pin?.issuer==="https://clerk.bellaquitas.fr"&&
+    Array.isArray(pin.keys)&&pin.keys.some(k=>k.kty==="RSA"&&
+    k.alg==="RS256"&&k.use==="sig"&&typeof k.n==="string"&&typeof k.e==="string");
+   if(jwksOK)source="pinned";
   }catch{}
-  return ownerReply({ok:dbOK&&jwksOK,database:dbOK?"ok":"unavailable",clerkKeys:jwksOK?"ok":"unavailable"},dbOK&&jwksOK?200:503);
+  if(!jwksOK){
+   try{
+    const result=await fetch("https://clerk.bellaquitas.fr/.well-known/jwks.json",{
+     headers:{"Accept":"application/json"},signal:AbortSignal.timeout(4500),redirect:"error"
+    });
+    if(result.ok){
+     const len=Number(result.headers.get("Content-Length")||0);
+     if(len<=65536){
+      const data=await result.json();
+      jwksOK=Array.isArray(data?.keys)&&data.keys.some(k=>k.kty==="RSA"&&k.alg==="RS256");
+      if(jwksOK)source="remote";
+     }
+    }
+   }catch{}
+  }
+  return ownerReply({ok:dbOK&&jwksOK,database:dbOK?"ok":"unavailable",clerkKeys:jwksOK?"ok":"unavailable",source},dbOK&&jwksOK?200:503);
  }
  const apis=["/v1/qa/owner/me","/v1/qa/owner/adjust","/v1/qa/owner/update-profile"];
  if(!pages.includes(path)&&!apis.includes(path))return null;
