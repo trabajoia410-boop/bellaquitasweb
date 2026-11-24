@@ -145,7 +145,9 @@ function ownerPage(nonce){
  ].join("\n");
 }
 export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
- const path=new URL(request.url).pathname;
+ const url=new URL(request.url);
+ if(url.origin!==QA_OWNER_ORIGIN)return null; // No interceptar el panel antiguo ni produccion.
+ const path=url.pathname;
  const pages=["/mi-cuenta/","/administracion/"];
  const apis=["/v1/qa/owner/me","/v1/qa/owner/adjust"];
  if(!pages.includes(path)&&!apis.includes(path))return null;
