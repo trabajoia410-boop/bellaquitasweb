@@ -2,6 +2,7 @@ import {authRoute} from "./auth-routes.js";
 import {clerkIdentityRoute} from "./clerk-auth-bridge.js";
 import {clerkQaPreview} from "./clerk-qa-preview.js";
 import {firstPartyClerkPreviewRoute, scopedFirstPartyClerkEnv, decorateFirstPartyMirror} from "./clerk-first-party-qa.js";
+import {qaOwnerPortalRoute} from "./clerk-qa-owner-portal.js";
 import {clerkLoginPage} from "./clerk-login-page.js";
 import {clerkSessionExchange} from "./clerk-session-exchange.js";
 import {clerkOwnerClaimRoute} from "./clerk-owner-claim.js";
@@ -79,6 +80,8 @@ export default {
     if(productionGate)return productionGate;
     // Clerk real en QA: SOLO subdominio del dominio propio, sin escrituras ni DNS.
     // Mantener /__qa/clerk/ de workers.dev aislado en la instancia de desarrollo.
+    const ownerPortal = await qaOwnerPortalRoute(request, env);
+    if(ownerPortal)return ownerPortal;
     const firstPartyPreview = firstPartyClerkPreviewRoute(request, env);
     if(firstPartyPreview)return firstPartyPreview;
     // Los secretos OAuth/Resend siguen en este Worker. Este RPC privado
