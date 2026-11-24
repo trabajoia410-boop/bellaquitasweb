@@ -52,7 +52,7 @@ export function scopedFirstPartyClerkEnv(request, env) {
     CLERK_QA_PREVIEW: "no",
     CLERK_OWNER_LINK_ENABLED: "no",
     CLERK_OWNER_BOOTSTRAP_ENABLED: "no",
-    CLERK_OWNER_BOOTSTRAP_LOGIN_ENABLED: "no",
+    CLERK_OWNER_BOOTSTRAP_LOGIN_ENABLED: /^user_[A-Za-z0-9]{10,128}$/.test(env.CLERK_OWNER_USER_ID || "") ? "yes" : "no",
     CLERK_OWNER_AUTH_CONFIRMED: "no",
     CLERK_ADMIN_STEPUP_ENABLED: "no",
     EMAIL_AUTH_ENABLED: "no",
@@ -74,6 +74,7 @@ function loginBrowser() {
       loading: "Preparando inicio de sesión seguro…",
       signedOut: "Inicia sesión con la cuenta que ya tienes en Clerk.",
       linked: "Tu identidad está verificada y tu ficha original se ha encontrado.",
+      newAdmin: "Tu cuenta NUEVA de Bellaquitas está activa con rango administrador. Tienes 0 puntos y 0 visitas. La cuenta anterior permanece independiente.",
       unlinked: "Has iniciado sesión con Clerk, pero tu ficha Bellaquitas anterior todavía necesita una vinculación de identidad verificada. No hemos creado ni modificado otra ficha.",
       error: "No se ha podido comprobar la vinculación. No se han cambiado tus datos.",
       noSession: "Clerk todavía no ha entregado una sesión válida.",
@@ -85,6 +86,7 @@ function loginBrowser() {
       loading: "Préparation de la connexion sécurisée…",
       signedOut: "Connectez-vous avec votre compte Clerk existant.",
       linked: "Votre identité est vérifiée et votre profil initial a été retrouvé.",
+      newAdmin: "Votre NOUVEAU compte Bellaquitas est actif avec le rôle administrateur. Vous avez 0 point et 0 visite. Votre ancien compte reste indépendant.",
       unlinked: "Vous êtes connecté à Clerk, mais votre profil Bellaquitas initial nécessite encore une association d'identité vérifiée. Aucun autre profil n'a été créé ou modifié.",
       error: "Impossible de vérifier l'association. Vos données n'ont pas été modifiées.",
       noSession: "Clerk n'a pas encore fourni une session valide.",
@@ -134,7 +136,9 @@ function loginBrowser() {
       if (response.status === 403) { say("unlinked"); return; }
       if (!response.ok) { say("error"); return; }
       const data = await response.json();
-      say(data?.authenticated === true ? "linked" : "unlinked");
+      say(data?.authenticated === true
+        ? (data?.profile?.role === "admin" && data?.profile?.points === 0 && data?.profile?.visits === 0 ? "newAdmin" : "linked")
+        : "unlinked");
     } catch {
       say("error");
     }
