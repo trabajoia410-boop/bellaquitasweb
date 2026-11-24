@@ -19,7 +19,7 @@ const request=(path,opts={})=>new Request(ORIGIN+path,opts);
 const signed=async()=>({subject:ownerId});
 const outsider=async()=>({subject:"user_Another123456789012345"});
 test("nunca funciona en production, otro host o con mutaciones generales habilitadas",async()=>{
- assert.equal(await qaOwnerPortalRoute(new Request("https://bellaquitas.fr/administracion/"),env,signed),null);
+ assert.equal((await qaOwnerPortalRoute(new Request("https://bellaquitas.fr/administracion/"),env,signed)).status,404);
  for(const f of [{SITE_MODE:"production"},{STAGING_MUTATIONS:"enabled"},
   {ALLOW_NEW_ACCOUNTS:"yes"},{CLERK_EXCHANGE_ENABLED:"yes"}]){
   const response=await qaOwnerPortalRoute(request("/mi-cuenta/"),{...env,...f},signed);
