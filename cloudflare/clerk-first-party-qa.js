@@ -201,27 +201,49 @@ function syncClerkMirrorMenu(){
   const words=language();
   const top=header.querySelector(".nav-actions");
   const menu=header.querySelector("#site-menu .bf-community-account-actions");
-  function replace(container){
+  function replace(container,unique){
    if(!container)return;
-   const login=container.querySelector('a[href="#/acceso"]');
-   const signup=container.querySelector('a[href="#/registro"]');
-   if(login){login.href="/mi-cuenta/";if(login.textContent!==words.account)login.textContent=words.account;}
-   if(signup){
-    if(approved){
-     if(signup.hidden)signup.hidden=false;
-     signup.href="/administracion/";signup.target="_blank";signup.rel="noopener noreferrer";
-     if(signup.textContent!==words.admin)signup.textContent=words.admin;
-    }else if(!signup.hidden)signup.hidden=true;
+   const all=Array.from(container.querySelectorAll("a"));
+   for(const link of all){
+    const href=link.getAttribute("href")||"";
+    // No se debe presentar registro cuando una sesión Clerk está activa.
+    // Eliminar el nodo y no limitarse a hidden: los estilos originales
+    // pueden forzar display:flex!important dentro del menú móvil.
+    if(href==="#/registro"||href==="/registro/"||
+       (/crear cuenta|créer un compte|s'inscrire/i.test(link.textContent||"")&&
+       href!=="/administracion/")){
+     link.remove();
+     continue;
+    }
+    if(href==="#/acceso"){
+     link.href="/mi-cuenta/";
+     link.textContent=words.account;
+    }
+   }
+   // El panel es una acción NUEVA, no una cuenta de registro renombrada.
+   const existing=container.querySelector('[data-clerk-qa-admin="'+unique+'"]');
+   if(!approved){
+    if(existing)existing.remove();
+    return;
+   }
+   const panel=existing||document.createElement("a");
+   panel.setAttribute("data-clerk-qa-admin",unique);
+   panel.href="/administracion/";
+   panel.target="_blank";
+   panel.rel="noopener noreferrer";
+   panel.className=unique==="mobile"?"btn btn-secondary":"btn btn-secondary btn-mini";
+   panel.textContent=words.admin;
+   if(!existing){
+    const account=container.querySelector('a[href="/mi-cuenta/"]');
+    if(account)account.insertAdjacentElement("afterend",panel);
+    else container.appendChild(panel);
    }
   }
-  replace(top);
-  replace(menu);
-  // El renderer público debe eliminar cualquier opción de edición
-  // duplicada cuando Clerk gestiona la cuenta nueva de pruebas.
+  replace(top,"desktop");
+  replace(menu,"mobile");
   for(const oldEditor of header.querySelectorAll('a[href="#/editor"],a.admin-edit-top')){
-   if(!oldEditor.hidden)oldEditor.hidden=true;
+   oldEditor.remove();
   }
-
   if(menu&&!menu.querySelector("#bf-qa-sign-out")){
    const signout=document.createElement("button");
    signout.id="bf-qa-sign-out";signout.type="button";
@@ -232,20 +254,15 @@ function syncClerkMirrorMenu(){
     try{await clerk?.signOut();}catch{}
     try{localStorage.removeItem(HINT_KEY);}catch{}
     location.replace("/espejo/");
-  });
+   });
    menu.appendChild(signout);
   }
-  // CTA y enlaces del pie sólo para cuenta validada; no modificar
-  // enlaces de navegación públicos Inicio / Experiencia / Eventos.
-  for(const a of root.querySelectorAll('a[href="#/acceso"]')){
+  // Otras tarjetas/CTA también proceden del renderer invitado.
+  // Dejarlas dirigidas a la cuenta, nunca a una segunda inscripción.
+  for(const a of Array.from(root.querySelectorAll('a[href="#/acceso"],a[href="#/registro"]'))){
    a.href="/mi-cuenta/";
-   if(a.textContent!==words.account&&/iniciar sesi[oó]n|se connecter|ver en mi cuenta/i.test(a.textContent||""))
+   if(/iniciar sesi[oó]n|se connecter|crear cuenta|créer un compte|registrarse|s'inscrire|ver en mi cuenta/i.test(a.textContent||""))
     a.textContent=words.account;
-  }
-  for(const a of root.querySelectorAll('a[href="#/registro"]')){
-   if(a.closest(".footer")){if(!a.hidden)a.hidden=true;}
-   else if(approved){if(a.hidden)a.hidden=false;a.href="/administracion/";a.target="_blank";a.rel="noopener noreferrer";if(a.textContent!==words.admin)a.textContent=words.admin;}
-   else if(!a.hidden)a.hidden=true;
   }
  }
  const observer=new MutationObserver(()=>patch());
