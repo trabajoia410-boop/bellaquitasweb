@@ -50,3 +50,7 @@
 - **No pedir de nuevo** conexiones Clerk/Google/Resend ya verificadas ni confundir «conector de ChatGPT conectado» con «sesión web válida».
 - Mantener las pruebas físicas/validaciones manuales del usuario para la última etapa.
 - Nunca afirmar que un error de seguridad de Clerk está resuelto o que se migró la web pública sin un login real demostrado y una publicación confirmada.
+
+## Resultado de CI de la integración QA (24/11)
+
+El workflow `QA Clerk en dominio propio (sin despliegue)` ha finalizado con **success** en la ejecución [45375453746](https://github.com/trabajoia410-boop/bellaquitasweb/actions/runs/45375453746). El primer intento detectó un fallo de sintaxis exclusivamente en el test del enlace del espejo; corregido en commit `79e27a1d83f2e5ab35e46615f9795904148a5414`, sin cambiar la lógica de autenticación desplegada. Los workflows de fase 6, menú móvil y Cloudflare safe QA del mismo commit terminaron también con éxito. Esta evidencia **no certifica un login real de Clerk**, dado que `pruebas.bellaquitas.fr` aún no tiene DNS/ruteo habilitados.
