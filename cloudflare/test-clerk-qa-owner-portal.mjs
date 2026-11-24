@@ -130,3 +130,20 @@ test("solo el propietario puede editar el nombre de su NUEVA ficha",async()=>{
   name:"Nuevo administrador",role:"admin",points:0,lifetime_points:0,visits:0
  });
 });
+
+test("Diagnóstico QA no revela identidades y comprueba dependencias sin un JWT", async()=>{
+ const originalFetch=globalThis.fetch;
+ const safe={...env,DB:{prepare(sql){return {async first(){assert.equal(sql,"SELECT 1 AS ok");return {ok:1};}}}}};
+ try{
+  globalThis.fetch=async()=>Response.json({keys:[{kty:"RSA",alg:"RS256"}]});
+  const response=await qaOwnerPortalRoute(request("/__qa/auth-health"),safe,signed);
+  assert.equal(response.status,200);
+  const output=await response.json();
+  assert.deepEqual(output,{ok:true,database:"ok",clerkKeys:"ok"});
+  assert.doesNotMatch(JSON.stringify(output),/user_|secret|Bearer|points/);
+  const elsewhere=await qaOwnerPortalRoute(new Request("https://bellaquitas.fr/__qa/auth-health"),safe,signed);
+  assert.equal(elsewhere,null);
+  const blocked=await qaOwnerPortalRoute(request("/__qa/auth-health"),{...safe,SITE_MODE:"production"},signed);
+  assert.equal(blocked.status,404);
+ }finally{globalThis.fetch=originalFetch;}
+});
