@@ -1,0 +1,52 @@
+# Bellaquitas Fest — Estado único y decisiones consolidadas
+**Última comprobación:** 24/11/2026
+
+> Esta hoja reúne el contexto recuperado de «Continuar migración web 1–11», las decisiones y las verificaciones **en las herramientas reales**. No sustituye la evidencia de una prueba de login con usuario humano; no se debe presentar la migración como completada.
+
+## Rama oficial y reversión previa
+
+- **Rama definitiva de migración**: `migracion/fase5-segura-20261114`, **PR #3 (borrador abierto)**. No fusionar hasta pruebas finales. El PR alternativo #5, asociado a la rama `fase6-clerk-enlace-seguro-20261120`, se cerró antes por incompatibilidades de esquema; no volver a usar esa rama como fuente para la migración final.
+- Historial Wallet: el trabajo Apple/Google Wallet se revirtió con un commit adicional según la auditoría anterior; **no reintroducir Wallet** ni eliminar datos cuyo origen sea incierto. Conservar Clerk anterior, laboratorio, vídeos, usuarios y saldos.
+- Fidelidad nueva: **sellos**, no puntos visibles ni conversión 1:1 de saldos históricos. Los puntos siguen guardados como historial/contabilidad hasta completar la migración; este cambio no significa que el sistema de sellos se encuentre ya publicado.
+- La web pública `bellaquitas.fr`, su DNS, `main` y los datos reales no se deben modificar durante QA.
+
+## Verificaciones de infraestructura y autenticación
+
+- Clerk: aplicación `Bellaquitas` **conectada**, instancia development (0 usuarios registrados en la comprobación) e instancia production (1 usuario registrado). No confundir ambas tablas. Google OAuth de producción ya configurado. Dominio `bellaquitas.fr` en Clerk: DNS, mail y SSL `complete`; no pedir de nuevo esas conexiones.
+- El error «We couldn't complete this request / For your security» se produjo al utilizar la página de Clerk de **desarrollo** desde `workers.dev`. No se ha podido comprobar el motivo exacto del rechazo de ese intento, ya que los logs de Clerk no estaban accesibles; no atribuirlo sin pruebas a una sola causa.
+- Clerk indica oficialmente que las **claves de producción** deben utilizarse bajo el dominio principal o sus subdominios. No instalar `pk_live` indiscriminadamente en `workers.dev`. El proyecto no necesita un dominio satélite **de otro dominio** de pago: `pruebas.bellaquitas.fr` es subdominio del dominio principal.
+- Cloudflare: zona `bellaquitas.fr` en plan `Free Website`, estado **pending**, sin Workers Custom Domains registrados. DNS públicos gestionados por Hostinger en la última comprobación. No cambiar los nameservers generales ni romper la web pública para activar pruebas; la nueva ruta de subdominio aún **no es accesible públicamente**.
+- Actual Worker QA: `bellaquitas-api-staging` con 29 bindings preservados, incluyendo `DB` D1, `VIDEO_QA_PROXY`, `ASSETS`, Clerk/Google/Resend. `SITE_MODE=staging`, `STAGING_MUTATIONS=disabled`, `ALLOW_NEW_ACCOUNTS=no`, `CLERK_EXCHANGE_ENABLED=no`, `CLERK_NATIVE_LOGIN_ENABLED=no`. Protecciones vigentes.
+- La zona Cloudflare y la página web real NO están migradas al Worker nuevo, no afirmar lo contrario. No activar pagos ni servicios con coste por defecto.
+
+## Trabajo realizado el 24/11
+
+1. Revisión del historial del proyecto y del **PR #3**; eliminadas de la rama alternativa las duplicaciones nuevas de este día, sin reescribir historial.
+2. Portada de QA: raíz del Worker redirige a `/nueva/`, con enlace Inicio, espejo del diseño original, dos elementos de vídeo y menú móvil. El navegador Cloudflare comprobó el HTML y los elementos, no la reproducción física en iPhone.
+3. Preparada **en PR #3** la ruta exacta de `pruebas.bellaquitas.fr/acceso/` con `cloudflare/clerk-first-party-qa.js`; utiliza solo el publishable key de Clerk producción, verifica el usuario con `GET /v1/auth/clerk/me` y **NO** crea/vincula perfiles por correo ni habilita sesiones de administración. Los links heredados del espejo se redirigen a la entrada nueva en ese host, una vez activado su DNS.
+4. Código conectado en `cloudflare/bellaquitas-api-staging.js` existente y extensión controlada del proxy de vídeo en `cloudflare/web-mirror.js`. Tests en `cloudflare/test-clerk-first-party-qa.mjs` y workflow `.github/workflows/qa-clerk-first-party.yml`; **12/12 comprobaciones lógicas directas aprobadas**. No afirmar que el workflow completo de GitHub Actions está en verde sin ejecución confirmada.
+5. Worker staging desplegado 100 % con versión `d8bcb8db-14bc-4ee6-a890-65811d30d8ed` (deployment `60f94984-b788-4092-b968-879527ca63d4`). Todos los 29 bindings/Static Assets conservados. Anterior disponible para rollback: `d171bccb-415e-4df4-a728-b970a3a69672`. La ruta prod-Clerk exige el hostname exacto del subdominio previsto; queda inaccesible desde `workers.dev` hasta que el DNS/ruteo estén activados. No se ha validado un login real de Clerk.
+6. Cloudflare Browser Rendering confirmó que `https://bellaquitas-api-staging.bellaquitas-fest-410.workers.dev/` sigue cargando la vista nueva de Inicio y el espejo original después del despliegue.
+
+## Datos protegidos — lecturas verificadas
+
+- D1 staging y producción preparada: 7 perfiles, 2 administradores, **1.999.998 puntos históricos**, 0 visitas, `PRAGMA quick_check=ok`.
+- Base de recuperación anterior: 6 perfiles, mismos puntos y administradores; diferencia del séptimo perfil ya auditada, conservarlo.
+- `auth_clerk_links`: **0 vínculos confirmados** en las dos bases de preparación verificadas, por tanto no se autoriza trasladar automáticamente saldos o rol admin al único usuario Clerk producción. Solo se admite vínculo con prueba de identidad `sub`/proveedor que coincida criptográficamente con la ficha original, control adicional para admin.
+- Copia D1 cifrada/restaurada del 18/11 documentada y confirmada previamente. No rehacerla ni pedir credenciales de forma repetida. La custodia externa de la clave antigua/final no pudo verificarse de manera independiente con los permisos disponibles; conservar reversión y no eliminar datos.
+- Cloudflare Billing no accesible en la revisión previa de la API (403). El usuario ya indicó el requisito de cuota cero; no crear recursos facturables ni aseverar garantía absoluta de gasto cero sin evidencia.
+
+## Pendiente sin repetir trabajo
+
+1. Activar de forma controlada **solo** `pruebas.bellaquitas.fr` en DNS/ruta (Hostinger aún es autoridad; zona Cloudflare pendiente). Posponer cualquier cambio de DNS/producción hasta el momento compatible con los acuerdos. La integración de Clerk producción ya está preparada, pero no funciona públicamente aún.
+2. Comprobar un **inicio real** en ese subdominio, Google y correo, cookies y sesión persistente en Android/iPhone. No probar credenciales reales en development/Workers.dev, pues son instancias separadas.
+3. Vincular usuario y administradores antiguos mediante verificación de Google subject/origen y los flujos existentes, sin duplicar fichas ni convertir puntos.
+4. QA de fidelidad por sellos, navegación ES/FR, vídeo iOS/Android, QR/puerta y editor admin, seguridad, CPU y costes (sin alterar registros reales).
+5. Reconciliación final de datos y rollback antes de cambiar web pública.
+
+### Reglas de continuidad
+
+- Revisar **este documento, PR #3, sus tests y los despliegues de Cloudflare** antes de sugerir un paso nuevo.
+- **No pedir de nuevo** conexiones Clerk/Google/Resend ya verificadas ni confundir «conector de ChatGPT conectado» con «sesión web válida».
+- Mantener las pruebas físicas/validaciones manuales del usuario para la última etapa.
+- Nunca afirmar que un error de seguridad de Clerk está resuelto o que se migró la web pública sin un login real demostrado y una publicación confirmada.
