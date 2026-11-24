@@ -48,6 +48,13 @@ test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",as
   assert.match(html,/HTTP /);
   assert.doesNotMatch(html,/id="clerk-user"/);
   assert.match(html,/selectAdminView/);
+  assert.match(html,/class="app-top-right qa-language-corner"/);
+  assert.match(html,/id="lang-es"[^>]+aria-pressed="true"/);
+  assert.match(html,/id="lang-fr"[^>]+aria-pressed="false"/);
+  assert.doesNotMatch(html,/app-home-btn/);
+  assert.doesNotMatch(html,/<span data-l10n="edit">Editar web<\/span>/);
+  assert.match(html,/window.open\(link.href,"_blank"\)/);
+
 
   assert.match(html,/class="app-shell qa-account-shell"/);
   assert.match(html,/class="sidebar"/);
