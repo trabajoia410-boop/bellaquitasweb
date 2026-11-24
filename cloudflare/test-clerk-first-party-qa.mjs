@@ -167,6 +167,9 @@ test("Al confirmar administrador, el acceso salta a Mi cuenta sin pantalla inter
   const r=firstPartyClerkPreviewRoute(request("/acceso/"),flags);
   const html=await r.text();
   assert.match(html,/location\.replace\(\"\/mi-cuenta\/\"\)/);
+  assert.match(html,/bellaquitas-qa-signed-ui-v1/);
+  assert.match(html,/DOMContentLoaded/);
+  assert.doesNotMatch(html,/role="status" aria-live="polite">Preparando inicio/);
 });
 
 test("El CSP de la portada QA permite SDK Clerk sin alterar otras webs", async()=>{
