@@ -58,6 +58,16 @@ for(const invalid of [
  {...good,SITE_MODE:"preproduction"},
 ])assert.equal(studioSandboxRoute(req(),invalid).status,503);
 assert.equal(studioSandboxRoute(req("https://bellaquitas.fr/laboratorio/"),good).status,503);
+
+const qa="https://pruebas.bellaquitas.fr";
+const firstPartyLab=studioSandboxRoute(req(qa+"/laboratorio/?admin_embed=1"),good);
+assert.equal(firstPartyLab.status,200);
+assert.equal(firstPartyLab.headers.get("X-Frame-Options"),"SAMEORIGIN");
+assert.match(firstPartyLab.headers.get("Content-Security-Policy"),/connect-src 'none'/);
+assert.match(firstPartyLab.headers.get("Content-Security-Policy"),/frame-ancestors 'self'/);
+assert.equal(studioSandboxRoute(req(qa+"/laboratorio/?admin_embed=1"),{...good,STAGING_MUTATIONS:"enabled"}).status,503);
+assert.equal(studioSandboxRoute(req(qa+"/laboratorio/","POST"),good).status,405);
+
 assert.equal(studioSandboxRoute(req(origin+"/laboratorio/","POST"),good).status,405);
 assert.equal(studioSandboxRoute(req(origin+"/laboratorio/","HEAD"),good).status,200);
 console.log("OK: laboratorio visual solo staging read-only, guardado local sin D1/auth, ruta production bloqueada, iframe y CSP.");
