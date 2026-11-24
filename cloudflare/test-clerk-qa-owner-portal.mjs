@@ -43,7 +43,7 @@ test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",as
   assert.match(html,/viewBox="0 0 24 24"/);
   assert.match(html,/data-page-link="home"/);
   assert.match(html,/profile-photo-button/);
-  assert.match(html,/getToken\\(\\{skipCache:true\\}\\)/);
+  assert.ok(html.includes("getToken({skipCache:true})"));
   assert.match(html,/resp.status===401/);
   assert.match(html,/HTTP /);
   assert.doesNotMatch(html,/id="clerk-user"/);
