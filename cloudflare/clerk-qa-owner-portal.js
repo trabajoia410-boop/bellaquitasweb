@@ -131,6 +131,7 @@ function paint(p){
   for(const el of document.querySelectorAll('[data-stat="'+key+'"]'))el.textContent=String(p[key]??0);
  }
  $("profile-name-input").value=p.name;
+ $("profile-code").value=p.member_code||"";
  $("points").value=String(p.points);
  $("visits").value=String(p.visits);
  imageUpdate();renderQR();
