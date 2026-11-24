@@ -326,7 +326,6 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  'body[data-qa-page="home"] #account-root>[data-panel]:not([data-panel="home"]),body[data-qa-page="profile"] #account-root>[data-panel]:not([data-panel="profile"]),body[data-qa-page="card"] #account-root>[data-panel]:not([data-panel="card"]),body[data-qa-page="admin"] #account-root>[data-panel]:not([data-panel="admin"]){display:none!important}',
  'body[data-qa-pending] #account-root [data-stat],body[data-qa-pending] #account-root #member-code,body[data-qa-pending] #account-root #profile-code,body[data-qa-pending] #account-root #card-code,body[data-qa-pending] #account-root #welcome-name,body[data-qa-pending] #account-root #member-name,body[data-qa-pending] #account-root #card-name,body[data-qa-pending] #account-root .qa-profile-photo,body[data-qa-pending] .side-profile{visibility:hidden!important}',
  'body[data-qa-pending] #account-root form,body[data-qa-pending] #account-root button,body[data-qa-pending] #account-root iframe,body[data-qa-pending] .side-link[data-page-link="admin"]{visibility:hidden!important;pointer-events:none!important}',
- 'body[data-qa-pending] #account-root{display:block!important}',
  'body[data-qa-pending] .qa-account-shell{min-height:100dvh}',
  'body.bf-neon .app-shell{min-height:100dvh}',
  '.app-shell .side-head .brand img{width:180px;max-width:100%;max-height:65px;object-fit:contain}',
