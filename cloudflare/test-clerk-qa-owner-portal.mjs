@@ -27,7 +27,7 @@ test("nunca funciona en production, otro host o con mutaciones generales habilit
  }
 });
 test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",async()=>{
- for(const p of ["/mi-cuenta/","/administracion/"]){
+ for(const p of ["/mi-cuenta/","/administracion/","/tarjeta/","/perfil/"]){
   const r=await qaOwnerPortalRoute(request(p),env,signed);
   assert.equal(r.status,200);
   assert.match(r.headers.get("content-security-policy"),/nonce-/);
@@ -35,7 +35,7 @@ test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",as
   const html=await r.text();
   assert.match(html,/Puntos de prueba|Mi cuenta Bellaquitas/);
   assert.match(html,/clerk\.bellaquitas\.fr/);
-  assert.match(html,/id="member-qr"/);
+  assert.match(html,/id="qr-card"/);
   assert.match(html,/\/espejo\/assets\/qr-local\.js/);
  }
 });
@@ -79,4 +79,39 @@ test("cambio válido solo crea auditoría atómica para owner.id",async()=>{
  assert.equal(JSON.parse(audit.args[4]).points,20);
  assert.equal(JSON.parse(audit.args[4]).role,"admin");
  assert.equal(calls.filter(x=>x.sql.includes("UPDATE profiles")).length,0);
+});
+
+test("Mi cuenta conserva navegación original, perfil con foto y tarjetas",async()=>{
+ const res=await qaOwnerPortalRoute(request("/perfil/"),env,signed);
+ assert.equal(res.status,200);
+ const html=await res.text();
+ for(const required of [
+  'class="app-shell qa-account-shell"','class="sidebar"',
+  'class="mobile-appbar"','/espejo/styles.css',
+  '/espejo/account-mobile-menu.js','/tarjeta/','/perfil/',
+  'id="profile-avatar"','id="profile-photo-input"',
+  'id="profile-form"','id="clerk-settings"',
+  'id="loyalty-front"','id="loyalty-back"',
+  '/espejo/assets/tarjeta-conejita-frente.webp',
+  '/espejo/assets/tarjeta-qr-dorso.webp',
+  'clerk.user.setProfileImage({file})',
+  '/v1/qa/owner/update-profile'
+ ])assert.ok(html.includes(required),required);
+});
+test("solo el propietario puede editar el nombre de su NUEVA ficha",async()=>{
+ const path="/v1/qa/owner/update-profile";
+ const change={name:"Nuevo administrador",reason:"Prueba de nombre del titular"};
+ assert.equal((await qaOwnerPortalRoute(request(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(change)}),env,signed)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(path,{method:"POST",headers:{"Origin":ORIGIN,"Content-Type":"application/json"},body:JSON.stringify(change)}),env,outsider)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(path,{method:"POST",headers:{"Origin":ORIGIN,"Content-Type":"application/json"},body:JSON.stringify({...change,name:"x"})}),env,signed)).status,400);
+ calls.length=0;
+ const r=await qaOwnerPortalRoute(request(path,{method:"POST",headers:{"Origin":ORIGIN,"Content-Type":"application/json"},body:JSON.stringify(change)}),env,signed);
+ assert.equal(r.status,200);
+ const audit=calls.find(c=>c.sql.includes("INSERT INTO admin_member_changes"));
+ assert.ok(audit);
+ assert.equal(audit.args[1],profile.id);
+ assert.equal(audit.args[2],profile.id);
+ assert.deepEqual(JSON.parse(audit.args[4]),{
+  name:"Nuevo administrador",role:"admin",points:0,lifetime_points:0,visits:0
+ });
 });
