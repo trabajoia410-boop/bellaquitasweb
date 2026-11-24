@@ -141,6 +141,51 @@ function loginBrowser() {
   });
 }
 
+function redirectLegacyLoginLinks() {
+  "use strict";
+  const access = new Set([
+    "/acceso", "/registro", "/recuperar", "/restablecer",
+    "/mi-espacio", "/tarjeta", "/perfil", "/panel", "/editor", "/puerta"
+  ]);
+  function guard() {
+    const current = location.hash.startsWith("#") ? location.hash.slice(1) : "";
+    if (access.has(current)) location.replace("/acceso/");
+  }
+  document.addEventListener("click", event => {
+    const node = event.target;
+    const link = node?.closest?.("a[href]");
+    if (!link) return;
+    let target;
+    try { target = new URL(link.href, location.origin); } catch { return; }
+    if (target.origin !== location.origin) return;
+    if (!access.has(target.hash.slice(1))) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    location.assign("/acceso/");
+  }, true);
+  document.addEventListener("submit", event => {
+    if (!event.target?.closest?.(".auth-layout,.auth-panel")) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    location.assign("/acceso/");
+  }, true);
+  window.addEventListener("hashchange", guard);
+  guard();
+}
+
+export async function decorateFirstPartyMirror(request, response) {
+  if (!isPreviewHost(request) || request.method !== "GET" || !response ||
+      response.status !== 200 || !["/espejo/", "/espejo/index.html"].includes(new URL(request.url).pathname))
+    return response;
+  const html = await response.text();
+  if (!html.includes("</body>")) return unavailable(503, "Espejo original no verificado");
+  const withGuard = html.replace("</body>",
+    '<script src="/espejo/clerk-entry-guard.js" defer></script></body>');
+  const headers = new Headers(response.headers);
+  headers.delete("Content-Length");
+  return new Response(withGuard, {status: 200, headers});
+}
+
 function pageHtml(nonce) {
   const client = "(" + loginBrowser.toString() + ")();";
   return [
@@ -178,6 +223,11 @@ export function firstPartyClerkPreviewRoute(request, env) {
     return Response.redirect(QA_FIRST_PARTY_ORIGIN + "/espejo/", 302);
   if (path === "/acceso")
     return Response.redirect(QA_FIRST_PARTY_ORIGIN + "/acceso/", 308);
+  if (path === "/espejo/clerk-entry-guard.js") {
+    return new Response("(" + redirectLegacyLoginLinks.toString() + ")();", {
+      headers: {...HEADERS, "Content-Type": "application/javascript; charset=utf-8"}
+    });
+  }
   if (path === "/acceso/") {
     const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
     const csp = [
