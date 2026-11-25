@@ -27,7 +27,7 @@ test("nunca funciona en production, otro host o con mutaciones generales habilit
  }
 });
 test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",async()=>{
- for(const p of ["/mi-cuenta/","/administracion/","/tarjeta/","/perfil/","/premium/","/eventos/","/premios/"]){
+ for(const p of ["/mi-cuenta/","/administracion/","/tarjeta/","/perfil/","/eventos/","/premios/"]){
   const r=await qaOwnerPortalRoute(request(p),env,signed);
   assert.equal(r.status,200);
   assert.match(r.headers.get("content-security-policy"),/nonce-/);
@@ -44,7 +44,7 @@ test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",as
   assert.match(html,/<div id="account-root">/);
   assert.match(html,/data-qa-pending="1"/);
   assert.match(html,/data-qa-page="/);
-  const page=p==="/perfil/"?"profile":p==="/tarjeta/"?"card":p==="/administracion/"?"admin":p==="/premium/"?"premium":p==="/eventos/"?"events":p==="/premios/"?"rewards":"home";
+  const page=p==="/perfil/"?"profile":p==="/tarjeta/"?"card":p==="/administracion/"?"admin":p==="/eventos/"?"events":p==="/premios/"?"rewards":"home";
   assert.match(html,new RegExp('data-qa-page="'+page+'"'));
   assert.match(html,/body\[data-qa-pending\]/);
   assert.match(html,/document\.body\.removeAttribute\("data-qa-pending"\)/);
@@ -75,12 +75,14 @@ test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",as
   assert.match(html,/class="sidebar"/);
   assert.match(html,/class="mobile-appbar"/);
   assert.match(html,/id="qr-card"/);
-  // La posición debe coincidir con el hueco de QR de la tarjeta publicada,
-  // no con el antiguo overlay de inset:21% 20% que lo superponía al diseño.
-  assert.match(html,/left:7\.1%;top:35\.5%;width:26\.4%/);
+  // El reverso ya no usa el archivo con el QR viejo impreso.
+  assert.match(html,/qa-clean-card-back/);
+  assert.doesNotMatch(html,/tarjeta-qr-dorso\.webp/);
+  assert.match(html,/qa-clean-card-logo/);
+  assert.match(html,/right:8%!important;top:20%!important;width:35%!important/);
   assert.doesNotMatch(html,/inset:21% 20%/);
   assert.match(html,/\.qa-card-stage #qr-card\{display:grid;place-items:center;width:100%;height:100%/);
-  assert.match(html,/box-sizing:border-box;display:grid;place-items:center;background:#fff/);
+  assert.match(html,/display:grid;place-items:center;background:#fff/);
   assert.match(html,/id="qr-expanded"/);
 
   assert.match(html,/\/espejo\/assets\/qr-local\.js/);
@@ -141,7 +143,7 @@ test("Mi cuenta conserva navegación original, perfil con foto y tarjetas",async
   'id="profile-form"','id="clerk-settings"',
   'id="loyalty-front"','id="loyalty-back"',
   '/espejo/assets/tarjeta-conejita-frente.webp',
-  '/espejo/assets/tarjeta-qr-dorso.webp',
+  'qa-clean-card-back',
   'clerk.user.setProfileImage({file})',
   '/v1/qa/owner/update-profile'
  ])assert.ok(html.includes(required),required);
@@ -200,23 +202,31 @@ test("Administrador usa su propia pantalla completa sin navegación pública", a
  assert.match(html,/data-qa-page="admin"/);
  assert.doesNotMatch(html,/href="\/espejo\/#\/eventos"/);
 });
-test("Premium, Eventos y Premios tienen rutas propias y Perfil gestiona correo y contraseña con Clerk",async()=>{
- for(const [route,page] of [["/premium/","premium"],["/eventos/","events"],["/premios/","rewards"]]){
-  const r=await qaOwnerPortalRoute(request(route),env,signed);
-  assert.equal(r.status,200);
-  const html=await r.text();
+test("Premium no tiene pantalla; Eventos y ruleta tienen rutas propias y QR limpio",async()=>{
+ const removed=await qaOwnerPortalRoute(request("/premium/"),env,signed);
+ assert.equal(removed.status,302);
+ assert.equal(removed.headers.get("Location"),"/mi-cuenta/");
+ for(const [route,page] of [["/eventos/","events"],["/premios/","rewards"]]){
+  const res=await qaOwnerPortalRoute(request(route),env,signed);
+  assert.equal(res.status,200);
+  const html=await res.text();
   assert.match(html,new RegExp('data-qa-page="'+page+'"'));
   assert.match(html,new RegExp('data-panel="'+page+'"'));
-  assert.match(html,/href="\/premium\/"/);
+  assert.doesNotMatch(html,/href="\/premium\/"/);
+  assert.doesNotMatch(html,/data-panel="premium"/);
   assert.match(html,/href="\/eventos\/"/);
   assert.match(html,/href="\/premios\/"/);
+  assert.match(html,/href="\/espejo\/" aria-label="Volver a Inicio"/);
  }
- const r=await qaOwnerPortalRoute(request("/perfil/"),env,signed);
- const html=await r.text();
+ const page=(await (await qaOwnerPortalRoute(request("/premios/"),env,signed)).text());
+ assert.match(page,/class="qa-wheel"/);
+ assert.match(page,/disabled type="button" data-l10n="rouletteDisabled"/);
+ assert.match(page,/BOTELLA/);
+ assert.match(page,/reglas/i);
+ const profileHtml=await (await qaOwnerPortalRoute(request("/perfil/"),env,signed)).text();
  for(const x of ['qa-manage-email','qa-manage-password','qa-manage-security','qa-primary-email','clerk.openUserProfile()'])
-  assert.ok(html.includes(x),x);
- assert.match(html,/loyalty-back::before/); // capa opaca sobre QR antiguo impreso
- assert.match(html,/z-index:2;left:7\.1%;top:35\.5%/);
+  assert.ok(profileHtml.includes(x),x);
+ assert.doesNotMatch(profileHtml,/tarjeta-qr-dorso\.webp/);
 });
 test("El catálogo real de eventos/premios es solo lectura y exige la sesión Clerk del titular",async()=>{
  let readCount=0;
