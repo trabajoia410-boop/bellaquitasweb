@@ -221,7 +221,9 @@ test("Premium no tiene pantalla; Eventos y ruleta tienen rutas propias y QR limp
  const page=(await (await qaOwnerPortalRoute(request("/premios/"),env,signed)).text());
  assert.match(page,/class="qa-wheel"/);
  assert.match(page,/disabled type="button" data-l10n="rouletteDisabled"/);
- assert.match(page,/BOTELLA/);
+ assert.doesNotMatch(page,/>BOTELLA<|>SORPRESA</);
+ assert.match(page,/data-l10n="rp_entry"/);
+ assert.match(page,/data-l10n="rp_second"/);
  assert.match(page,/reglas/i);
  const profileHtml=await (await qaOwnerPortalRoute(request("/perfil/"),env,signed)).text();
  for(const x of ['qa-manage-email','qa-manage-password','qa-manage-security','qa-primary-email','clerk.openUserProfile()'])
