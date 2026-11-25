@@ -47,6 +47,9 @@ async function mediaConnection(env, fetcher=fetch){
   return ownerReply({connected:true,albumCount:data.albums.length,mode:"read-only"});
  }catch{return ownerReply({connected:false,error:"Conexión multimedia no disponible"},502);}
 }
+// Configuración aprobada. Exclusivamente en servidor; nunca en el HTML ni en el catálogo de socios.
+const ROULETTE_WEIGHTS=Object.freeze([{"id":"twoShots","weight":13},{"id":"soft","weight":21},{"id":"shot","weight":15},{"id":"drink","weight":15},{"id":"early","weight":14},{"id":"photo","weight":8},{"id":"second","weight":8},{"id":"entry","weight":6}].map(Object.freeze));
+function rouletteConfig(){return {prizes:ROULETTE_WEIGHTS,total:ROULETTE_WEIGHTS.reduce((sum,p)=>sum+p.weight,0),active:false};}
 function portalBrowser(){
 function upgradeMenuIcon(){const el=document.querySelector('.bf-account-menu-tab .ico');if(el)el.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';}
 
@@ -58,7 +61,7 @@ const screen=path==="/perfil/"?"profile":path==="/tarjeta/"?"card":path==="/admi
 const lang=()=>{try{return localStorage.getItem("bellaquitas-lang")==="fr"?"fr":"es";}catch{return "es";}};
 let language=lang();
 const dictionary={
- es:{mediaCheck:"Comprobar conexión",mediaConnected:"Conexión de lectura verificada. Álbumes:",mediaUnavailable:"Conexión no disponible.",moments:"Bellaquitas Moments",momentsEmpty:"Los álbumes de los eventos aparecerán aquí cuando se publiquen.",momentsAdmin:"Gestionar fotos y vídeos",momentsNote:"Repositorio privado en GitHub. Las cargas desde el panel y la publicación están pendientes de autorización y pruebas.",momentsPhotos:"Abrir fotos en GitHub",momentsVideos:"Abrir vídeos en GitHub",rouletteDemo:"Probar animación",rouletteDemoNote:"Solo animación de prueba: no concede premios ni consume puntos.",home:"Inicio",space:"Mi espacio",card:"Mi tarjeta",rewards:"Premios",events:"Eventos",
+ es:{rouletteAdmin:"Ruleta",rouletteProbability:"Probabilidades de premios",roulettePreview:"Vista previa de la ruleta",rouletteTag:"Gana premios y descuentos",rouletteSpin:"GIRAR",rouletteTotal:"Total",rouletteConfigNote:"Configuración aprobada · giro real desactivado. Los porcentajes no aparecen en la vista del socio.",rouletteLoadError:"No se pudieron cargar las probabilidades.",rouletteLoading:"Cargando configuración…",rouletteDemoCenter:"Probar animación sin premio",rp_twoShots:"2x1 en shots",rp_soft:"Refresco gratis",rp_shot:"Shot gratis",rp_drink:"20% de descuento en una copa",rp_early:"Entrada reducida antes de las 00:00",rp_photo:"Foto profesional gratis",rp_second:"40% en la segunda entrada comprada",rp_entry:"Entrada gratis",mediaCheck:"Comprobar conexión",mediaConnected:"Conexión de lectura verificada. Álbumes:",mediaUnavailable:"Conexión no disponible.",moments:"Bellaquitas Moments",momentsEmpty:"Los álbumes de los eventos aparecerán aquí cuando se publiquen.",momentsAdmin:"Gestionar fotos y vídeos",momentsNote:"Repositorio privado en GitHub. Las cargas desde el panel y la publicación están pendientes de autorización y pruebas.",momentsPhotos:"Abrir fotos en GitHub",momentsVideos:"Abrir vídeos en GitHub",rouletteDemo:"Probar animación",rouletteDemoNote:"Solo animación de prueba: no concede premios ni consume puntos.",home:"Inicio",space:"Mi espacio",card:"Mi tarjeta",rewards:"Premios",events:"Eventos",
  profile:"Perfil",admin:"Panel administrador",edit:"Editar web",logout:"Cerrar sesión",
  active:"Cuenta activa",member:"Mi comunidad",welcome:"Hola",name:"Nombre visible",
  photo:"Cambiar foto de perfil",uploading:"Subiendo tu foto a Clerk…",
@@ -84,14 +87,14 @@ const dictionary={
  rouletteRulesPending:"Reglas por definir",rouletteYourStatus:"Tu acceso a la ruleta",
  rouletteHow:"Podrás conseguir tiradas mediante visitas, entradas o puntos según las reglas que acordemos.",
  visitsLabel:"Visitas",pointsLabel:"Puntos",ticketsLabel:"Entradas",
- rouletteSampleWarning:"Los premios mostrados son propuestas. No están activos ni garantizados.",
+ rouletteSampleWarning:"Los ocho premios están definidos. El giro y el canje reales todavía no están activos.",
  rewardsNote:"No se descuentan puntos ni se realizan canjes desde esta página de pruebas.",
  profileNote:"Tu foto y acceso se gestionan con Clerk. El nombre se guarda en tu cuenta nueva de pruebas.",
  emailTitle:"Correo electrónico",emailDesc:"Añade, verifica o cambia el correo desde las opciones seguras de Clerk.",manageEmail:"Gestionar correo",
  passwordTitle:"Contraseña",passwordDesc:"Cambia tu contraseña o configura un método de acceso si tu cuenta lo permite.",managePassword:"Cambiar contraseña",
  securityTitle:"Seguridad y sesiones",securityDesc:"Revisa los métodos de acceso, sesiones y verificaciones en Clerk.",manageSecurity:"Abrir seguridad",
  noEvents:"Todavía no hay eventos publicados en esta sección.",noRewards:"Todavía no hay premios activos para canjear.",eventLocation:"Lugar"},
- fr:{mediaCheck:"Vérifier la connexion",mediaConnected:"Connexion en lecture vérifiée. Albums :",mediaUnavailable:"Connexion indisponible.",moments:"Bellaquitas Moments",momentsEmpty:"Les albums des événements apparaîtront ici après leur publication.",momentsAdmin:"Gérer les photos et vidéos",momentsNote:"Dépôt privé GitHub. Les envois depuis le panneau et la publication restent à autoriser et à tester.",momentsPhotos:"Ouvrir les photos dans GitHub",momentsVideos:"Ouvrir les vidéos dans GitHub",rouletteDemo:"Tester l’animation",rouletteDemoNote:"Animation de test uniquement : aucun lot ni point débité.",home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",
+ fr:{rouletteAdmin:"Roue",rouletteProbability:"Probabilités des lots",roulettePreview:"Aperçu de la roue",rouletteTag:"Des lots et des réductions",rouletteSpin:"TOURNER",rouletteTotal:"Total",rouletteConfigNote:"Configuration approuvée · tirage réel désactivé. Les probabilités ne figurent pas dans la vue membre.",rouletteLoadError:"Impossible de charger les probabilités.",rouletteLoading:"Chargement de la configuration…",rouletteDemoCenter:"Tester l’animation sans lot",rp_twoShots:"2x1 sur les shots",rp_soft:"Soft offert",rp_shot:"Shot offert",rp_drink:"20 % de réduction sur un verre",rp_early:"Entrée à tarif réduit avant minuit",rp_photo:"Photo professionnelle offerte",rp_second:"40 % sur la deuxième entrée achetée",rp_entry:"Entrée offerte",mediaCheck:"Vérifier la connexion",mediaConnected:"Connexion en lecture vérifiée. Albums :",mediaUnavailable:"Connexion indisponible.",moments:"Bellaquitas Moments",momentsEmpty:"Les albums des événements apparaîtront ici après leur publication.",momentsAdmin:"Gérer les photos et vidéos",momentsNote:"Dépôt privé GitHub. Les envois depuis le panneau et la publication restent à autoriser et à tester.",momentsPhotos:"Ouvrir les photos dans GitHub",momentsVideos:"Ouvrir les vidéos dans GitHub",rouletteDemo:"Tester l’animation",rouletteDemoNote:"Animation de test uniquement : aucun lot ni point débité.",home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",
  profile:"Profil",admin:"Administration",edit:"Modifier le site",logout:"Déconnexion",
  active:"Compte actif",member:"Ma communauté",welcome:"Bonjour",name:"Nom affiché",
  photo:"Changer ma photo de profil",uploading:"Envoi de la photo vers Clerk…",
@@ -118,7 +121,7 @@ const dictionary={
  rouletteRulesPending:"Règles à définir",rouletteYourStatus:"Votre accès à la roue",
  rouletteHow:"Les tours pourront être débloqués selon les visites, billets ou points, une fois les règles fixées.",
  visitsLabel:"Visites",pointsLabel:"Points",ticketsLabel:"Billets",
- rouletteSampleWarning:"Les récompenses affichées sont des propositions, non disponibles ni garanties.",
+ rouletteSampleWarning:"Les huit lots sont définis. Le tirage et les échanges réels ne sont pas encore actifs.",
  rewardsNote:"Aucun point n'est déduit et aucun échange n'est effectué depuis cette page de test.",
  profileNote:"Votre photo et vos accès sont gérés par Clerk. Le nom est enregistré sur votre nouveau compte de test.",
  emailTitle:"Adresse e-mail",emailDesc:"Ajoutez, vérifiez ou changez votre e-mail dans les paramètres sécurisés de Clerk.",manageEmail:"Gérer l'e-mail",
@@ -128,7 +131,7 @@ const dictionary={
 };
 
 function selectAdminView(view){
- const selected=["studio","points","members","moments"].includes(view)?view:"studio";
+ const selected=["studio","points","members","moments","roulette"].includes(view)?view:"studio";
  document.querySelectorAll("[data-admin-view]").forEach(btn=>{
   const active=btn.dataset.adminView===selected;
   btn.setAttribute("aria-pressed",String(active));
@@ -140,6 +143,7 @@ function selectAdminView(view){
   if(iframe&&!iframe.getAttribute("src")&&iframe.dataset.src)iframe.src=iframe.dataset.src;
  }
  if(selected==="members"&&owner)void loadMembers();
+ if(selected==="roulette"&&owner)void loadRouletteConfig();
 }
 document.querySelectorAll("[data-admin-view]").forEach(b=>
  b.addEventListener("click",()=>selectAdminView(b.dataset.adminView)));
@@ -151,6 +155,23 @@ $("media-check")?.addEventListener("click",async()=>{
  try{const data=await api("/v1/qa/owner/media-status");status.textContent=data.connected?t("mediaConnected")+" "+data.albumCount:t("mediaUnavailable");}
  catch{status.textContent=t("mediaUnavailable");}finally{b.disabled=false;}
 });
+async function loadRouletteConfig(){
+ const root=$("qa-roulette-probabilities"),status=$("qa-roulette-config-status"),total=$("qa-roulette-total");
+ if(screen!=="admin"||!owner||!root||!status||!total)return;
+ root.replaceChildren();total.textContent="—";status.textContent=t("rouletteLoading");
+ try{
+  const result=await api("/v1/qa/owner/roulette-config");
+  if(!Array.isArray(result.prizes)||result.prizes.length!==8||result.total!==100)throw Error("config");
+  for(const p of result.prizes){
+   if(!Object.prototype.hasOwnProperty.call(dictionary.es,"rp_"+p.id)||!Number.isInteger(p.weight)||p.weight<0||p.weight>100)throw Error("prize");
+   const row=document.createElement("div");row.className="qa-prob-row";
+   const label=document.createElement("span");label.dataset.l10n="rp_"+p.id;label.textContent=t(label.dataset.l10n);
+   const value=document.createElement("strong");value.textContent=p.weight+" %";
+   row.append(label,value);root.append(row);
+  }
+  total.textContent=result.total+" %";status.textContent="";
+ }catch{root.replaceChildren();total.textContent="—";status.textContent=t("rouletteLoadError");}
+}
 const say=(msg,kind="")=>{const n=$("portal-status");if(n){n.textContent=msg;n.dataset.kind=kind;}};
 function translate(){
  document.documentElement.lang=language;
@@ -490,11 +511,11 @@ for(const code of ["es","fr"])$("lang-"+code).addEventListener("click",()=>{
 let demoBusy=false,demoAngle=0;
 $("qa-wheel-preview")?.addEventListener("click",async()=>{
  if(!owner||demoBusy||screen!=="rewards")return;
- const wheel=document.querySelector(".qa-wheel"),btn=$("qa-wheel-preview");
+ const wheel=document.querySelector("[data-panel=rewards] .qa-wheel"),btn=$("qa-wheel-preview");
  if(!wheel||!btn)return;
  demoBusy=true;btn.disabled=true;
  const random=crypto.getRandomValues(new Uint8Array(1))[0]%8;
- const end=360-Math.round(22.5+45*random);
+ const end=(360-45*random)%360;
  const target=demoAngle+(360-(demoAngle%360))%360+1080+end;
  try{
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -521,7 +542,7 @@ async function startAccount(){
   if(screen==="events"||screen==="rewards") {
     try{await loadCatalog();}catch{say(t("error"),"error");}
   }
-  if(screen==="admin")selectAdminView(["points","members","moments"].includes(new URLSearchParams(location.search).get("section"))?new URLSearchParams(location.search).get("section"):"studio");
+  if(screen==="admin")selectAdminView(["points","members","moments","roulette"].includes(new URLSearchParams(location.search).get("section"))?new URLSearchParams(location.search).get("section"):"studio");
   say("");
  }catch(e){
   $("account-root").hidden=true;
@@ -547,6 +568,18 @@ function qaOwnerIcon(name){
  return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[name]||icons.dashboard)+'</svg>';
 }
 
+function rouletteVisual(admin=false){
+ const items=[{"id":"shot","label":"Shot gratis","icon":"<path d=\"M5 4h14l-2 16H7L5 4zm2 7h10\"/>"},{"id":"twoShots","label":"2x1 en shots","icon":"<path d=\"M2 5h9l-1.5 14h-6L2 5zm11 0h9l-1.5 14h-6L13 5zM4 11h5m6 0h5\"/>"},{"id":"entry","label":"Entrada gratis","icon":"<path d=\"M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4V6zM12 9l1 2 2 .3-1.5 1.5.4 2.2-1.9-1-1.9 1 .4-2.2L9 11.3l2-.3z\"/>"},{"id":"drink","label":"20% de descuento en una copa","icon":"<path d=\"M3 5h18l-9 10L3 5zm9 10v6m-5 0h10M7 9h10\"/>"},{"id":"early","label":"Entrada reducida antes de las 00:00","icon":"<path d=\"M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4V6z\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 9v3l2 1\"/>"},{"id":"photo","label":"Foto profesional gratis","icon":"<rect x=\"2\" y=\"6\" width=\"20\" height=\"15\" rx=\"3\"/><path d=\"M7 6l2-3h6l2 3\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/>"},{"id":"second","label":"40% en la segunda entrada comprada","icon":"<path d=\"M4 5h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4V5zM2 9v10h15M10 8l4 6m-4 0 4-6\"/>"},{"id":"soft","label":"Refresco gratis","icon":"<path d=\"M5 8h14l-2 13H7L5 8zm-2 0h18M12 8l3-6 4 0M8 13h8\"/>"}];
+ const labels=items.map((p,i)=>{
+  const a=i*Math.PI/4,x=(50+32*Math.sin(a)).toFixed(2),y=(50-32*Math.cos(a)).toFixed(2);
+  return '<div class="qa-wheel-label" style="--x:'+x+'%;--y:'+y+'%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p.icon+'</svg><span data-l10n="rp_'+p.id+'">'+p.label+'</span></div>';
+ }).join("");
+ const bulbs=Array.from({length:32},(_,i)=>{
+  const a=i*Math.PI/16;return '<i class="qa-wheel-bulb" style="left:'+(50+48.1*Math.sin(a)).toFixed(2)+'%;top:'+(50-48.1*Math.cos(a)).toFixed(2)+'%"></i>';
+ }).join("");
+ return '<div class="qa-wheel-wrap"><div class="qa-wheel-pointer" aria-hidden="true"></div><div class="qa-wheel" role="img" aria-label="Ruleta Bellaquitas: ocho premios">'+labels+'</div><div class="qa-wheel-lights" aria-hidden="true">'+bulbs+'</div>'+
+ (admin?'<div class="qa-wheel-center"><span aria-hidden="true">♕</span><span data-l10n="rouletteSpin">GIRAR</span></div>':'<button id="qa-wheel-preview" class="qa-wheel-center" type="button" aria-label="Probar animación sin premio"><span aria-hidden="true">♕</span><span data-l10n="rouletteSpin">GIRAR</span></button>')+'</div>';
+}
 function ownerPage(nonce,path="/mi-cuenta/"){
  const html=[
  '<!doctype html><html lang="es"><head><meta charset="utf-8">',
@@ -701,6 +734,7 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '#portal-status:empty{display:none!important}',
  '@media(max-width:900px){.qa-owner-grid{grid-template-columns:1fr}.qa-account-shell .app-main{padding:20px 17px 100px}}',
  '@media(max-width:600px){.qa-member-tally{grid-template-columns:repeat(3,minmax(0,1fr))}.qa-member-tally>div{padding:10px 7px}.app-header{margin-bottom:20px}.qa-account-shell .app-top-right .pill{display:none}.qa-account-shell .app-top{gap:8px;align-items:center}.qa-account-shell .app-top-right{gap:6px}}',
+ ".qa-roulette-stage{background:linear-gradient(90deg,#4c071d88,transparent 18%,transparent 82%,#4c071d88),radial-gradient(ellipse at 50% 50%,#3b091b,#090608 72%);border:1px solid #916341;padding:clamp(12px,2.5vw,28px);border-radius:20px}\n.qa-roulette-brand{text-align:center;color:#f6d79b;margin:8px 0 18px;display:grid;justify-items:center;gap:4px}.qa-roulette-brand>span{font-size:35px;line-height:1;color:#f7d27b}.qa-roulette-brand b{font:italic 700 clamp(25px,4vw,46px)/1.05 Georgia,serif}.qa-roulette-brand em{color:#ff9db9;text-shadow:0 0 12px #f02e6c66}.qa-roulette-brand small{border:1px solid #bd9257;border-radius:20px;padding:5px 12px;font-weight:700;color:#f8dfae}\n.qa-wheel-wrap{position:relative;width:min(100%,460px);aspect-ratio:1;isolation:isolate;container-type:inline-size;margin:8px 0 0}.qa-wheel-wrap .qa-wheel{width:100%;height:100%;box-sizing:border-box;border:clamp(8px,1.6vw,14px) solid #d9a74b;box-shadow:0 0 0 2px #fff0b5,0 0 0 5px #81521d,0 8px 24px #000c,inset 0 0 16px #0009;background:repeating-conic-gradient(from -22.5deg,#720d2c 0deg,#39091b 44.6deg,#e3ba70 44.6deg 45deg,#100d10 45deg,#20141a 89.6deg,#e3ba70 89.6deg 90deg)}.qa-wheel-wrap .qa-wheel::after{display:none}\n.qa-wheel-wrap .qa-wheel-label{left:var(--x);top:var(--y);width:25%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;font:700 clamp(8px,3.05cqw,14px)/1.08 Outfit,sans-serif;color:#fff6e8;letter-spacing:0;overflow-wrap:normal}.qa-wheel-label svg{width:clamp(15px,7cqw,32px);height:clamp(15px,7cqw,32px);color:#f7d18a;filter:drop-shadow(0 1px 2px #000)}\n.qa-wheel-wrap .qa-wheel-center{width:28%;aspect-ratio:1;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;border:3px solid #eac16c;background:radial-gradient(circle at 50% 20%,#971a43,#4c081d 64%,#210b15);color:#ffe4a9;box-shadow:0 0 0 3px #8d5a28,0 0 0 5px #eccd85,0 3px 16px #000c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:800 clamp(11px,4.3cqw,25px)/1 Georgia,serif;padding:0}.qa-wheel-center>span:first-child{font-size:1.4em}.qa-wheel-center:focus-visible{outline:3px solid #fff;outline-offset:6px}.qa-wheel-center:disabled{cursor:wait}\n.qa-wheel-wrap .qa-wheel-pointer{position:absolute;top:-7px;left:50%;transform:translateX(-50%);border-left:clamp(9px,3.2cqw,16px) solid transparent;border-right:clamp(9px,3.2cqw,16px) solid transparent;border-top:clamp(20px,8cqw,36px) solid #ffe0a0;z-index:6;filter:drop-shadow(0 2px 3px #000)}.qa-wheel-lights{position:absolute;inset:0;pointer-events:none;z-index:4}.qa-wheel-bulb{position:absolute;width:1.6%;aspect-ratio:1;background:#fff2bc;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 5px 2px #f5c058a0}\n.qa-admin-roulette{grid-template-columns:minmax(0,1.15fr) minmax(260px,1fr)}.qa-roulette-info{background:linear-gradient(135deg,#2b101c,#110c10);border-color:#916341}.qa-prob-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 12px;border:1px solid #633746;border-radius:10px;background:linear-gradient(120deg,#400d25,#160e14);margin:7px 0;color:#fff7e9;font-weight:700}.qa-prob-row strong{flex-shrink:0;min-width:60px;text-align:right;color:#f6d18a;font-variant-numeric:tabular-nums}.qa-prob-total{display:flex;justify-content:space-between;border:1px solid #d9a74b;border-radius:10px;padding:12px;margin-top:14px;color:#ffe0a0;font-weight:800}.qa-admin-roulette .qa-roulette-info h2{margin-top:0}.qa-wheel-disclaimer{color:#e0ced4}@media(max-width:1000px){.qa-admin-roulette{grid-template-columns:1fr}}",
  '</style></head><body class="bf-neon" data-qa-page="'+(path==="/perfil/"?"profile":path==="/tarjeta/"?"card":path==="/administracion/"?"admin":path==="/eventos/"?"events":path==="/premios/"?"rewards":"home")+'" data-qa-pending="1"><div id="app">',
  '<div class="app-shell qa-account-shell">',
  '<aside class="sidebar"><div class="side-head"><a class="brand" href="/espejo/" aria-label="Volver a Inicio">',
@@ -792,19 +826,9 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<h1 data-l10n="roulette">La ruleta de Bellaquitas</h1>',
  '<p data-l10n="rouletteIntro">Gira y descubre sorpresas cuando desbloquees una tirada. Las reglas se configurarán más adelante.</p></div>',
  '<div class="qa-roulette-layout"><div class="qa-roulette-stage">',
- '<div class="qa-wheel-pointer" aria-hidden="true"></div>',
- '<div class="qa-wheel" role="img" aria-label="Ruleta decorativa con propuestas de premios: entrada, shot, refresco, foto, 2x1, botella, descuento y sorpresa">',
- '<span style="--a:22.5deg" class="qa-wheel-label">ENTRADA</span>',
- '<span style="--a:67.5deg" class="qa-wheel-label">SHOT</span>',
- '<span style="--a:112.5deg" class="qa-wheel-label">REFRESCO</span>',
- '<span style="--a:157.5deg" class="qa-wheel-label">FOTO</span>',
- '<span style="--a:202.5deg" class="qa-wheel-label">2×1</span>',
- '<span style="--a:247.5deg" class="qa-wheel-label">BOTELLA</span>',
- '<span style="--a:292.5deg" class="qa-wheel-label">DESCUENTO</span>',
- '<span style="--a:337.5deg" class="qa-wheel-label">SORPRESA</span>',
- '<div class="qa-wheel-center" aria-hidden="true">BF</div></div>',
+ '<div class="qa-roulette-brand"><span>♕</span><b>Ruleta <em>Bellaquitas</em></b><small data-l10n="rouletteTag">Gana premios y descuentos</small></div>',
+ rouletteVisual(),
  '<button class="btn btn-primary qa-wheel-action" disabled type="button" data-l10n="rouletteDisabled">Girar · Próximamente</button>',
- '<button class="btn btn-secondary" id="qa-wheel-preview" type="button" data-l10n="rouletteDemo">Probar animación</button>',
  '<p class="qa-wheel-disclaimer" data-l10n="rouletteDemoNote">Solo animación de prueba: no concede premios ni consume puntos.</p>',
  '<p class="qa-wheel-disclaimer" data-l10n="rouletteDisclaimer">El giro real todavía está desactivado; no asigna premios ni descuenta puntos.</p></div>',
  '<div class="qa-roulette-info"><span class="qa-state-tag" data-l10n="rouletteRulesPending">Reglas por definir</span>',
@@ -813,7 +837,7 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<div class="qa-roulette-metrics"><div><strong data-stat="visits">0</strong><span data-l10n="visitsLabel">Visitas</span></div>',
  '<div><strong data-stat="points">0</strong><span data-l10n="pointsLabel">Puntos</span></div>',
  '<div><strong>—</strong><span data-l10n="ticketsLabel">Entradas</span></div></div>',
- '<p data-l10n="rouletteSampleWarning">Los premios dibujados en la ruleta son ejemplos. No están activos ni garantizados.</p>',
+ '<p data-l10n="rouletteSampleWarning">Los ocho premios están definidos. El giro y el canje reales todavía no están activos.</p>',
  '<div class="qa-reward-available"><h3 data-l10n="availableRewards">Premios publicados</h3>',
  '<div id="qa-rewards-list" class="qa-feature-grid"></div></div></div></div></section>',
  '<section data-panel="profile"><div class="app-header"><div class="eyebrow">CUENTA PERSONAL</div>',
@@ -848,7 +872,8 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<button class="btn btn-primary" type="button" data-admin-view="studio" aria-pressed="true">Laboratorio visual</button>',
  '<button class="btn btn-secondary" type="button" data-admin-view="points" aria-pressed="false">Mis puntos de prueba</button>',
  '<button class="btn btn-secondary" type="button" data-admin-view="members" aria-pressed="false">Socios y rangos</button>',
- '<button class="btn btn-secondary" type="button" data-admin-view="moments" aria-pressed="false" data-l10n="moments">Bellaquitas Moments</button></div>',
+ '<button class="btn btn-secondary" type="button" data-admin-view="moments" aria-pressed="false" data-l10n="moments">Bellaquitas Moments</button>',
+ '<button class="btn btn-secondary" type="button" data-admin-view="roulette" aria-pressed="false" data-l10n="rouletteAdmin">Ruleta</button></div>',
  '<div data-admin-section="studio"><p class="qa-admin-help">Laboratorio visual de Bellaquitas: prueba diseños, menús, tarjetas, colores e iconos. Los cambios son locales y todavía no se publican en la web pública.</p>',
  '<div class="qa-admin-lab"><iframe id="qa-admin-studio-frame" title="Laboratorio visual de administración Bellaquitas" loading="lazy" referrerpolicy="same-origin" data-src="/laboratorio/?admin_embed=1"></iframe></div>',
  '<p class="qa-admin-help">Para probar puntos y visitas de tu cuenta nueva, selecciona «Mis puntos de prueba» arriba. El resto de socios permanece protegido.</p></div>',
@@ -875,6 +900,9 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<p class="qa-admin-draft-warning">MODO PRUEBA: «Guardar propuesta» guarda el rango en una tabla aislada. No cambia el rango real ni concede permisos a nadie.</p>',
  '<div class="qa-admin-member-table" id="qa-member-list" aria-live="polite"></div>',
  '</div>',
+ '<div data-admin-section="roulette" hidden class="qa-admin-members"><div class="qa-roulette-layout qa-admin-roulette"><div class="qa-roulette-stage"><span class="qa-state-tag" data-l10n="roulettePreview">Vista previa de la ruleta</span><div class="qa-roulette-brand"><span>♕</span><b>Ruleta <em>Bellaquitas</em></b><small data-l10n="rouletteTag">Gana premios y descuentos</small></div>',
+ rouletteVisual(true),
+ '</div><div class="qa-roulette-info"><h2 data-l10n="rouletteProbability">Probabilidades de premios</h2><div id="qa-roulette-probabilities"></div><div class="qa-prob-total"><span data-l10n="rouletteTotal">Total</span><strong id="qa-roulette-total">—</strong></div><p id="qa-roulette-config-status" role="status"></p><p data-l10n="rouletteConfigNote">Configuración aprobada · giro real desactivado.</p></div></div></div>',
  '<div data-admin-section="moments" hidden class="qa-admin-members"><div class="qa-owner-card"><h2 data-l10n="momentsAdmin">Gestionar fotos y vídeos</h2><p data-l10n="momentsNote">Repositorio privado en GitHub. No se publica automáticamente.</p>',
  '<div class="qa-owner-actions"><a class="btn btn-primary" href="https://github.com/trabajoia410-boop/bellaquitas-media/tree/main/fotos" target="_blank" rel="noopener noreferrer" data-l10n="momentsPhotos">Abrir fotos en GitHub</a>',
  '<a class="btn btn-secondary" href="https://github.com/trabajoia410-boop/bellaquitas-media/tree/main/videos" target="_blank" rel="noopener noreferrer" data-l10n="momentsVideos">Abrir vídeos en GitHub</a><button type="button" class="btn btn-secondary" id="media-check" data-l10n="mediaCheck">Comprobar conexión</button></div><p role="status" id="media-status"></p></div></div></section>',
@@ -934,7 +962,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
   }
   return ownerReply({ok:dbOK&&jwksOK,database:dbOK?"ok":"unavailable",clerkKeys:jwksOK?"ok":"unavailable",source},dbOK&&jwksOK?200:503);
  }
- const apis=["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/role-draft","/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/moderation-drafts","/v1/qa/owner/moderation-draft","/v1/qa/owner/media-status"];
+ const apis=["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/role-draft","/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/moderation-drafts","/v1/qa/owner/moderation-draft","/v1/qa/owner/media-status","/v1/qa/owner/roulette-config"];
  if(!pages.includes(path)&&!apis.includes(path))return null;
  if(!ownerReady(request,env))return ownerReply({error:"No disponible"},404);
  if(pages.includes(path)){
@@ -954,7 +982,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
     "Content-Security-Policy":csp}
   });
  }
- if(["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/moderation-drafts","/v1/qa/owner/media-status"].includes(path)&&request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
+ if(["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/moderation-drafts","/v1/qa/owner/media-status","/v1/qa/owner/roulette-config"].includes(path)&&request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
  if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/role-draft","/v1/qa/owner/moderation-draft"].includes(path)&&request.method!=="POST")return ownerReply({error:"Método no permitido"},405);
  if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/role-draft","/v1/qa/owner/moderation-draft"].includes(path)&&(request.headers.get("Origin")!==QA_OWNER_ORIGIN||
     (request.headers.get("Sec-Fetch-Site")&&request.headers.get("Sec-Fetch-Site")!=="same-origin")))
@@ -964,6 +992,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  catch{return ownerReply({error:"Identidad no disponible"},503);}
  if(!owner)return ownerReply({error:"Sesión Clerk no autorizada"},403);
  if(path==="/v1/qa/owner/media-status")return mediaConnection(env);
+ if(path==="/v1/qa/owner/roulette-config")return ownerReply(rouletteConfig());
  if(path==="/v1/qa/owner/me")
   return ownerReply({authenticated:true,profile:{name:owner.name,role:owner.role,
    member_code:owner.member_code,points:owner.points,
