@@ -55,7 +55,24 @@ const dictionary={
  badNumbers:"Introduce puntos y visitas válidos.",
  editOwn:"Solo puedes modificar tu nueva ficha de pruebas.",
  resetting:"¿Restablecer a cero tus puntos y visitas de PRUEBAS?",
- pointSaved:"Puntos y visitas actualizados sin tocar otras cuentas."},
+ pointSaved:"Puntos y visitas actualizados sin tocar otras cuentas.",
+ premiumIntro:"Tu espacio Premium dentro de Bellaquitas Fest.",
+ premiumSoon:"Aún no activado",premiumTitle:"Bellaquitas Premium",
+ premiumDetails:"Este apartado ya tiene su propia página. Los beneficios, las condiciones y el acceso todavía deben configurarse.",
+ premiumStatus:"Estado de tu membresía",premiumUnassigned:"Esta cuenta todavía no tiene una membresía Premium asignada.",
+ premiumProgram:"Programa Premium",premiumPending:"Las ventajas y los precios están por definir. Aquí no se realiza ningún cobro.",
+ eventsIntro:"Consulta el calendario de eventos de Bellaquitas Fest.",eventCalendar:"Calendario oficial",
+ upcoming:"Próximos eventos",pastEvents:"Eventos anteriores",
+ eventsNote:"Los eventos se obtienen de la base de datos. Los registros de pruebas no se anuncian.",
+ rewardsIntro:"Consulta las recompensas del club y las opciones previstas para la ruleta.",
+ rewardsPending:"Premios pendientes de activación",availableRewards:"Recompensas publicadas",
+ roulette:"Recompensas previstas para la ruleta",rouletteWarning:"Estas opciones todavía no se pueden canjear.",
+ rewardsNote:"No se descuentan puntos ni se realizan canjes desde esta página de pruebas.",
+ profileNote:"Tu foto y acceso se gestionan con Clerk. El nombre se guarda en tu cuenta nueva de pruebas.",
+ emailTitle:"Correo electrónico",emailDesc:"Añade, verifica o cambia el correo desde las opciones seguras de Clerk.",manageEmail:"Gestionar correo",
+ passwordTitle:"Contraseña",passwordDesc:"Cambia tu contraseña o configura un método de acceso si tu cuenta lo permite.",managePassword:"Cambiar contraseña",
+ securityTitle:"Seguridad y sesiones",securityDesc:"Revisa los métodos de acceso, sesiones y verificaciones en Clerk.",manageSecurity:"Abrir seguridad",
+ noEvents:"Todavía no hay eventos publicados en esta sección.",noRewards:"Todavía no hay premios activos para canjear.",eventLocation:"Lugar"},
  fr:{home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",premium:"Premium",
  profile:"Profil",admin:"Administration",edit:"Modifier le site",logout:"Déconnexion",
  active:"Compte actif",member:"Ma communauté",welcome:"Bonjour",name:"Nom affiché",
@@ -70,7 +87,23 @@ const dictionary={
  badNumbers:"Saisissez des points et visites valides.",
  editOwn:"Vous ne pouvez modifier que votre nouvelle fiche de test.",
  resetting:"Remettre à zéro vos points et visites de TEST ?",
- pointSaved:"Points et visites mis à jour sans toucher aux autres comptes."}
+ pointSaved:"Points et visites mis à jour sans toucher aux autres comptes.",
+ premiumIntro:"Votre espace Premium dans Bellaquitas Fest.",premiumSoon:"Pas encore activé",
+ premiumTitle:"Bellaquitas Premium",premiumDetails:"Cet espace dispose de sa propre page. Les avantages, conditions et accès restent à configurer.",
+ premiumStatus:"Statut de votre abonnement",premiumUnassigned:"Aucun abonnement Premium n'a encore été attribué à ce compte.",
+ premiumProgram:"Programme Premium",premiumPending:"Les avantages et tarifs restent à définir. Aucun paiement n'est effectué ici.",
+ eventsIntro:"Découvrez les événements officiels de Bellaquitas Fest.",eventCalendar:"Calendrier officiel",
+ upcoming:"Événements à venir",pastEvents:"Événements précédents",
+ eventsNote:"Les événements proviennent de la base de données. Les enregistrements de test ne sont pas annoncés.",
+ rewardsIntro:"Découvrez les récompenses du club et les possibilités de la roue.",
+ rewardsPending:"Récompenses non activées",availableRewards:"Récompenses publiées",
+ roulette:"Récompenses prévues pour la roue",rouletteWarning:"Ces options ne sont pas encore échangeables.",
+ rewardsNote:"Aucun point n'est déduit et aucun échange n'est effectué depuis cette page de test.",
+ profileNote:"Votre photo et vos accès sont gérés par Clerk. Le nom est enregistré sur votre nouveau compte de test.",
+ emailTitle:"Adresse e-mail",emailDesc:"Ajoutez, vérifiez ou changez votre e-mail dans les paramètres sécurisés de Clerk.",manageEmail:"Gérer l'e-mail",
+ passwordTitle:"Mot de passe",passwordDesc:"Modifiez le mot de passe ou configurez un mode de connexion si votre compte le permet.",managePassword:"Modifier le mot de passe",
+ securityTitle:"Sécurité et sessions",securityDesc:"Consultez vos connexions, sessions et vérifications dans Clerk.",manageSecurity:"Ouvrir la sécurité",
+ noEvents:"Aucun événement publié dans cette section.",noRewards:"Aucune récompense active à échanger.",eventLocation:"Lieu"}
 };
 
 function selectAdminView(view){
@@ -120,6 +153,58 @@ function imageUpdate(){
  $("profile-initials").textContent=initials;
  $("profile-initials").hidden=!$("profile-avatar").hidden;
 }
+
+/* Safe catalog renderer: textContent only, never interpolated HTML from D1. */
+function showEmpty(target,text){
+ if(!target)return;
+ target.replaceChildren();
+ const p=document.createElement("p");
+ p.className="qa-section-intro";p.textContent=text;target.appendChild(p);
+}
+async function loadCatalog(){
+ const data=await api("/v1/qa/owner/catalog");
+ const upcoming=$("qa-events-upcoming"),past=$("qa-events-past"),rewards=$("qa-rewards-list");
+ const now=new Date().toISOString().slice(0,10);
+ const upcomingRows=[],pastRows=[];
+ for(const evt of Array.isArray(data.events)?data.events:[]){
+  const date=typeof evt.date_label==="string"?evt.date_label.trim():"";
+  const valid=/^\d{4}-\d{2}-\d{2}$/.test(date);
+  (valid&&date<now?pastRows:upcomingRows).push(evt);
+ }
+ function addEvent(host,evt){
+  if(!host)return;
+  const article=document.createElement("article");article.className="qa-event-card";
+  const date=document.createElement("div");date.className="qa-event-date";
+  const label=document.createElement("time");label.textContent=evt.date_label||"Fecha pendiente";
+  if(/^\d{4}-\d{2}-\d{2}$/.test(evt.date_label||""))label.dateTime=evt.date_label;
+  date.appendChild(label);
+  const detail=document.createElement("div");detail.className="qa-event-details";
+  const title=document.createElement("h3");title.textContent=evt.name||"Bellaquitas Fest";detail.appendChild(title);
+  if(evt.location){const loc=document.createElement("p");loc.textContent=t("eventLocation")+": "+evt.location;detail.appendChild(loc);}
+  if(evt.description){const p=document.createElement("p");p.textContent=evt.description;detail.appendChild(p);}
+  article.append(date,detail);host.appendChild(article);
+ }
+ for(const [host,events] of [[upcoming,upcomingRows],[past,pastRows]]){
+  if(host){
+   host.replaceChildren();
+   if(!events.length)showEmpty(host,t("noEvents"));
+   else events.slice(0,20).forEach(e=>addEvent(host,e));
+  }
+ }
+ if(rewards){
+  rewards.replaceChildren();
+  if(!Array.isArray(data.rewards)||!data.rewards.length)showEmpty(rewards,t("noRewards"));
+  else for(const award of data.rewards.slice(0,20)){
+   const card=document.createElement("article");card.className="qa-feature-tile";
+   const heading=document.createElement("h3");heading.textContent=award.name||"Bellaquitas";
+   const description=document.createElement("p");description.textContent=award.description||"";
+   const meta=document.createElement("p");
+   meta.textContent=Number.isSafeInteger(award.cost)?String(award.cost)+" puntos":"";
+   card.append(heading,description,meta);rewards.appendChild(card);
+  }
+ }
+}
+
 function renderQR(){
  if(!owner?.member_code||!window.BellaQR?.render)return;
  for(const id of ["qr-card","qr-large"]){
@@ -155,7 +240,10 @@ function paint(p){
  $("profile-code").value=p.member_code||"";
  $("points").value=String(p.points);
  $("visits").value=String(p.visits);
- imageUpdate();renderQR();
+ imageUpdate();
+ const email=$("qa-primary-email");
+ if(email)email.textContent=clerk?.user?.primaryEmailAddress?.emailAddress||"—";
+ renderQR();
 }
 async function api(endpoint,options={}){
  // Clerk puede conservar un usuario visible con un JWT local ya caducado.
@@ -220,6 +308,15 @@ $("profile-photo-input").addEventListener("change",e=>{
  });
 });
 $("profile-photo-button").addEventListener("click",()=>$("profile-photo-input").click());
+
+for(const id of ["qa-manage-email","qa-manage-password","qa-manage-security"]){
+ const button=$(id);
+ if(button)button.addEventListener("click",()=>{
+  if(clerk?.openUserProfile)clerk.openUserProfile();
+  else say(t("error"),"error");
+ });
+}
+
 $("clerk-settings").addEventListener("click",()=>{
  if(clerk?.openUserProfile)clerk.openUserProfile();
 });
@@ -290,6 +387,9 @@ async function startAccount(){
   }
   await refresh();
   translate();upgradeMenuIcon();setFace("front");
+  if(screen==="events"||screen==="rewards") {
+    try{await loadCatalog();}catch{say(t("error"),"error");}
+  }
   if(screen==="admin")selectAdminView(new URLSearchParams(location.search).get("section")==="points"?"points":"studio");
   say("");
  }catch(e){
