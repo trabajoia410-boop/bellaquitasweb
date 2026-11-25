@@ -7,6 +7,9 @@ on:
       - "cloudflare/clerk-first-party-qa.js"
       - "cloudflare/test-clerk-first-party-qa.mjs"
       - "cloudflare/clerk-qa-owner-portal.js"
+      - "cloudflare/shotgun-qa-config.js"
+      - "cloudflare/test-shotgun-qa-config.mjs"
+      - "cloudflare/qa-premium-overlay.js"
       - "cloudflare/studio-sandbox.js"
       - "cloudflare/test-studio-sandbox.mjs"
       - "cloudflare/test-clerk-qa-owner-portal.mjs"
@@ -18,6 +21,9 @@ on:
       - "cloudflare/clerk-first-party-qa.js"
       - "cloudflare/test-clerk-first-party-qa.mjs"
       - "cloudflare/clerk-qa-owner-portal.js"
+      - "cloudflare/shotgun-qa-config.js"
+      - "cloudflare/test-shotgun-qa-config.mjs"
+      - "cloudflare/qa-premium-overlay.js"
       - "cloudflare/studio-sandbox.js"
       - "cloudflare/test-studio-sandbox.mjs"
       - "cloudflare/test-clerk-qa-owner-portal.mjs"
@@ -39,4 +45,4 @@ jobs:
         with:
           node-version: "22"
       - name: Asegurar dominio propio, bloqueo de escrituras y vinculación segura
-        run: node --test cloudflare/test-clerk-first-party-qa.mjs cloudflare/test-clerk-qa-owner-portal.mjs cloudflare/test-studio-sandbox.mjs
+        run: node --test cloudflare/test-clerk-first-party-qa.mjs cloudflare/test-clerk-qa-owner-portal.mjs cloudflare/test-studio-sandbox.mjs cloudflare/test-shotgun-qa-config.mjs
