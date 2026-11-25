@@ -173,6 +173,11 @@ async function loadMembers(){
  try{
   const response=await api("/v1/qa/owner/members");
   const roles=response.roles||{};
+  let moderation=null;
+  try{
+   const result=await api("/v1/qa/owner/moderation-drafts");
+   if(result.simulation===true&&Array.isArray(result.drafts))moderation=new Map(result.drafts.map(d=>[d.member_id,d.banned]));
+  }catch{/* No moderation controls until isolated schema is ready. */}
   for(const [id,value] of [["qa-member-count",response.total],["qa-admin-count",roles.admin],
     ["qa-door-count",roles.puerta],["qa-socio-count",roles.socio]]){
    const target=$(id);if(target)target.textContent=String(Number(value)||0);
@@ -217,6 +222,26 @@ async function loadMembers(){
      });
     });
     controls.append(selector,save,status);
+    if(u.role!=="admin"){
+     const ban=document.createElement("button");
+     ban.type="button";ban.className="btn btn-secondary btn-mini";
+     const blocked=moderation?.get(u.id)===true;
+     ban.disabled=!moderation;
+     ban.textContent=language==="fr"?(blocked?"Proposer le déblocage":"Proposer le blocage"):(blocked?"Proponer desbaneo":"Proponer baneo");
+     const banNote=document.createElement("small");
+     banNote.textContent=moderation?(blocked?"QA: bloqueo propuesto; acceso real intacto.":"QA: no cambia el acceso real."):"QA: esquema de moderación pendiente.";
+     ban.addEventListener("click",()=>{
+      const reason=window.prompt(language==="fr"?"Motif de la proposition (5 à 100 caractères)":"Motivo de la propuesta (5 a 100 caracteres)");
+      if(!reason||reason.trim().length<5||reason.trim().length>100)return;
+      void lockSubmit(ban,async()=>{
+       const result=await api("/v1/qa/owner/moderation-draft",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({member_id:u.id,banned:!blocked,reason:reason.trim()})});
+       if(!result.simulation)throw Error("Respuesta de moderación no válida");
+       await loadMembers();
+       say(language==="fr"?"Proposition enregistrée, accès réel inchangé.":"Propuesta guardada. Acceso real sin cambios.","success");
+      });
+     });
+     controls.append(ban,banNote);
+    }
    }
    item.append(who,controls);host.appendChild(item);
   }
@@ -886,7 +911,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
   }
   return ownerReply({ok:dbOK&&jwksOK,database:dbOK?"ok":"unavailable",clerkKeys:jwksOK?"ok":"unavailable",source},dbOK&&jwksOK?200:503);
  }
- const apis=["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/role-draft","/v1/qa/owner/adjust","/v1/qa/owner/update-profile"];
+ const apis=["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/role-draft","/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/moderation-drafts","/v1/qa/owner/moderation-draft"];
  if(!pages.includes(path)&&!apis.includes(path))return null;
  if(!ownerReady(request,env))return ownerReply({error:"No disponible"},404);
  if(pages.includes(path)){
@@ -906,9 +931,9 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
     "Content-Security-Policy":csp}
   });
  }
- if(["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members"].includes(path)&&request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
- if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/role-draft"].includes(path)&&request.method!=="POST")return ownerReply({error:"Método no permitido"},405);
- if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/role-draft"].includes(path)&&(request.headers.get("Origin")!==QA_OWNER_ORIGIN||
+ if(["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/moderation-drafts"].includes(path)&&request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
+ if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/role-draft","/v1/qa/owner/moderation-draft"].includes(path)&&request.method!=="POST")return ownerReply({error:"Método no permitido"},405);
+ if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/role-draft","/v1/qa/owner/moderation-draft"].includes(path)&&(request.headers.get("Origin")!==QA_OWNER_ORIGIN||
     (request.headers.get("Sec-Fetch-Site")&&request.headers.get("Sec-Fetch-Site")!=="same-origin")))
   return ownerReply({error:"Origen no autorizado"},403);
  let owner;
@@ -941,6 +966,12 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
    }));
    return ownerReply({total:roles.admin+roles.socio+roles.puerta,roles,users});
   }catch{return ownerReply({error:"No se pudo consultar la lista de socios"},503);}
+ }
+ if(path==="/v1/qa/owner/moderation-drafts"){
+  try{
+   const data=await env.DB.prepare("SELECT profile_id,proposed_banned FROM qa_moderation_drafts WHERE requested_by=? ORDER BY updated_at DESC LIMIT 100").bind(owner.id).all();
+   return ownerReply({simulation:true,drafts:(data.results||[]).map(d=>({member_id:String(d.profile_id),banned:Number(d.proposed_banned)===1}))});
+  }catch{return ownerReply({error:"Moderación QA no disponible"},503);}
  }
  if(path==="/v1/qa/owner/catalog"){
   // Catálogo de sólo lectura, después de comprobar JWT de Clerk y vínculo
@@ -976,6 +1007,22 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  try{const raw=await request.text();if(raw.length>1024)throw Error("size");body=JSON.parse(raw);}
  catch{return ownerReply({error:"JSON inválido"},400);}
 
+ if(path==="/v1/qa/owner/moderation-draft"){
+  const id=typeof body?.member_id==="string"?body.member_id.trim():"";
+  const reason=typeof body?.reason==="string"?body.reason.trim():"";
+  if(!/^[A-Za-z0-9_-]{6,128}$/.test(id)||typeof body?.banned!=="boolean"||reason.length<5||reason.length>100)
+   return ownerReply({error:"Solicitud de moderación inválida"},400);
+  if(id===String(owner.id))return ownerReply({error:"Cuenta protegida"},403);
+  try{
+   const target=await env.DB.prepare("SELECT id,role FROM profiles WHERE id=? LIMIT 1").bind(id).first();
+   if(!target)return ownerReply({error:"Socio no encontrado"},404);
+   if(target.role==="admin")return ownerReply({error:"Cuenta protegida"},403);
+   const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM qa_moderation_drafts WHERE requested_by=? AND updated_at>=datetime('now','-1 minute')").bind(owner.id).first();
+   if((Number(count?.n)||0)>=12)return ownerReply({error:"Demasiadas propuestas recientes"},429);
+   await env.DB.prepare("INSERT INTO qa_moderation_drafts(profile_id,proposed_banned,requested_by,reason) VALUES (?,?,?,?) ON CONFLICT(profile_id) DO UPDATE SET proposed_banned=excluded.proposed_banned,requested_by=excluded.requested_by,reason=excluded.reason,updated_at=datetime('now')").bind(id,body.banned?1:0,owner.id,reason).run();
+   return ownerReply({ok:true,simulation:true,member_id:id,proposed_banned:body.banned});
+  }catch{return ownerReply({error:"No se pudo guardar la propuesta QA"},503);}
+ }
  if(path==="/v1/qa/owner/role-draft"){
   // Solo registra una propuesta separada. JAMÁS actualiza profiles.role.
   const id=typeof body?.member_id==="string"?body.member_id.trim():"";
