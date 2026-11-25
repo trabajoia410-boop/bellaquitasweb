@@ -41,7 +41,7 @@ const screen=path==="/perfil/"?"profile":path==="/tarjeta/"?"card":path==="/admi
 const lang=()=>{try{return localStorage.getItem("bellaquitas-lang")==="fr"?"fr":"es";}catch{return "es";}};
 let language=lang();
 const dictionary={
- es:{home:"Inicio",space:"Mi espacio",card:"Mi tarjeta",rewards:"Premios",events:"Eventos",
+ es:{moments:"Bellaquitas Moments",momentsEmpty:"Los álbumes de los eventos aparecerán aquí cuando se publiquen.",momentsAdmin:"Gestionar fotos y vídeos",momentsNote:"Carpetas privadas en Box. Sube los archivos allí mientras se autoriza la conexión de la web. No se publican automáticamente.",momentsPhotos:"Abrir fotos en Box",momentsVideos:"Abrir vídeos en Box",rouletteDemo:"Probar animación",rouletteDemoNote:"Solo animación de prueba: no concede premios ni consume puntos.",home:"Inicio",space:"Mi espacio",card:"Mi tarjeta",rewards:"Premios",events:"Eventos",
  profile:"Perfil",admin:"Panel administrador",edit:"Editar web",logout:"Cerrar sesión",
  active:"Cuenta activa",member:"Mi comunidad",welcome:"Hola",name:"Nombre visible",
  photo:"Cambiar foto de perfil",uploading:"Subiendo tu foto a Clerk…",
@@ -63,7 +63,7 @@ const dictionary={
  rewardsPending:"Premios pendientes de activación",availableRewards:"Recompensas publicadas",
  roulette:"La ruleta de Bellaquitas",rouletteWarning:"Estas opciones todavía no se pueden canjear.",
  rouletteIntro:"Una experiencia de premios para los miembros de Bellaquitas. Las reglas todavía están por definir.",
- rouletteDisabled:"Girar · Próximamente",rouletteDisclaimer:"Ruleta de demostración: no gira ni entrega premios o descuenta puntos.",
+ rouletteDisabled:"Girar · Próximamente",rouletteDisclaimer:"El giro real todavía está desactivado; no se entregan premios ni se descuentan puntos.",
  rouletteRulesPending:"Reglas por definir",rouletteYourStatus:"Tu acceso a la ruleta",
  rouletteHow:"Podrás conseguir tiradas mediante visitas, entradas o puntos según las reglas que acordemos.",
  visitsLabel:"Visitas",pointsLabel:"Puntos",ticketsLabel:"Entradas",
@@ -74,7 +74,7 @@ const dictionary={
  passwordTitle:"Contraseña",passwordDesc:"Cambia tu contraseña o configura un método de acceso si tu cuenta lo permite.",managePassword:"Cambiar contraseña",
  securityTitle:"Seguridad y sesiones",securityDesc:"Revisa los métodos de acceso, sesiones y verificaciones en Clerk.",manageSecurity:"Abrir seguridad",
  noEvents:"Todavía no hay eventos publicados en esta sección.",noRewards:"Todavía no hay premios activos para canjear.",eventLocation:"Lugar"},
- fr:{home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",
+ fr:{moments:"Bellaquitas Moments",momentsEmpty:"Les albums des événements apparaîtront ici après leur publication.",momentsAdmin:"Gérer les photos et vidéos",momentsNote:"Dossiers privés dans Box. Déposez les fichiers directement dans Box en attendant l’autorisation de la connexion du site. Aucune publication automatique.",momentsPhotos:"Ouvrir les photos dans Box",momentsVideos:"Ouvrir les vidéos dans Box",rouletteDemo:"Tester l’animation",rouletteDemoNote:"Animation de test uniquement : aucun lot ni point débité.",home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",
  profile:"Profil",admin:"Administration",edit:"Modifier le site",logout:"Déconnexion",
  active:"Compte actif",member:"Ma communauté",welcome:"Bonjour",name:"Nom affiché",
  photo:"Changer ma photo de profil",uploading:"Envoi de la photo vers Clerk…",
@@ -97,7 +97,7 @@ const dictionary={
  rewardsPending:"Récompenses non activées",availableRewards:"Récompenses publiées",
  roulette:"La roue Bellaquitas",rouletteWarning:"Ces options ne sont pas encore échangeables.",
  rouletteIntro:"Une expérience de récompenses pour les membres Bellaquitas. Les règles restent à définir.",
- rouletteDisabled:"Tourner · Bientôt",rouletteDisclaimer:"Roue de démonstration : aucun tirage ni lot réel, aucun point déduit.",
+ rouletteDisabled:"Tourner · Bientôt",rouletteDisclaimer:"Le vrai tirage reste désactivé : aucun lot ni point déduit.",
  rouletteRulesPending:"Règles à définir",rouletteYourStatus:"Votre accès à la roue",
  rouletteHow:"Les tours pourront être débloqués selon les visites, billets ou points, une fois les règles fixées.",
  visitsLabel:"Visites",pointsLabel:"Points",ticketsLabel:"Billets",
@@ -111,7 +111,7 @@ const dictionary={
 };
 
 function selectAdminView(view){
- const selected=["studio","points","members"].includes(view)?view:"studio";
+ const selected=["studio","points","members","moments"].includes(view)?view:"studio";
  document.querySelectorAll("[data-admin-view]").forEach(btn=>{
   const active=btn.dataset.adminView===selected;
   btn.setAttribute("aria-pressed",String(active));
@@ -439,6 +439,23 @@ for(const code of ["es","fr"])$("lang-"+code).addEventListener("click",()=>{
  language=code;try{localStorage.setItem("bellaquitas-lang",code);}catch{}
  translate();
 });
+let demoBusy=false,demoAngle=0;
+$("qa-wheel-preview")?.addEventListener("click",async()=>{
+ if(!owner||demoBusy||screen!=="rewards")return;
+ const wheel=document.querySelector(".qa-wheel"),btn=$("qa-wheel-preview");
+ if(!wheel||!btn)return;
+ demoBusy=true;btn.disabled=true;
+ const random=crypto.getRandomValues(new Uint8Array(1))[0]%8;
+ const end=360-Math.round(22.5+45*random);
+ const target=demoAngle+(360-(demoAngle%360))%360+1080+end;
+ try{
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!reduced&&wheel.animate){
+   await wheel.animate([{transform:"rotate("+demoAngle+"deg)"},{transform:"rotate("+target+"deg)"}],{duration:2600,easing:"cubic-bezier(.16,.75,.18,1)",fill:"forwards"}).finished;
+  }
+  demoAngle=target;wheel.style.transform="rotate("+target+"deg)";
+ }catch{}finally{demoBusy=false;btn.disabled=false;}
+});
 async function startAccount(){
  try{
   // La cuenta se dibuja como esqueleto discreto mientras la API verifica;
@@ -456,7 +473,7 @@ async function startAccount(){
   if(screen==="events"||screen==="rewards") {
     try{await loadCatalog();}catch{say(t("error"),"error");}
   }
-  if(screen==="admin")selectAdminView(["points","members"].includes(new URLSearchParams(location.search).get("section"))?new URLSearchParams(location.search).get("section"):"studio");
+  if(screen==="admin")selectAdminView(["points","members","moments"].includes(new URLSearchParams(location.search).get("section"))?new URLSearchParams(location.search).get("section"):"studio");
   say("");
  }catch(e){
   $("account-root").hidden=true;
@@ -646,6 +663,7 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<a class="side-link" data-page-link="card" href="/tarjeta/"><span class="ico">'+qaOwnerIcon('card')+'</span><span data-l10n="card">Mi tarjeta</span></a>',
  '<a class="side-link" href="/premios/" data-page-link="rewards"><span class="ico">'+qaOwnerIcon('gift')+'</span><span data-l10n="rewards">Premios</span></a>',
  '<a class="side-link" href="/eventos/" data-page-link="events"><span class="ico">'+qaOwnerIcon('calendar')+'</span><span data-l10n="events">Eventos</span></a>',
+ '<a class="side-link" href="/mi-cuenta/#moments"><span class="ico">'+qaOwnerIcon('calendar')+'</span><span data-l10n="moments">Bellaquitas Moments</span></a>',
  '<a class="side-link" data-page-link="profile" href="/perfil/"><span class="ico">'+qaOwnerIcon('profile')+'</span><span data-l10n="profile">Perfil</span></a>',
  '<a class="side-link" data-page-link="admin" href="/administracion/" target="_blank" rel="noopener noreferrer"><span class="ico">'+qaOwnerIcon('shield')+'</span><span data-l10n="admin">Panel administrador</span></a>',
  '</div><div class="side-bottom">',
@@ -682,7 +700,8 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<a class="btn btn-secondary btn-mini" href="/tarjeta/">Ver mi tarjeta ↗</a></div>',
  '<div class="pane section-gap"><h2>Mi perfil</h2><div class="qa-inline-user">',
  '<div class="avatar"><span>♛</span></div><p id="member-name">Bellaquitas</p></div>',
- '<a class="btn btn-secondary btn-mini" href="/perfil/">Editar perfil ↗</a></div></div></div></section>',
+ '<a class="btn btn-secondary btn-mini" href="/perfil/">Editar perfil ↗</a></div></div></div>',
+ '<div id="moments" class="pane section-gap"><div class="eyebrow">BELLAQUITAS · MOMENTS</div><h2 data-l10n="moments">Bellaquitas Moments</h2><p class="muted" data-l10n="momentsEmpty">Los álbumes de los eventos aparecerán aquí cuando se publiquen.</p></div></section>',
  '<section data-panel="card"><div class="app-header"><div class="eyebrow">MI IDENTIDAD</div>',
  '<h1>Tu tarjeta de socio</h1><p>Tu identificación digital para las actividades de Bellaquitas.</p></div>',
  '<section class="loyalty-profile"><div class="loyalty-profile-header"><div><div class="eyebrow">BELLAQUITAS FEST · MEMBER CLUB</div>',
@@ -737,7 +756,9 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<span style="--a:337.5deg" class="qa-wheel-label">SORPRESA</span>',
  '<div class="qa-wheel-center" aria-hidden="true">BF</div></div>',
  '<button class="btn btn-primary qa-wheel-action" disabled type="button" data-l10n="rouletteDisabled">Girar · Próximamente</button>',
- '<p class="qa-wheel-disclaimer" data-l10n="rouletteDisclaimer">Diseño de prueba: no gira, no asigna premios y no descuenta puntos.</p></div>',
+ '<button class="btn btn-secondary" id="qa-wheel-preview" type="button" data-l10n="rouletteDemo">Probar animación</button>',
+ '<p class="qa-wheel-disclaimer" data-l10n="rouletteDemoNote">Solo animación de prueba: no concede premios ni consume puntos.</p>',
+ '<p class="qa-wheel-disclaimer" data-l10n="rouletteDisclaimer">El giro real todavía está desactivado; no asigna premios ni descuenta puntos.</p></div>',
  '<div class="qa-roulette-info"><span class="qa-state-tag" data-l10n="rouletteRulesPending">Reglas por definir</span>',
  '<h2 data-l10n="rouletteYourStatus">Tu acceso a la ruleta</h2>',
  '<p data-l10n="rouletteHow">Podremos desbloquear tiradas por visitas, entradas o puntos, según decidamos más adelante.</p>',
@@ -778,7 +799,8 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<div class="qa-admin-tabbar" role="group" aria-label="Herramientas de administración">',
  '<button class="btn btn-primary" type="button" data-admin-view="studio" aria-pressed="true">Laboratorio visual</button>',
  '<button class="btn btn-secondary" type="button" data-admin-view="points" aria-pressed="false">Mis puntos de prueba</button>',
- '<button class="btn btn-secondary" type="button" data-admin-view="members" aria-pressed="false">Socios y rangos</button></div>',
+ '<button class="btn btn-secondary" type="button" data-admin-view="members" aria-pressed="false">Socios y rangos</button>',
+ '<button class="btn btn-secondary" type="button" data-admin-view="moments" aria-pressed="false" data-l10n="moments">Bellaquitas Moments</button></div>',
  '<div data-admin-section="studio"><p class="qa-admin-help">Laboratorio visual de Bellaquitas: prueba diseños, menús, tarjetas, colores e iconos. Los cambios son locales y todavía no se publican en la web pública.</p>',
  '<div class="qa-admin-lab"><iframe id="qa-admin-studio-frame" title="Laboratorio visual de administración Bellaquitas" loading="lazy" referrerpolicy="same-origin" data-src="/laboratorio/?admin_embed=1"></iframe></div>',
  '<p class="qa-admin-help">Para probar puntos y visitas de tu cuenta nueva, selecciona «Mis puntos de prueba» arriba. El resto de socios permanece protegido.</p></div>',
@@ -804,7 +826,10 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<div><strong id="qa-socio-count">—</strong><span>Socios</span></div></div>',
  '<p class="qa-admin-draft-warning">MODO PRUEBA: «Guardar propuesta» guarda el rango en una tabla aislada. No cambia el rango real ni concede permisos a nadie.</p>',
  '<div class="qa-admin-member-table" id="qa-member-list" aria-live="polite"></div>',
- '</div></section>',
+ '</div>',
+ '<div data-admin-section="moments" hidden class="qa-admin-members"><div class="qa-owner-card"><h2 data-l10n="momentsAdmin">Gestionar fotos y vídeos</h2><p data-l10n="momentsNote">Carpetas privadas en Box. No se publican automáticamente.</p>',
+ '<div class="qa-owner-actions"><a class="btn btn-primary" href="https://app.box.com/folder/441014858182" target="_blank" rel="noopener noreferrer" data-l10n="momentsPhotos">Abrir fotos en Box</a>',
+ '<a class="btn btn-secondary" href="https://app.box.com/folder/441012606963" target="_blank" rel="noopener noreferrer" data-l10n="momentsVideos">Abrir vídeos en Box</a></div></div></div></section>',
  '</div></main>',
  '<nav class="mobile-appbar" aria-label="Menú de cuenta">',
  '<a href="/espejo/" class="app-public-home"><span class="ico">'+qaOwnerIcon('home')+'</span><span data-l10n="home">Inicio</span></a>',
