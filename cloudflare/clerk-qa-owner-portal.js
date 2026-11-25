@@ -107,7 +107,7 @@ const dictionary={
 };
 
 function selectAdminView(view){
- const selected=view==="points"?"points":"studio";
+ const selected=["studio","points","members"].includes(view)?view:"studio";
  document.querySelectorAll("[data-admin-view]").forEach(btn=>{
   const active=btn.dataset.adminView===selected;
   btn.setAttribute("aria-pressed",String(active));
@@ -118,6 +118,7 @@ function selectAdminView(view){
   const iframe=$("qa-admin-studio-frame");
   if(iframe&&!iframe.getAttribute("src")&&iframe.dataset.src)iframe.src=iframe.dataset.src;
  }
+ if(selected==="members"&&owner)void loadMembers();
 }
 document.querySelectorAll("[data-admin-view]").forEach(b=>
  b.addEventListener("click",()=>selectAdminView(b.dataset.adminView)));
@@ -161,6 +162,65 @@ function showEmpty(target,text){
  const p=document.createElement("p");
  p.className="qa-section-intro";p.textContent=text;target.appendChild(p);
 }
+
+async function loadMembers(){
+ const host=$("qa-member-list");
+ if(!host)return;
+ try{
+  const response=await api("/v1/qa/owner/members");
+  const roles=response.roles||{};
+  for(const [id,value] of [["qa-member-count",response.total],["qa-admin-count",roles.admin],
+    ["qa-door-count",roles.puerta],["qa-socio-count",roles.socio]]){
+   const target=$(id);if(target)target.textContent=String(Number(value)||0);
+  }
+  host.replaceChildren();
+  const users=Array.isArray(response.users)?response.users:[];
+  if(!users.length){showEmpty(host,"No hay usuarios en la base de datos.");return;}
+  for(const u of users){
+   const item=document.createElement("article");item.className="qa-admin-member";
+   const who=document.createElement("div");who.className="qa-admin-member-who";
+   const title=document.createElement("strong");title.textContent=u.name||"Socio";
+   const line=document.createElement("small");
+   line.textContent="Rango actual: "+(u.role||"socio")+
+    " · "+String(Number(u.visits)||0)+" visitas · "+String(Number(u.points)||0)+" puntos";
+   who.append(title,line);
+   const controls=document.createElement("div");controls.className="qa-admin-member-controls";
+   if(u.own){
+    const self=document.createElement("span");self.className="qa-state-tag";
+    self.textContent="Tu cuenta (administrador)";controls.appendChild(self);
+   }else{
+    const selector=document.createElement("select");
+    selector.setAttribute("aria-label","Proponer rango para "+(u.name||"socio"));
+    for(const [value,label] of [["socio","Socio"],["puerta","Puerta"],["admin","Administrador"]]){
+     const option=document.createElement("option");option.value=value;
+     option.textContent=label;selector.appendChild(option);
+    }
+    selector.value=u.proposed_role||u.role;
+    const save=document.createElement("button");
+    save.type="button";save.className="btn btn-secondary btn-mini";
+    save.textContent=u.proposed_role?"Actualizar propuesta":"Guardar propuesta";
+    const status=document.createElement("small");status.className="qa-admin-proposal-status";
+    status.textContent=u.proposed_role?"Propuesta guardada: "+u.proposed_role:"Rango real sin cambios";
+    save.addEventListener("click",()=>{
+     void lockSubmit(save,async()=>{
+      const result=await api("/v1/qa/owner/role-draft",{
+       method:"POST",headers:{"Content-Type":"application/json"},
+       body:JSON.stringify({member_id:u.id,role:selector.value})
+      });
+      if(!result.simulation)throw Error("Respuesta de propuesta no válida");
+      await loadMembers();
+      say("Propuesta guardada. Ningún rango real se ha cambiado.","success");
+     });
+    });
+    controls.append(selector,save,status);
+   }
+   item.append(who,controls);host.appendChild(item);
+  }
+ }catch(e){
+  showEmpty(host,e?.message||"No se pudieron cargar los socios.");
+ }
+}
+
 async function loadCatalog(){
  const data=await api("/v1/qa/owner/catalog");
  const upcoming=$("qa-events-upcoming"),past=$("qa-events-past"),rewards=$("qa-rewards-list");
@@ -390,7 +450,7 @@ async function startAccount(){
   if(screen==="events"||screen==="rewards") {
     try{await loadCatalog();}catch{say(t("error"),"error");}
   }
-  if(screen==="admin")selectAdminView(new URLSearchParams(location.search).get("section")==="points"?"points":"studio");
+  if(screen==="admin")selectAdminView(["points","members"].includes(new URLSearchParams(location.search).get("section"))?new URLSearchParams(location.search).get("section"):"studio");
   say("");
  }catch(e){
   $("account-root").hidden=true;
@@ -461,6 +521,15 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '.qa-account-shell .mobile-appbar .bf-account-menu-tab[aria-expanded=true]{color:#f4d08c!important;background:rgba(244,208,140,.08)!important}',
  '.qa-account-shell .app-top-right{flex-wrap:wrap;align-items:center;gap:8px}',
  '.qa-admin-tabbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 18px}',
+ '.qa-admin-members{max-width:1450px;margin:0 auto;padding:clamp(20px,3vw,42px)!important}',
+ '.qa-admin-members-top h2{font:900 clamp(26px,4vw,42px) Outfit,sans-serif;color:#f5d18e;margin:14px 0 10px}.qa-admin-members-top p{color:#d5c2ce;max-width:830px}',
+ '.qa-admin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:22px 0}',
+ '.qa-admin-stats>div{border:1px solid #735063;border-radius:16px;padding:20px;background:#201522}.qa-admin-stats strong{display:block;font:900 clamp(28px,4vw,40px) Outfit,sans-serif;color:#f7d193}.qa-admin-stats span{font-size:12px;color:#cdbcc9}',
+ '.qa-admin-draft-warning{padding:15px 18px;border:1px solid #926742;border-radius:13px;background:#34231d;color:#f5d7aa;font-size:13px;line-height:1.6}',
+ '.qa-admin-member-table{display:grid;gap:10px;margin:20px 0}.qa-admin-member{display:flex;justify-content:space-between;align-items:center;gap:18px;border:1px solid #6e4b5f;border-radius:15px;padding:18px;background:#211623}',
+ '.qa-admin-member-who{display:flex;flex-direction:column;gap:6px;min-width:0}.qa-admin-member-who strong{color:#f4d8aa;font-weight:800;font-size:16px}.qa-admin-member-who small{color:#ccb6c8;font-size:12px;line-height:1.45}',
+ '.qa-admin-member-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.qa-admin-member-controls select{background:#352333;border:1px solid #96715c;color:#ffe3c5;border-radius:10px;padding:10px;min-height:40px;font-size:13px}.qa-admin-proposal-status{font-size:11px;color:#dac4d0}',
+ '@media(max-width:840px){.qa-admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.qa-admin-member{align-items:stretch;flex-direction:column}.qa-admin-member-controls{justify-content:flex-start}}',
  '.qa-card-stage .qa-clean-card-back{aspect-ratio:1.586!important;width:100%;background:radial-gradient(ellipse at 82% 12%,rgba(188,106,113,.26),transparent 55%),radial-gradient(ellipse at 7% 90%,rgba(207,160,94,.21),transparent 50%),linear-gradient(125deg,#170e16,#39212b 54%,#140b11);border:1px solid rgba(244,196,125,.6);box-shadow:0 18px 50px #0008;overflow:hidden;isolation:isolate}',
  '.qa-card-stage .qa-clean-card-back .qa-clean-card-grain{position:absolute;inset:10px;border:1px solid rgba(242,203,132,.28);border-radius:10px;pointer-events:none}',
  '.qa-card-stage .qa-clean-card-logo{position:absolute;left:6%;top:8%;width:37%!important;max-width:37%!important;height:19%!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:left center}',
@@ -702,7 +771,8 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<h1 data-l10n="admin">Panel administrador</h1><p>Laboratorio visual y controles de tu cuenta de pruebas.</p></div>',
  '<div class="qa-admin-tabbar" role="group" aria-label="Herramientas de administración">',
  '<button class="btn btn-primary" type="button" data-admin-view="studio" aria-pressed="true">Laboratorio visual</button>',
- '<button class="btn btn-secondary" type="button" data-admin-view="points" aria-pressed="false">Mis puntos de prueba</button></div>',
+ '<button class="btn btn-secondary" type="button" data-admin-view="points" aria-pressed="false">Mis puntos de prueba</button>',
+ '<button class="btn btn-secondary" type="button" data-admin-view="members" aria-pressed="false">Socios y rangos</button></div>',
  '<div data-admin-section="studio"><p class="qa-admin-help">Laboratorio visual de Bellaquitas: prueba diseños, menús, tarjetas, colores e iconos. Los cambios son locales y todavía no se publican en la web pública.</p>',
  '<div class="qa-admin-lab"><iframe id="qa-admin-studio-frame" title="Laboratorio visual de administración Bellaquitas" loading="lazy" referrerpolicy="same-origin" data-src="/laboratorio/?admin_embed=1"></iframe></div>',
  '<p class="qa-admin-help">Para probar puntos y visitas de tu cuenta nueva, selecciona «Mis puntos de prueba» arriba. El resto de socios permanece protegido.</p></div>',
@@ -718,7 +788,17 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<label for="visits">Visitas de prueba</label><input id="visits" type="number" min="0" max="10000" required>',
  '<div class="qa-owner-actions"><button id="save" type="submit" class="btn btn-primary">Guardar cambios</button>',
  '<button id="reset" type="button" class="btn btn-secondary">Poner a cero</button></div></form>',
- '<p class="muted small">Cambios auditados solo en tu ficha nueva.</p></div></div></div></section>',
+ '<p class="muted small">Cambios auditados solo en tu ficha nueva.</p></div></div></div>',
+ '<div data-admin-section="members" hidden class="qa-admin-members">',
+ '<div class="qa-admin-members-top"><div><span class="qa-state-tag">GESTIÓN · SOCIOS</span>',
+ '<h2>Socios y rangos</h2><p>Consulta los usuarios registrados y prepara cambios de rango sin afectar sus permisos actuales.</p></div></div>',
+ '<div class="qa-admin-stats"><div><strong id="qa-member-count">—</strong><span>Usuarios totales</span></div>',
+ '<div><strong id="qa-admin-count">—</strong><span>Administradores</span></div>',
+ '<div><strong id="qa-door-count">—</strong><span>Personal de puerta</span></div>',
+ '<div><strong id="qa-socio-count">—</strong><span>Socios</span></div></div>',
+ '<p class="qa-admin-draft-warning">MODO PRUEBA: «Guardar propuesta» guarda el rango en una tabla aislada. No cambia el rango real ni concede permisos a nadie.</p>',
+ '<div class="qa-admin-member-table" id="qa-member-list" aria-live="polite"></div>',
+ '</div></section>',
  '</div></main>',
  '<nav class="mobile-appbar" aria-label="Menú de cuenta">',
  '<a href="/espejo/" class="app-public-home"><span class="ico">'+qaOwnerIcon('home')+'</span><span data-l10n="home">Inicio</span></a>',
