@@ -65,12 +65,24 @@ test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",as
   assert.doesNotMatch(html,/app-home-btn/);
   assert.doesNotMatch(html,/<span data-l10n="edit">Editar web<\/span>/);
   assert.match(html,/window.open\(link.href,"_blank"\)/);
+  assert.match(html,/event\.preventDefault\(\); \/\/ Impide siempre el fallback/);
+  assert.match(html,/id="qa-open-admin-help"/);
+  assert.match(html,/noopener noreferrer/);
+
 
 
   assert.match(html,/class="app-shell qa-account-shell"/);
   assert.match(html,/class="sidebar"/);
   assert.match(html,/class="mobile-appbar"/);
   assert.match(html,/id="qr-card"/);
+  // La posición debe coincidir con el hueco de QR de la tarjeta publicada,
+  // no con el antiguo overlay de inset:21% 20% que lo superponía al diseño.
+  assert.match(html,/left:7\.1%;top:35\.5%;width:26\.4%/);
+  assert.doesNotMatch(html,/inset:21% 20%/);
+  assert.match(html,/\.qa-card-stage #qr-card\{display:grid;place-items:center;width:100%;height:100%/);
+  assert.match(html,/box-sizing:border-box;display:grid;place-items:center;background:#fff/);
+  assert.match(html,/id="qr-expanded"/);
+
   assert.match(html,/\/espejo\/assets\/qr-local\.js/);
  }
 });
