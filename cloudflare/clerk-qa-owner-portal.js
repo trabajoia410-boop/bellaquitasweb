@@ -41,7 +41,7 @@ const screen=path==="/perfil/"?"profile":path==="/tarjeta/"?"card":path==="/admi
 const lang=()=>{try{return localStorage.getItem("bellaquitas-lang")==="fr"?"fr":"es";}catch{return "es";}};
 let language=lang();
 const dictionary={
- es:{moments:"Bellaquitas Moments",momentsEmpty:"Los álbumes de los eventos aparecerán aquí cuando se publiquen.",momentsAdmin:"Gestionar fotos y vídeos",momentsNote:"Carpetas privadas en Box. Sube los archivos allí mientras se autoriza la conexión de la web. No se publican automáticamente.",momentsPhotos:"Abrir fotos en Box",momentsVideos:"Abrir vídeos en Box",rouletteDemo:"Probar animación",rouletteDemoNote:"Solo animación de prueba: no concede premios ni consume puntos.",home:"Inicio",space:"Mi espacio",card:"Mi tarjeta",rewards:"Premios",events:"Eventos",
+ es:{moments:"Bellaquitas Moments",momentsEmpty:"Los álbumes de los eventos aparecerán aquí cuando se publiquen.",momentsAdmin:"Gestionar fotos y vídeos",momentsNote:"Repositorio privado en GitHub. Las cargas desde el panel y la publicación están pendientes de autorización y pruebas.",momentsPhotos:"Abrir fotos en GitHub",momentsVideos:"Abrir vídeos en GitHub",rouletteDemo:"Probar animación",rouletteDemoNote:"Solo animación de prueba: no concede premios ni consume puntos.",home:"Inicio",space:"Mi espacio",card:"Mi tarjeta",rewards:"Premios",events:"Eventos",
  profile:"Perfil",admin:"Panel administrador",edit:"Editar web",logout:"Cerrar sesión",
  active:"Cuenta activa",member:"Mi comunidad",welcome:"Hola",name:"Nombre visible",
  photo:"Cambiar foto de perfil",uploading:"Subiendo tu foto a Clerk…",
@@ -74,7 +74,7 @@ const dictionary={
  passwordTitle:"Contraseña",passwordDesc:"Cambia tu contraseña o configura un método de acceso si tu cuenta lo permite.",managePassword:"Cambiar contraseña",
  securityTitle:"Seguridad y sesiones",securityDesc:"Revisa los métodos de acceso, sesiones y verificaciones en Clerk.",manageSecurity:"Abrir seguridad",
  noEvents:"Todavía no hay eventos publicados en esta sección.",noRewards:"Todavía no hay premios activos para canjear.",eventLocation:"Lugar"},
- fr:{moments:"Bellaquitas Moments",momentsEmpty:"Les albums des événements apparaîtront ici après leur publication.",momentsAdmin:"Gérer les photos et vidéos",momentsNote:"Dossiers privés dans Box. Déposez les fichiers directement dans Box en attendant l’autorisation de la connexion du site. Aucune publication automatique.",momentsPhotos:"Ouvrir les photos dans Box",momentsVideos:"Ouvrir les vidéos dans Box",rouletteDemo:"Tester l’animation",rouletteDemoNote:"Animation de test uniquement : aucun lot ni point débité.",home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",
+ fr:{moments:"Bellaquitas Moments",momentsEmpty:"Les albums des événements apparaîtront ici après leur publication.",momentsAdmin:"Gérer les photos et vidéos",momentsNote:"Dépôt privé GitHub. Les envois depuis le panneau et la publication restent à autoriser et à tester.",momentsPhotos:"Ouvrir les photos dans GitHub",momentsVideos:"Ouvrir les vidéos dans GitHub",rouletteDemo:"Tester l’animation",rouletteDemoNote:"Animation de test uniquement : aucun lot ni point débité.",home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",
  profile:"Profil",admin:"Administration",edit:"Modifier le site",logout:"Déconnexion",
  active:"Compte actif",member:"Ma communauté",welcome:"Bonjour",name:"Nom affiché",
  photo:"Changer ma photo de profil",uploading:"Envoi de la photo vers Clerk…",
@@ -852,9 +852,9 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<p class="qa-admin-draft-warning">MODO PRUEBA: «Guardar propuesta» guarda el rango en una tabla aislada. No cambia el rango real ni concede permisos a nadie.</p>',
  '<div class="qa-admin-member-table" id="qa-member-list" aria-live="polite"></div>',
  '</div>',
- '<div data-admin-section="moments" hidden class="qa-admin-members"><div class="qa-owner-card"><h2 data-l10n="momentsAdmin">Gestionar fotos y vídeos</h2><p data-l10n="momentsNote">Carpetas privadas en Box. No se publican automáticamente.</p>',
- '<div class="qa-owner-actions"><a class="btn btn-primary" href="https://app.box.com/folder/441014858182" target="_blank" rel="noopener noreferrer" data-l10n="momentsPhotos">Abrir fotos en Box</a>',
- '<a class="btn btn-secondary" href="https://app.box.com/folder/441012606963" target="_blank" rel="noopener noreferrer" data-l10n="momentsVideos">Abrir vídeos en Box</a></div></div></div></section>',
+ '<div data-admin-section="moments" hidden class="qa-admin-members"><div class="qa-owner-card"><h2 data-l10n="momentsAdmin">Gestionar fotos y vídeos</h2><p data-l10n="momentsNote">Repositorio privado en GitHub. No se publica automáticamente.</p>',
+ '<div class="qa-owner-actions"><a class="btn btn-primary" href="https://github.com/trabajoia410-boop/bellaquitas-media/tree/main/fotos" target="_blank" rel="noopener noreferrer" data-l10n="momentsPhotos">Abrir fotos en GitHub</a>',
+ '<a class="btn btn-secondary" href="https://github.com/trabajoia410-boop/bellaquitas-media/tree/main/videos" target="_blank" rel="noopener noreferrer" data-l10n="momentsVideos">Abrir vídeos en GitHub</a></div></div></div></section>',
  '</div></main>',
  '<nav class="mobile-appbar" aria-label="Menú de cuenta">',
  '<a href="/espejo/" class="app-public-home"><span class="ico">'+qaOwnerIcon('home')+'</span><span data-l10n="home">Inicio</span></a>',
