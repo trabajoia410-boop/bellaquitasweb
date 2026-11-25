@@ -326,3 +326,17 @@ test("Guardar rango es solo borrador QA y nunca modifica profiles.role",async()=
  }),roleEnv,signed);
  assert.equal(self.status,403);
 });
+
+test("Moments ofrece acceso privado a Box y la ruleta solo anima en QA", async()=>{
+ const html=await (await qaOwnerPortalRoute(request("/mi-cuenta/"),env,signed)).text();
+ assert.match(html,/id="moments"/);
+ assert.match(html,/href="\/mi-cuenta\/#moments"/);
+ assert.match(html,/data-admin-view="moments"/);
+ assert.match(html,/data-admin-section="moments"/);
+ assert.match(html,/https:\/\/app\.box\.com\/folder\/441014858182/);
+ assert.match(html,/https:\/\/app\.box\.com\/folder\/441012606963/);
+ assert.match(html,/id="qa-wheel-preview"/);
+ assert.match(html,/disabled type="button" data-l10n="rouletteDisabled"/);
+ assert.match(html,/if\(!owner\|\|demoBusy\|\|screen!=="rewards"\)return/);
+ assert.match(html,/no concede premios ni consume puntos/);
+});
