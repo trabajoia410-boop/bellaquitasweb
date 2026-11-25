@@ -374,3 +374,32 @@ test("moderación QA requiere titular, protege administradores y solo guarda bor
  assert.equal(list.status,200);
  assert.deepEqual((await list.json()).drafts,[{member_id:"historico-1234",banned:true}]);
 });
+
+test("GitHub media: solo titular, solo GET, secreto no expuesto y lectura de índice acotada",async()=>{
+ const url="/v1/qa/owner/media-status", token="test-token-not-real";
+ const cfg={...env,GITHUB_MEDIA_TOKEN:token};let count=0;
+ const original=globalThis.fetch;
+ try{
+  globalThis.fetch=async (target,options)=>{
+   count++;assert.equal(target,"https://api.github.com/repos/trabajoia410-boop/bellaquitas-media/contents/albums/index.json?ref=main");
+   assert.equal(options.headers.Authorization,"Bearer "+token);
+   assert.equal(options.method,"GET");assert.equal(options.redirect,"error");
+   return new Response(JSON.stringify({version:1,albums:[]}));
+  };
+  assert.equal((await qaOwnerPortalRoute(request(url),cfg,outsider)).status,403);
+  assert.equal((await qaOwnerPortalRoute(request(url,{method:"POST"}),cfg,signed)).status,405);
+  assert.equal((await qaOwnerPortalRoute(request(url),{...cfg,SITE_MODE:"production"},signed)).status,404);
+  assert.equal((await qaOwnerPortalRoute(request(url),env,signed)).status,503);
+  assert.equal(count,0);
+  const result=await qaOwnerPortalRoute(request(url),cfg,signed);
+  assert.equal(result.status,200);assert.match(result.headers.get("cache-control"),/no-store/);
+  const body=await result.text();assert.ok(!body.includes(token));
+  assert.deepEqual(JSON.parse(body),{connected:true,albumCount:0,mode:"read-only"});
+  assert.equal(count,1);
+  globalThis.fetch=async()=>new Response(token,{status:403});
+  const denied=await qaOwnerPortalRoute(request(url),cfg,signed);
+  assert.equal(denied.status,502);assert.ok(!(await denied.text()).includes(token));
+  globalThis.fetch=async()=>new Response("x".repeat(65537));
+  assert.equal((await qaOwnerPortalRoute(request(url),cfg,signed)).status,502);
+ }finally{globalThis.fetch=original;}
+});
