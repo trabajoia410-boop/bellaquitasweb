@@ -3,6 +3,7 @@
  * auth_clerk_owner_admins. No altera cuentas históricas ni producción. */
 import {verifyClerkJwt} from "./clerk-auth-bridge.js";
 import {ticketDraft,TICKETING_PENDING} from "./shotgun-qa-config.js";
+import {BF_PREMIUM_CSS,BF_PREMIUM_JS} from "./qa-premium-overlay.js";
 const QA_OWNER_ORIGIN="https://pruebas.bellaquitas.fr";
 const QA_OWNER_HEADERS={"Cache-Control":"private, no-store","X-Robots-Tag":"noindex, nofollow",
  "X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"};
@@ -941,7 +942,7 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<script defer crossorigin="anonymous" data-clerk-publishable-key="pk_live_Y2xlcmsuYmVsbGFxdWl0YXMuZnIk" src="https://clerk.bellaquitas.fr/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>',
  '<script nonce="'+nonce+'">('+portalBrowser.toString()+')();</script></body></html>'
  ];
- return html.join("");
+ return html.join("").replace("</head>",'<style id="bf-premium-styles">'+BF_PREMIUM_CSS+'</style></head>').replace("</body>",'<script nonce="'+nonce+'" id="bf-premium-script">'+BF_PREMIUM_JS+'</script></body>');
 }
 export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  const url=new URL(request.url);
