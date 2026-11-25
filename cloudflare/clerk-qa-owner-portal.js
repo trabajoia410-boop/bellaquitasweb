@@ -250,14 +250,20 @@ document.querySelectorAll("[data-face]").forEach(b=>b.addEventListener("click",(
 $("qr-show").addEventListener("click",()=>{
  const box=$("qr-expanded");box.hidden=!box.hidden;if(!box.hidden)renderQR();
 });
-// Abrir exclusivamente el panel administrativo en otra pestaña mediante
-// gesto directo. Mantener target="_blank" como alternativa de navegador.
+// Panel en pestaña nueva. Nunca navegar a administración en la vista de Mi cuenta.
 document.querySelectorAll('a.side-link[href^="/administracion/"]').forEach(link=>{
  link.target="_blank";link.rel="noopener noreferrer";
- link.addEventListener("click",e=>{
-  if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-  const next=window.open(link.href,"_blank");
-  if(next){try{next.opener=null;}catch{}e.preventDefault();}
+ link.addEventListener("click",event=>{
+  if(event.defaultPrevented||event.button!==0||
+     event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault(); // Impide siempre el fallback en la pestaña actual.
+  let opened=null;
+  try{opened=window.open(link.href,"_blank");}catch{}
+  if(opened){try{opened.opener=null;}catch{}}
+  else {
+   const notice=$("qa-open-admin-help");
+   if(notice)notice.hidden=false;
+  }
  });
 });
 for(const btn of document.querySelectorAll("[data-logout]"))btn.addEventListener("click",async()=>{
@@ -359,13 +365,14 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '.qa-admin-lab{margin-top:16px;border:1px solid #795366;border-radius:14px;background:#100b13;overflow:hidden;min-height:700px}',
  '.qa-admin-lab iframe{display:block;border:0;width:100%;min-height:700px;height:78vh;max-height:900px;background:#100b13}',
  '.qa-admin-help{color:#cbb8c6;font-size:14px;line-height:1.55}',
+ '.qa-admin-open-help{margin:10px auto 16px;padding:12px 14px;max-width:920px;border:1px solid #b68a5b;border-radius:12px;background:#261b24;color:#f5dfb6;font-size:13px;line-height:1.45}',
  '#portal-status[data-kind="error"]{color:#ffb7c8}',
  '.qa-card-stage{position:relative;max-width:540px;margin:auto}',
  '.qa-card-stage .loyalty-card-face{position:relative;display:block;overflow:hidden;border-radius:15px}',
  '.qa-card-stage img{display:block;width:100%;height:auto;aspect-ratio:1.586;object-fit:cover}',
- '.qa-card-stage .loyalty-qr-overlay{position:absolute;inset:21% 20%;display:grid;place-content:center}',
- '.qa-card-stage #qr-card{width:min(140px,28vw);height:min(140px,28vw);overflow:hidden}',
- '#qr-card canvas,#qr-card img,#qr-large canvas,#qr-large img{max-width:100%;height:auto;object-fit:contain;aspect-ratio:auto}',
+ '.qa-card-stage .loyalty-qr-overlay{position:absolute;left:7.1%;top:35.5%;width:26.4%;aspect-ratio:1;box-sizing:border-box;display:grid;place-items:center;background:#fff;border:clamp(2px,.5vw,4px) solid #fff;border-radius:6px;overflow:hidden;box-shadow:0 0 12px #0008}',
+ '.qa-card-stage #qr-card{display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;background:#fff}',
+ '.qa-card-stage #qr-card canvas,.qa-card-stage #qr-card img{display:block;width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:contain;aspect-ratio:1;image-rendering:pixelated} #qr-large canvas,#qr-large img{display:block;max-width:100%;height:auto;object-fit:contain;aspect-ratio:1;image-rendering:pixelated}',
  '.qa-card-face-buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0}',
  '.qa-card-face-buttons button[aria-pressed="true"]{background:#e7be73;color:#21140d}',
  '#qr-expanded{padding:16px;text-align:center}',
@@ -413,6 +420,7 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<p class="qa-member-label">CUENTA NUEVA · ENTORNO DE PRUEBAS</p>',
  '<p role="status" id="portal-status" aria-live="polite"></p>',
  '<a id="relogin" href="/acceso/" class="btn btn-primary" hidden>Acceso con Clerk</a>',
+ '<div id="qa-open-admin-help" role="status" class="qa-admin-open-help" hidden>El navegador ha bloqueado la pestaña nueva. Mantén pulsado «Panel administrador» y elige «Abrir en una pestaña nueva», o utiliza Chrome. <a href="/administracion/" target="_blank" rel="noopener noreferrer">Abrir panel</a></div>',
  '<div id="account-root">',
  '<section data-panel="home"><div class="app-header"><div class="eyebrow">BELLAQUITAS MEMBER</div>',
  '<h1><span data-l10n="welcome">Hola</span>, <span id="welcome-name">Bellaquitas</span> ✦</h1>',
