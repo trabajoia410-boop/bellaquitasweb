@@ -403,3 +403,29 @@ test("GitHub media: solo titular, solo GET, secreto no expuesto y lectura de ín
   assert.equal((await qaOwnerPortalRoute(request(url),cfg,signed)).status,502);
  }finally{globalThis.fetch=original;}
 });
+
+test("ruleta: ocho premios definidos, porcentajes solo en API de titular y giro real cerrado",async()=>{
+ const url="/v1/qa/owner/roulette-config";
+ const expected=[["twoShots",13],["soft",21],["shot",15],["drink",15],["early",14],["photo",8],["second",8],["entry",6]];
+ assert.equal((await qaOwnerPortalRoute(request(url),env,outsider)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(url),env,async()=>null)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(url,{method:"POST"}),env,signed)).status,405);
+ assert.equal((await qaOwnerPortalRoute(request(url),{...env,SITE_MODE:"production"},signed)).status,404);
+ const result=await qaOwnerPortalRoute(request(url),env,signed);
+ assert.equal(result.status,200);assert.match(result.headers.get("cache-control"),/no-store/);
+ const config=await result.json();
+ assert.deepEqual(config.prizes.map(p=>[p.id,p.weight]),expected);
+ assert.equal(config.prizes.reduce((sum,p)=>sum+p.weight,0),100);
+ assert.equal(config.total,100);assert.equal(config.active,false);
+ for(const path of ["/premios/","/administracion/"]){
+  const html=await (await qaOwnerPortalRoute(request(path),env,signed)).text();
+  assert.match(html,/qa-wheel-wrap/);
+  assert.match(html,/id="qa-wheel-preview"/);
+  assert.match(html,/data-admin-view="roulette"/);
+  assert.match(html,/id="qa-roulette-probabilities"><\/div>/);
+  assert.doesNotMatch(html,/"weight"\s*:\s*\d+/);
+  assert.doesNotMatch(html,/>13 %<|>21 %<|>15 %<|>14 %<|>8 %<|>6 %</);
+  assert.match(html,/disabled type="button" data-l10n="rouletteDisabled"/);
+  for(const [id] of expected)assert.match(html,new RegExp('data-l10n="rp_'+id+'"'));
+ }
+});
