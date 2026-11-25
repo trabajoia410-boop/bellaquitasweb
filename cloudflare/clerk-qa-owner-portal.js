@@ -30,6 +30,23 @@ async function readOwner(request,env,verify){
   "AND p.role='admin' LIMIT 1"
  ).bind(signed.subject).first();
 }
+// Read-only probe: fixed repository and path, no token or upstream body returned.
+async function mediaConnection(env, fetcher=fetch){
+ if(typeof env.GITHUB_MEDIA_TOKEN!=="string"||!env.GITHUB_MEDIA_TOKEN)return ownerReply({connected:false,error:"Credencial multimedia no configurada"},503);
+ try{
+  const res=await fetcher("https://api.github.com/repos/trabajoia410-boop/bellaquitas-media/contents/albums/index.json?ref=main",{
+   method:"GET",redirect:"error",headers:{"Authorization":"Bearer "+env.GITHUB_MEDIA_TOKEN,"Accept":"application/vnd.github.raw+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"Bellaquitas-Moments-QA"}
+  });
+  if(!res.ok){await res.body?.cancel();return ownerReply({connected:false,error:"GitHub no ha autorizado la lectura",upstreamStatus:res.status},502);}
+  // Read at most 64 KiB, even if an administrator accidentally replaces the index.
+  const reader=res.body?.getReader();if(!reader)return ownerReply({connected:false,error:"Índice no disponible"},502);
+  let total=0;const decoder=new TextDecoder();let raw="";
+  try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>65536){await reader.cancel();return ownerReply({connected:false,error:"Índice demasiado grande"},502);}raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();}finally{reader.releaseLock();}
+  const data=JSON.parse(raw);
+  if(data.version!==1||!Array.isArray(data.albums))return ownerReply({connected:false,error:"Índice inválido"},502);
+  return ownerReply({connected:true,albumCount:data.albums.length,mode:"read-only"});
+ }catch{return ownerReply({connected:false,error:"Conexión multimedia no disponible"},502);}
+}
 function portalBrowser(){
 function upgradeMenuIcon(){const el=document.querySelector('.bf-account-menu-tab .ico');if(el)el.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';}
 
@@ -41,7 +58,7 @@ const screen=path==="/perfil/"?"profile":path==="/tarjeta/"?"card":path==="/admi
 const lang=()=>{try{return localStorage.getItem("bellaquitas-lang")==="fr"?"fr":"es";}catch{return "es";}};
 let language=lang();
 const dictionary={
- es:{moments:"Bellaquitas Moments",momentsEmpty:"Los álbumes de los eventos aparecerán aquí cuando se publiquen.",momentsAdmin:"Gestionar fotos y vídeos",momentsNote:"Repositorio privado en GitHub. Las cargas desde el panel y la publicación están pendientes de autorización y pruebas.",momentsPhotos:"Abrir fotos en GitHub",momentsVideos:"Abrir vídeos en GitHub",rouletteDemo:"Probar animación",rouletteDemoNote:"Solo animación de prueba: no concede premios ni consume puntos.",home:"Inicio",space:"Mi espacio",card:"Mi tarjeta",rewards:"Premios",events:"Eventos",
+ es:{mediaCheck:"Comprobar conexión",mediaConnected:"Conexión de lectura verificada. Álbumes:",mediaUnavailable:"Conexión no disponible.",moments:"Bellaquitas Moments",momentsEmpty:"Los álbumes de los eventos aparecerán aquí cuando se publiquen.",momentsAdmin:"Gestionar fotos y vídeos",momentsNote:"Repositorio privado en GitHub. Las cargas desde el panel y la publicación están pendientes de autorización y pruebas.",momentsPhotos:"Abrir fotos en GitHub",momentsVideos:"Abrir vídeos en GitHub",rouletteDemo:"Probar animación",rouletteDemoNote:"Solo animación de prueba: no concede premios ni consume puntos.",home:"Inicio",space:"Mi espacio",card:"Mi tarjeta",rewards:"Premios",events:"Eventos",
  profile:"Perfil",admin:"Panel administrador",edit:"Editar web",logout:"Cerrar sesión",
  active:"Cuenta activa",member:"Mi comunidad",welcome:"Hola",name:"Nombre visible",
  photo:"Cambiar foto de perfil",uploading:"Subiendo tu foto a Clerk…",
@@ -74,7 +91,7 @@ const dictionary={
  passwordTitle:"Contraseña",passwordDesc:"Cambia tu contraseña o configura un método de acceso si tu cuenta lo permite.",managePassword:"Cambiar contraseña",
  securityTitle:"Seguridad y sesiones",securityDesc:"Revisa los métodos de acceso, sesiones y verificaciones en Clerk.",manageSecurity:"Abrir seguridad",
  noEvents:"Todavía no hay eventos publicados en esta sección.",noRewards:"Todavía no hay premios activos para canjear.",eventLocation:"Lugar"},
- fr:{moments:"Bellaquitas Moments",momentsEmpty:"Les albums des événements apparaîtront ici après leur publication.",momentsAdmin:"Gérer les photos et vidéos",momentsNote:"Dépôt privé GitHub. Les envois depuis le panneau et la publication restent à autoriser et à tester.",momentsPhotos:"Ouvrir les photos dans GitHub",momentsVideos:"Ouvrir les vidéos dans GitHub",rouletteDemo:"Tester l’animation",rouletteDemoNote:"Animation de test uniquement : aucun lot ni point débité.",home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",
+ fr:{mediaCheck:"Vérifier la connexion",mediaConnected:"Connexion en lecture vérifiée. Albums :",mediaUnavailable:"Connexion indisponible.",moments:"Bellaquitas Moments",momentsEmpty:"Les albums des événements apparaîtront ici après leur publication.",momentsAdmin:"Gérer les photos et vidéos",momentsNote:"Dépôt privé GitHub. Les envois depuis le panneau et la publication restent à autoriser et à tester.",momentsPhotos:"Ouvrir les photos dans GitHub",momentsVideos:"Ouvrir les vidéos dans GitHub",rouletteDemo:"Tester l’animation",rouletteDemoNote:"Animation de test uniquement : aucun lot ni point débité.",home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",
  profile:"Profil",admin:"Administration",edit:"Modifier le site",logout:"Déconnexion",
  active:"Compte actif",member:"Ma communauté",welcome:"Bonjour",name:"Nom affiché",
  photo:"Changer ma photo de profil",uploading:"Envoi de la photo vers Clerk…",
@@ -128,6 +145,12 @@ document.querySelectorAll("[data-admin-view]").forEach(b=>
  b.addEventListener("click",()=>selectAdminView(b.dataset.adminView)));
 
 const t=k=>dictionary[language]?.[k]||k;
+$("media-check")?.addEventListener("click",async()=>{
+ const b=$("media-check"),status=$("media-status");if(!owner||!b||!status||b.disabled)return;
+ b.disabled=true;status.textContent="…";
+ try{const data=await api("/v1/qa/owner/media-status");status.textContent=data.connected?t("mediaConnected")+" "+data.albumCount:t("mediaUnavailable");}
+ catch{status.textContent=t("mediaUnavailable");}finally{b.disabled=false;}
+});
 const say=(msg,kind="")=>{const n=$("portal-status");if(n){n.textContent=msg;n.dataset.kind=kind;}};
 function translate(){
  document.documentElement.lang=language;
@@ -854,7 +877,7 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '</div>',
  '<div data-admin-section="moments" hidden class="qa-admin-members"><div class="qa-owner-card"><h2 data-l10n="momentsAdmin">Gestionar fotos y vídeos</h2><p data-l10n="momentsNote">Repositorio privado en GitHub. No se publica automáticamente.</p>',
  '<div class="qa-owner-actions"><a class="btn btn-primary" href="https://github.com/trabajoia410-boop/bellaquitas-media/tree/main/fotos" target="_blank" rel="noopener noreferrer" data-l10n="momentsPhotos">Abrir fotos en GitHub</a>',
- '<a class="btn btn-secondary" href="https://github.com/trabajoia410-boop/bellaquitas-media/tree/main/videos" target="_blank" rel="noopener noreferrer" data-l10n="momentsVideos">Abrir vídeos en GitHub</a></div></div></div></section>',
+ '<a class="btn btn-secondary" href="https://github.com/trabajoia410-boop/bellaquitas-media/tree/main/videos" target="_blank" rel="noopener noreferrer" data-l10n="momentsVideos">Abrir vídeos en GitHub</a><button type="button" class="btn btn-secondary" id="media-check" data-l10n="mediaCheck">Comprobar conexión</button></div><p role="status" id="media-status"></p></div></div></section>',
  '</div></main>',
  '<nav class="mobile-appbar" aria-label="Menú de cuenta">',
  '<a href="/espejo/" class="app-public-home"><span class="ico">'+qaOwnerIcon('home')+'</span><span data-l10n="home">Inicio</span></a>',
@@ -911,7 +934,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
   }
   return ownerReply({ok:dbOK&&jwksOK,database:dbOK?"ok":"unavailable",clerkKeys:jwksOK?"ok":"unavailable",source},dbOK&&jwksOK?200:503);
  }
- const apis=["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/role-draft","/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/moderation-drafts","/v1/qa/owner/moderation-draft"];
+ const apis=["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/role-draft","/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/moderation-drafts","/v1/qa/owner/moderation-draft","/v1/qa/owner/media-status"];
  if(!pages.includes(path)&&!apis.includes(path))return null;
  if(!ownerReady(request,env))return ownerReply({error:"No disponible"},404);
  if(pages.includes(path)){
@@ -931,7 +954,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
     "Content-Security-Policy":csp}
   });
  }
- if(["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/moderation-drafts"].includes(path)&&request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
+ if(["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/moderation-drafts","/v1/qa/owner/media-status"].includes(path)&&request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
  if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/role-draft","/v1/qa/owner/moderation-draft"].includes(path)&&request.method!=="POST")return ownerReply({error:"Método no permitido"},405);
  if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/role-draft","/v1/qa/owner/moderation-draft"].includes(path)&&(request.headers.get("Origin")!==QA_OWNER_ORIGIN||
     (request.headers.get("Sec-Fetch-Site")&&request.headers.get("Sec-Fetch-Site")!=="same-origin")))
@@ -940,6 +963,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  try{owner=await readOwner(request,env,verify);}
  catch{return ownerReply({error:"Identidad no disponible"},503);}
  if(!owner)return ownerReply({error:"Sesión Clerk no autorizada"},403);
+ if(path==="/v1/qa/owner/media-status")return mediaConnection(env);
  if(path==="/v1/qa/owner/me")
   return ownerReply({authenticated:true,profile:{name:owner.name,role:owner.role,
    member_code:owner.member_code,points:owner.points,
