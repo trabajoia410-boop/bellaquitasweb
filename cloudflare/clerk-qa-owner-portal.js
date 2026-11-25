@@ -721,7 +721,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
   }
   return ownerReply({ok:dbOK&&jwksOK,database:dbOK?"ok":"unavailable",clerkKeys:jwksOK?"ok":"unavailable",source},dbOK&&jwksOK?200:503);
  }
- const apis=["/v1/qa/owner/me","/v1/qa/owner/adjust","/v1/qa/owner/update-profile"];
+ const apis=["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/adjust","/v1/qa/owner/update-profile"];
  if(!pages.includes(path)&&!apis.includes(path))return null;
  if(!ownerReady(request,env))return ownerReply({error:"No disponible"},404);
  if(pages.includes(path)){
@@ -741,7 +741,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
     "Content-Security-Policy":csp}
   });
  }
- if(path==="/v1/qa/owner/me"&&request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
+ if(["/v1/qa/owner/me","/v1/qa/owner/catalog"].includes(path)&&request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
  if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile"].includes(path)&&request.method!=="POST")return ownerReply({error:"Método no permitido"},405);
  if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile"].includes(path)&&(request.headers.get("Origin")!==QA_OWNER_ORIGIN||
     (request.headers.get("Sec-Fetch-Site")&&request.headers.get("Sec-Fetch-Site")!=="same-origin")))
@@ -754,6 +754,32 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
   return ownerReply({authenticated:true,profile:{name:owner.name,role:owner.role,
    member_code:owner.member_code,points:owner.points,
    lifetime_points:owner.lifetime_points,visits:owner.visits}});
+ if(path==="/v1/qa/owner/catalog"){
+  // Catálogo de sólo lectura, después de comprobar JWT de Clerk y vínculo
+  // del propietario. No se exponen fichas, identidades ni reservas de socios.
+  try{
+   const [eventsResult,rewardsResult]=await Promise.all([
+    env.DB.prepare("SELECT name,date_label,location,description,start_time "+
+     "FROM events WHERE active=1 AND lower(trim(name))<>'prueba' "+
+     "ORDER BY date_label DESC LIMIT 30").all(),
+    env.DB.prepare("SELECT name,cost,description "+
+     "FROM rewards WHERE active=1 ORDER BY cost ASC LIMIT 25").all()
+   ]);
+   const events=(eventsResult?.results||[]).map(e=>({
+    name:String(e.name||"").slice(0,120),
+    date_label:String(e.date_label||"").slice(0,60),
+    location:String(e.location||"").slice(0,140),
+    description:String(e.description||"").slice(0,450),
+    start_time:typeof e.start_time==="string"?e.start_time.slice(0,10):""
+   }));
+   const rewards=(rewardsResult?.results||[]).map(e=>({
+    name:String(e.name||"").slice(0,140),
+    description:String(e.description||"").slice(0,450),
+    cost:Number.isSafeInteger(e.cost)?e.cost:null
+   }));
+   return ownerReply({events,rewards});
+  }catch{return ownerReply({error:"No se ha podido consultar el calendario"},503);}
+ }
  if(!/^application\/json(?:;|$)/i.test(request.headers.get("Content-Type")||""))
   return ownerReply({error:"Se requiere JSON"},415);
  if(Number(request.headers.get("Content-Length")||0)>1024)
