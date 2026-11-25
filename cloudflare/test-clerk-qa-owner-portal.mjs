@@ -254,3 +254,75 @@ test("El catálogo real de eventos/premios es solo lectura y exige la sesión Cl
  assert.equal(data.events[0].id,undefined);
  assert.equal(readCount,2);
 });
+
+test("Administrador puede ver conteos reales y propuestas sin acceso de terceros",async()=>{
+ const sqlSeen=[];
+ const rosterEnv={...env,DB:{prepare(sql){
+  sqlSeen.push(sql);
+  if(sql.includes("auth_clerk_owner_admins"))return {bind(){return {async first(){return profile;}}}};
+  if(sql.startsWith("SELECT role, COUNT(*)"))return {async all(){return {results:[
+   {role:"admin",n:3},{role:"socio",n:4},{role:"puerta",n:1}
+  ]}}};
+  if(sql.includes("LEFT JOIN qa_role_drafts"))return {async all(){return {results:[
+   {id:"historico-1234",name:"Miembro test",role:"socio",points:10,visits:2,proposed_role:null},
+   {id:profile.id,name:profile.name,role:"admin",points:0,visits:0,proposed_role:null}
+  ]}}};
+  throw Error("Unexpected query "+sql);
+ }}};
+ const blocked=await qaOwnerPortalRoute(request("/v1/qa/owner/members"),rosterEnv,outsider);
+ assert.equal(blocked.status,403);
+ assert.equal(sqlSeen.length,0);
+ const resp=await qaOwnerPortalRoute(request("/v1/qa/owner/members"),rosterEnv,signed);
+ assert.equal(resp.status,200);
+ const data=await resp.json();
+ assert.equal(data.total,8);
+ assert.deepEqual(data.roles,{admin:3,socio:4,puerta:1});
+ assert.equal(data.users.length,2);
+ assert.equal(data.users[1].own,true);
+ assert.equal(data.users[0].email,undefined);
+ assert.equal(data.users[0].role,"socio");
+ assert.ok(sqlSeen.every(q=>!q.includes("UPDATE profiles")));
+});
+test("Guardar rango es solo borrador QA y nunca modifica profiles.role",async()=>{
+ const writes=[];
+ const roleEnv={...env,DB:{prepare(sql){
+  return {
+   bind(...args){return {
+    async first(){
+     if(sql.includes("auth_clerk_owner_admins"))return profile;
+     if(sql.includes("SELECT id,role FROM profiles"))return {id:"historico-1234",role:"socio"};
+     if(sql.includes("COUNT(*) AS n FROM qa_role_drafts"))return {n:0};
+     throw Error("Unexpected read "+sql);
+    },
+    async run(){writes.push({sql,args});return {success:true}}
+   }}
+  }
+ }}};
+ const payload={member_id:"historico-1234",role:"puerta"};
+ const url="/v1/qa/owner/role-draft";
+ const body=JSON.stringify(payload);
+ assert.equal((await qaOwnerPortalRoute(request(url,{
+  method:"POST",headers:{"Content-Type":"application/json"},body
+ }),roleEnv,signed)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(url,{
+  method:"POST",headers:{"Origin":ORIGIN,"Content-Type":"application/json"},body
+ }),roleEnv,outsider)).status,403);
+ assert.equal(writes.length,0);
+ const valid=await qaOwnerPortalRoute(request(url,{
+  method:"POST",headers:{"Origin":ORIGIN,"Content-Type":"application/json"},body
+ }),roleEnv,signed);
+ assert.equal(valid.status,200);
+ const result=await valid.json();
+ assert.deepEqual({simulation:result.simulation,actual:result.actual_role,proposed:result.proposed_role},{
+  simulation:true,actual:"socio",proposed:"puerta"
+ });
+ assert.equal(writes.length,1);
+ assert.match(writes[0].sql,/INSERT INTO qa_role_drafts/);
+ assert.doesNotMatch(writes[0].sql,/UPDATE profiles/);
+ assert.deepEqual(writes[0].args,["historico-1234","puerta",profile.id]);
+ const self=await qaOwnerPortalRoute(request(url,{
+  method:"POST",headers:{"Origin":ORIGIN,"Content-Type":"application/json"},
+  body:JSON.stringify({member_id:profile.id,role:"socio"})
+ }),roleEnv,signed);
+ assert.equal(self.status,403);
+});
