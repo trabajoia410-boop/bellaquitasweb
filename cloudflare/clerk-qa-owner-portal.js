@@ -37,7 +37,7 @@ function upgradeMenuIcon(){const el=document.querySelector('.bf-account-menu-tab
 const $=id=>document.getElementById(id);
 let clerk=null,owner=null,saving=false;
 const path=location.pathname;
-const screen=path==="/perfil/"?"profile":path==="/tarjeta/"?"card":path==="/administracion/"?"admin":path==="/premium/"?"premium":path==="/eventos/"?"events":path==="/premios/"?"rewards":"home";
+const screen=path==="/perfil/"?"profile":path==="/tarjeta/"?"card":path==="/administracion/"?"admin":path==="/eventos/"?"events":path==="/premios/"?"rewards":"home";
 const lang=()=>{try{return localStorage.getItem("bellaquitas-lang")==="fr"?"fr":"es";}catch{return "es";}};
 let language=lang();
 const dictionary={
@@ -129,14 +129,14 @@ function translate(){
  for(const code of ["es","fr"]){const btn=$("lang-"+code);if(btn)btn.setAttribute("aria-pressed",String(language===code));}
  for(const el of document.querySelectorAll("[data-panel]"))el.hidden=el.dataset.panel!==screen;
  for(const el of document.querySelectorAll("[data-l10n]"))el.textContent=t(el.dataset.l10n);
- const links={"home":"/mi-cuenta/","card":"/tarjeta/","profile":"/perfil/","admin":"/administracion/","premium":"/premium/","events":"/eventos/","rewards":"/premios/"};
+ const links={"home":"/mi-cuenta/","card":"/tarjeta/","profile":"/perfil/","admin":"/administracion/","events":"/eventos/","rewards":"/premios/"};
  document.querySelectorAll("[data-page-link]").forEach(link=>{
   const k=link.dataset.pageLink;link.classList.toggle("active",k===screen);
   if(k===screen)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");
   if(links[k]&&link.tagName==="A")link.href=links[k];
  });
  const pageTitle=document.querySelector("[data-page-title]");
- if(pageTitle)pageTitle.textContent=t(["admin","card","profile","events","rewards","premium"].includes(screen)?screen:"space");
+ if(pageTitle)pageTitle.textContent=t(["admin","card","profile","events","rewards"].includes(screen)?screen:"space");
 }
 function imageUpdate(){
  const u=clerk?.user;
@@ -525,9 +525,9 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '#portal-status:empty{display:none!important}',
  '@media(max-width:900px){.qa-owner-grid{grid-template-columns:1fr}.qa-account-shell .app-main{padding:20px 17px 100px}}',
  '@media(max-width:600px){.qa-member-tally{grid-template-columns:repeat(3,minmax(0,1fr))}.qa-member-tally>div{padding:10px 7px}.app-header{margin-bottom:20px}.qa-account-shell .app-top-right .pill{display:none}.qa-account-shell .app-top{gap:8px;align-items:center}.qa-account-shell .app-top-right{gap:6px}}',
- '</style></head><body class="bf-neon" data-qa-page="'+(path==="/perfil/"?"profile":path==="/tarjeta/"?"card":path==="/administracion/"?"admin":path==="/premium/"?"premium":path==="/eventos/"?"events":path==="/premios/"?"rewards":"home")+'" data-qa-pending="1"><div id="app">',
+ '</style></head><body class="bf-neon" data-qa-page="'+(path==="/perfil/"?"profile":path==="/tarjeta/"?"card":path==="/administracion/"?"admin":path==="/eventos/"?"events":path==="/premios/"?"rewards":"home")+'" data-qa-pending="1"><div id="app">',
  '<div class="app-shell qa-account-shell">',
- '<aside class="sidebar"><div class="side-head"><a class="brand" href="/mi-cuenta/">',
+ '<aside class="sidebar"><div class="side-head"><a class="brand" href="/espejo/" aria-label="Volver a Inicio">',
  '<img alt="Bellaquitas Fest" src="/espejo/assets/logo-navbar.png"></a></div>',
  '<div class="side-group"><div class="side-caption" data-l10n="member">Mi comunidad</div>',
  '<a class="side-link" href="/espejo/"><span class="ico">'+qaOwnerIcon('home')+'</span><span data-l10n="home">Inicio</span></a>',
@@ -535,7 +535,6 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<a class="side-link" data-page-link="card" href="/tarjeta/"><span class="ico">'+qaOwnerIcon('card')+'</span><span data-l10n="card">Mi tarjeta</span></a>',
  '<a class="side-link" href="/premios/" data-page-link="rewards"><span class="ico">'+qaOwnerIcon('gift')+'</span><span data-l10n="rewards">Premios</span></a>',
  '<a class="side-link" href="/eventos/" data-page-link="events"><span class="ico">'+qaOwnerIcon('calendar')+'</span><span data-l10n="events">Eventos</span></a>',
- '<a class="side-link" href="/premium/" data-page-link="premium"><span class="ico">'+qaOwnerIcon('shield')+'</span><span data-l10n="premium">Premium</span></a>',
  '<a class="side-link" data-page-link="profile" href="/perfil/"><span class="ico">'+qaOwnerIcon('profile')+'</span><span data-l10n="profile">Perfil</span></a>',
  '<a class="side-link" data-page-link="admin" href="/administracion/" target="_blank" rel="noopener noreferrer"><span class="ico">'+qaOwnerIcon('shield')+'</span><span data-l10n="admin">Panel administrador</span></a>',
  '</div><div class="side-bottom">',
@@ -582,8 +581,13 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<button class="btn btn-secondary" data-face="back" aria-pressed="false" type="button">▦ Ver mi QR</button></div>',
  '<div class="qa-card-stage">',
  '<div class="loyalty-card-face" id="loyalty-front"><img alt="Cara delantera de Bellaquitas Fest" src="/espejo/assets/tarjeta-conejita-frente.webp"></div>',
- '<div class="loyalty-card-face" id="loyalty-back" hidden><img alt="Reverso de tarjeta Bellaquitas Fest" src="/espejo/assets/tarjeta-qr-dorso.webp">',
- '<div class="loyalty-qr-overlay"><div id="qr-card"></div></div></div></div>',
+ '<div class="loyalty-card-face qa-clean-card-back" id="loyalty-back" hidden>',
+ '<div class="qa-clean-card-grain" aria-hidden="true"></div>',
+ '<img class="qa-clean-card-logo" alt="Bellaquitas Fest" src="/espejo/assets/logo-navbar.png">',
+ '<p class="qa-clean-card-eyebrow">MEMBER · BELLAQUITAS FEST</p>',
+ '<div class="loyalty-qr-overlay"><div id="qr-card"></div></div>',
+ '<div class="qa-clean-card-footer">ESCANEA TU TARJETA <span aria-hidden="true">✦</span></div>',
+ '</div></div>',
  '<div class="loyalty-code-tools"><div><span class="eyebrow">TU CÓDIGO PERSONAL</span>',
  '<strong id="card-code"></strong><small>Escanea este QR al entrar.</small></div>',
  '<button id="qr-show" class="btn btn-primary btn-mini" type="button">Ampliar QR</button></div>',
@@ -592,13 +596,6 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<div><span>Visitas registradas</span><strong data-stat="visits">0</strong></div>',
  '<div><span>Puntos de esta cuenta</span><strong data-stat="lifetime_points">0</strong></div></div></section></section>',
 
- '<section data-panel="premium"><div class="app-header"><div class="eyebrow">BELLAQUITAS CLUB</div>',
- '<h1 data-l10n="premium">Premium</h1><p class="qa-section-intro" data-l10n="premiumIntro">Tu espacio Premium dentro de Bellaquitas Fest.</p></div>',
- '<div class="qa-owner-card"><span class="qa-state-tag" data-l10n="premiumSoon">Aún no activado</span>',
- '<h2 data-l10n="premiumTitle">Bellaquitas Premium</h2>',
- '<p class="qa-section-intro" data-l10n="premiumDetails">La zona Premium ya tiene su propia página. Sus condiciones, beneficios y acceso se publicarán cuando el equipo los configure.</p>',
- '<div class="qa-feature-grid"><div class="qa-feature-tile"><div class="qa-feature-icon">'+qaOwnerIcon('shield')+'</div><h3 data-l10n="premiumStatus">Estado de tu membresía</h3><p data-l10n="premiumUnassigned">No se ha asignado ninguna membresía Premium a esta cuenta.</p></div>',
- '<div class="qa-feature-tile"><div class="qa-feature-icon">'+qaOwnerIcon('calendar')+'</div><h3 data-l10n="premiumProgram">Programa Premium</h3><p data-l10n="premiumPending">Las ventajas y precios todavía están por definir. No se realiza ningún cobro desde esta pantalla.</p></div></div></div></section>',
  '<section data-panel="events"><div class="app-header"><div class="eyebrow">BELLAQUITAS FEST</div>',
  '<h1 data-l10n="events">Eventos</h1><p class="qa-section-intro" data-l10n="eventsIntro">Consulta los próximos eventos oficiales y sus detalles.</p></div>',
  '<div class="qa-owner-card"><span class="qa-state-tag" data-l10n="eventCalendar">Calendario oficial</span>',
@@ -688,7 +685,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  const url=new URL(request.url);
  if(url.origin!==QA_OWNER_ORIGIN)return null; // No interceptar el panel antiguo ni produccion.
  const path=url.pathname;
- const pages=["/mi-cuenta/","/administracion/","/tarjeta/","/perfil/","/premium/","/eventos/","/premios/"];
+ const pages=["/mi-cuenta/","/administracion/","/tarjeta/","/perfil/","/eventos/","/premios/"];
  // Diagnostic non-sensitive of backend dependencies (never JWTs, IDs or balances).
  if(path==="/__qa/auth-health"){
   if(request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
