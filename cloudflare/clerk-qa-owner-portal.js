@@ -4,6 +4,7 @@
 import {verifyClerkJwt} from "./clerk-auth-bridge.js";
 import {ticketDraft,TICKETING_PENDING} from "./shotgun-qa-config.js";
 import {BF_PREMIUM_CSS,BF_PREMIUM_JS} from "./qa-premium-overlay.js";
+import {qaMediaRoute} from "./qa-media-drafts.js";
 const QA_OWNER_ORIGIN="https://pruebas.bellaquitas.fr";
 const QA_OWNER_HEADERS={"Cache-Control":"private, no-store","X-Robots-Tag":"noindex, nofollow",
  "X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"};
@@ -63,7 +64,7 @@ const screen=path==="/perfil/"?"profile":path==="/tarjeta/"?"card":path==="/admi
 const lang=()=>{try{return localStorage.getItem("bellaquitas-lang")==="fr"?"fr":"es";}catch{return "es";}};
 let language=lang();
 const dictionary={
- es:{tickets:"Entradas",ticketIntro:"Compra tus entradas oficiales con Shotgun cuando se abra la venta.",ticketEmpty:"Todavía no hay entradas disponibles.",ticketMy:"Mis entradas",ticketNote:"Las entradas y los QR se consultarán en Shotgun. La sincronización con Bellaquitas todavía no está activa.",ticketAdmin:"Entradas · Shotgun",ticketConfig:"Conexión pendiente",ticketGuide:"Configura los enlaces oficiales del organizador y el evento. El widget y la API se conectarán tras verificar el acceso.",ticketBuy:"Ver en Shotgun",ticketOrg:"Ver organizador",ticketStatus:"Configuración de pruebas",ticketError:"Configuración no disponible.",rouletteAdmin:"Ruleta",rouletteProbability:"Probabilidades de premios",roulettePreview:"Vista previa de la ruleta",rouletteTag:"Gana premios y descuentos",rouletteSpin:"GIRAR",rouletteTotal:"Total",rouletteConfigNote:"Configuración aprobada · giro real desactivado. Los porcentajes no aparecen en la vista del socio.",rouletteLoadError:"No se pudieron cargar las probabilidades.",rouletteLoading:"Cargando configuración…",rouletteDemoCenter:"Probar animación sin premio",rp_twoShots:"2x1 en shots",rp_soft:"Refresco gratis",rp_shot:"Shot gratis",rp_drink:"20% de descuento en una copa",rp_early:"Entrada reducida antes de las 00:00",rp_photo:"Foto profesional gratis",rp_second:"40% en la segunda entrada comprada",rp_entry:"Entrada gratis",mediaCheck:"Comprobar conexión",mediaConnected:"Conexión de lectura verificada. Álbumes:",mediaUnavailable:"Conexión no disponible.",moments:"Bellaquitas Moments",momentsEmpty:"Los álbumes de los eventos aparecerán aquí cuando se publiquen.",momentsAdmin:"Gestionar fotos y vídeos",momentsNote:"Repositorio privado en GitHub. Las cargas desde el panel y la publicación están pendientes de autorización y pruebas.",momentsPhotos:"Abrir fotos en GitHub",momentsVideos:"Abrir vídeos en GitHub",rouletteDemo:"Probar animación",rouletteDemoNote:"Solo animación de prueba: no concede premios ni consume puntos.",home:"Inicio",space:"Mi espacio",card:"Mi tarjeta",rewards:"Premios",events:"Eventos",
+ es:{mediaDrafts:"Álbumes privados de prueba",mediaUpload:"Subir archivo de prueba",mediaAlbum:"Nombre del álbum",mediaLimit:"JPG, PNG o WebP hasta 512 KiB; MP4 hasta 1 MiB. Solo archivos de los que tengas derechos. No se publican.",mediaSend:"Guardar borrador",mediaDone:"Archivo guardado en borradores privados.",mediaFailure:"No se pudo completar la operación. Revisa el inventario antes de reintentar.",mediaPreview:"Ver archivo",mediaPending:"Pendiente de conciliación",mediaNoDrafts:"No hay archivos de prueba.",tickets:"Entradas",ticketIntro:"Compra tus entradas oficiales con Shotgun cuando se abra la venta.",ticketEmpty:"Todavía no hay entradas disponibles.",ticketMy:"Mis entradas",ticketNote:"Las entradas y los QR se consultarán en Shotgun. La sincronización con Bellaquitas todavía no está activa.",ticketAdmin:"Entradas · Shotgun",ticketConfig:"Conexión pendiente",ticketGuide:"Configura los enlaces oficiales del organizador y el evento. El widget y la API se conectarán tras verificar el acceso.",ticketBuy:"Ver en Shotgun",ticketOrg:"Ver organizador",ticketStatus:"Configuración de pruebas",ticketError:"Configuración no disponible.",rouletteAdmin:"Ruleta",rouletteProbability:"Probabilidades de premios",roulettePreview:"Vista previa de la ruleta",rouletteTag:"Gana premios y descuentos",rouletteSpin:"GIRAR",rouletteTotal:"Total",rouletteConfigNote:"Configuración aprobada · giro real desactivado. Los porcentajes no aparecen en la vista del socio.",rouletteLoadError:"No se pudieron cargar las probabilidades.",rouletteLoading:"Cargando configuración…",rouletteDemoCenter:"Probar animación sin premio",rp_twoShots:"2x1 en shots",rp_soft:"Refresco gratis",rp_shot:"Shot gratis",rp_drink:"20% de descuento en una copa",rp_early:"Entrada reducida antes de las 00:00",rp_photo:"Foto profesional gratis",rp_second:"40% en la segunda entrada comprada",rp_entry:"Entrada gratis",mediaCheck:"Comprobar conexión",mediaConnected:"Conexión de lectura verificada. Álbumes:",mediaUnavailable:"Conexión no disponible.",moments:"Bellaquitas Moments",momentsEmpty:"Los álbumes de los eventos aparecerán aquí cuando se publiquen.",momentsAdmin:"Gestionar fotos y vídeos",momentsNote:"Repositorio privado en GitHub. Las cargas desde el panel y la publicación están pendientes de autorización y pruebas.",momentsPhotos:"Abrir fotos en GitHub",momentsVideos:"Abrir vídeos en GitHub",rouletteDemo:"Probar animación",rouletteDemoNote:"Solo animación de prueba: no concede premios ni consume puntos.",home:"Inicio",space:"Mi espacio",card:"Mi tarjeta",rewards:"Premios",events:"Eventos",
  profile:"Perfil",admin:"Panel administrador",edit:"Editar web",logout:"Cerrar sesión",
  active:"Cuenta activa",member:"Mi comunidad",welcome:"Hola",name:"Nombre visible",
  photo:"Cambiar foto de perfil",uploading:"Subiendo tu foto a Clerk…",
@@ -96,7 +97,7 @@ const dictionary={
  passwordTitle:"Contraseña",passwordDesc:"Cambia tu contraseña o configura un método de acceso si tu cuenta lo permite.",managePassword:"Cambiar contraseña",
  securityTitle:"Seguridad y sesiones",securityDesc:"Revisa los métodos de acceso, sesiones y verificaciones en Clerk.",manageSecurity:"Abrir seguridad",
  noEvents:"Todavía no hay eventos publicados en esta sección.",noRewards:"Todavía no hay premios activos para canjear.",eventLocation:"Lugar"},
- fr:{tickets:"Billets",ticketIntro:"Achetez vos billets officiels sur Shotgun lorsque la vente ouvrira.",ticketEmpty:"Aucun billet disponible pour le moment.",ticketMy:"Mes billets",ticketNote:"Les billets et QR seront accessibles sur Shotgun. La synchronisation Bellaquitas n’est pas encore active.",ticketAdmin:"Billets · Shotgun",ticketConfig:"Connexion en attente",ticketGuide:"Configurez les liens officiels de l’organisateur et de l’événement. Le widget et l’API seront connectés après vérification de l’accès.",ticketBuy:"Voir sur Shotgun",ticketOrg:"Voir l’organisateur",ticketStatus:"Configuration de test",ticketError:"Configuration indisponible.",rouletteAdmin:"Roue",rouletteProbability:"Probabilités des lots",roulettePreview:"Aperçu de la roue",rouletteTag:"Des lots et des réductions",rouletteSpin:"TOURNER",rouletteTotal:"Total",rouletteConfigNote:"Configuration approuvée · tirage réel désactivé. Les probabilités ne figurent pas dans la vue membre.",rouletteLoadError:"Impossible de charger les probabilités.",rouletteLoading:"Chargement de la configuration…",rouletteDemoCenter:"Tester l’animation sans lot",rp_twoShots:"2x1 sur les shots",rp_soft:"Soft offert",rp_shot:"Shot offert",rp_drink:"20 % de réduction sur un verre",rp_early:"Entrée à tarif réduit avant minuit",rp_photo:"Photo professionnelle offerte",rp_second:"40 % sur la deuxième entrée achetée",rp_entry:"Entrée offerte",mediaCheck:"Vérifier la connexion",mediaConnected:"Connexion en lecture vérifiée. Albums :",mediaUnavailable:"Connexion indisponible.",moments:"Bellaquitas Moments",momentsEmpty:"Les albums des événements apparaîtront ici après leur publication.",momentsAdmin:"Gérer les photos et vidéos",momentsNote:"Dépôt privé GitHub. Les envois depuis le panneau et la publication restent à autoriser et à tester.",momentsPhotos:"Ouvrir les photos dans GitHub",momentsVideos:"Ouvrir les vidéos dans GitHub",rouletteDemo:"Tester l’animation",rouletteDemoNote:"Animation de test uniquement : aucun lot ni point débité.",home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",
+ fr:{mediaDrafts:"Albums privés de test",mediaUpload:"Ajouter un fichier de test",mediaAlbum:"Nom de l’album",mediaLimit:"JPG, PNG ou WebP : 512 Kio max ; MP4 : 1 Mio max. Uniquement des fichiers autorisés. Aucune publication.",mediaSend:"Enregistrer le brouillon",mediaDone:"Fichier enregistré dans les brouillons privés.",mediaFailure:"Opération impossible. Vérifiez l’inventaire avant de réessayer.",mediaPreview:"Voir le fichier",mediaPending:"En attente de rapprochement",mediaNoDrafts:"Aucun fichier de test.",tickets:"Billets",ticketIntro:"Achetez vos billets officiels sur Shotgun lorsque la vente ouvrira.",ticketEmpty:"Aucun billet disponible pour le moment.",ticketMy:"Mes billets",ticketNote:"Les billets et QR seront accessibles sur Shotgun. La synchronisation Bellaquitas n’est pas encore active.",ticketAdmin:"Billets · Shotgun",ticketConfig:"Connexion en attente",ticketGuide:"Configurez les liens officiels de l’organisateur et de l’événement. Le widget et l’API seront connectés après vérification de l’accès.",ticketBuy:"Voir sur Shotgun",ticketOrg:"Voir l’organisateur",ticketStatus:"Configuration de test",ticketError:"Configuration indisponible.",rouletteAdmin:"Roue",rouletteProbability:"Probabilités des lots",roulettePreview:"Aperçu de la roue",rouletteTag:"Des lots et des réductions",rouletteSpin:"TOURNER",rouletteTotal:"Total",rouletteConfigNote:"Configuration approuvée · tirage réel désactivé. Les probabilités ne figurent pas dans la vue membre.",rouletteLoadError:"Impossible de charger les probabilités.",rouletteLoading:"Chargement de la configuration…",rouletteDemoCenter:"Tester l’animation sans lot",rp_twoShots:"2x1 sur les shots",rp_soft:"Soft offert",rp_shot:"Shot offert",rp_drink:"20 % de réduction sur un verre",rp_early:"Entrée à tarif réduit avant minuit",rp_photo:"Photo professionnelle offerte",rp_second:"40 % sur la deuxième entrée achetée",rp_entry:"Entrée offerte",mediaCheck:"Vérifier la connexion",mediaConnected:"Connexion en lecture vérifiée. Albums :",mediaUnavailable:"Connexion indisponible.",moments:"Bellaquitas Moments",momentsEmpty:"Les albums des événements apparaîtront ici après leur publication.",momentsAdmin:"Gérer les photos et vidéos",momentsNote:"Dépôt privé GitHub. Les envois depuis le panneau et la publication restent à autoriser et à tester.",momentsPhotos:"Ouvrir les photos dans GitHub",momentsVideos:"Ouvrir les vidéos dans GitHub",rouletteDemo:"Tester l’animation",rouletteDemoNote:"Animation de test uniquement : aucun lot ni point débité.",home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",
  profile:"Profil",admin:"Administration",edit:"Modifier le site",logout:"Déconnexion",
  active:"Compte actif",member:"Ma communauté",welcome:"Bonjour",name:"Nom affiché",
  photo:"Changer ma photo de profil",uploading:"Envoi de la photo vers Clerk…",
@@ -147,6 +148,7 @@ function selectAdminView(view){
  if(selected==="members"&&owner)void loadMembers();
  if(selected==="roulette"&&owner)void loadRouletteConfig();
  if(selected==="tickets"&&owner)void loadTicketConfig();
+ if(selected==="moments"&&owner)void loadMediaDrafts("media-admin-list");
 }
 document.querySelectorAll("[data-admin-view]").forEach(b=>
  b.addEventListener("click",()=>selectAdminView(b.dataset.adminView)));
@@ -157,6 +159,48 @@ $("media-check")?.addEventListener("click",async()=>{
  b.disabled=true;status.textContent="…";
  try{const data=await api("/v1/qa/owner/media-status");status.textContent=data.connected?t("mediaConnected")+" "+data.albumCount:t("mediaUnavailable");}
  catch{status.textContent=t("mediaUnavailable");}finally{b.disabled=false;}
+});
+const mediaUrls=new Set();
+window.addEventListener("pagehide",()=>{for(const url of mediaUrls)URL.revokeObjectURL(url);mediaUrls.clear();});
+async function loadMediaDrafts(target){
+ const root=$(target);if(!owner||!root)return;
+ for(const el of root.querySelectorAll("[data-blob]")){URL.revokeObjectURL(el.dataset.blob);mediaUrls.delete(el.dataset.blob);}
+ root.replaceChildren();
+ try{
+  const data=await api("/v1/qa/owner/media-items");
+  const albums=new Map();
+  for(const file of Array.isArray(data.items)?data.items:[]){
+   let group=albums.get(file.album);
+   if(!group){group=document.createElement("section");group.className="qa-media-album";const heading=document.createElement("h3");heading.textContent=file.album;group.append(heading);albums.set(file.album,group);root.append(group);}
+   const item=document.createElement("article");item.className="qa-owner-card";const info=document.createElement("p");info.textContent=file.mime+" · "+Math.ceil(file.bytes/1024)+" KiB";item.append(info);group.append(item);
+   if(file.status!=="ready"){const p=document.createElement("p");p.textContent=t("mediaPending");item.append(p);continue;}
+   const button=document.createElement("button");button.type="button";button.className="btn btn-secondary btn-mini";button.textContent=t("mediaPreview");item.append(button);
+   button.addEventListener("click",async()=>{
+    button.disabled=true;
+    try{const jwt=await clerk?.session?.getToken();if(!jwt)throw Error("token");
+     const resp=await fetch("/v1/qa/owner/media-file?id="+encodeURIComponent(file.id),{cache:"no-store",credentials:"omit",headers:{Authorization:"Bearer "+jwt}});
+     if(!resp.ok||resp.headers.get("content-type")!==file.mime)throw Error("file");
+     const blob=await resp.blob();if(blob.size!==file.bytes)throw Error("size");
+     const url=URL.createObjectURL(blob);mediaUrls.add(url);
+     const el=document.createElement(file.mime==="video/mp4"?"video":"img");el.src=url;el.dataset.blob=url;
+     if(file.mime==="video/mp4"){el.controls=true;el.playsInline=true;}else el.alt=file.album;
+     el.style.cssText="max-width:100%;border-radius:12px;display:block;margin-top:12px";item.append(el);button.remove();
+    }catch{button.textContent=t("mediaFailure");button.disabled=false;}
+   });
+  }
+  if(!albums.size){const p=document.createElement("p");p.textContent=t("mediaNoDrafts");root.append(p);}
+ }catch{root.textContent=t("mediaFailure");}
+}
+$("media-upload-form")?.addEventListener("submit",async e=>{
+ e.preventDefault();if(!owner||screen!=="admin")return;
+ const button=$("media-upload-send"),status=$("media-upload-status"),file=$("media-upload-file").files?.[0],album=$("media-upload-album").value.trim();
+ if(button.disabled||!file||!album)return;
+ const limits={"image/jpeg":524288,"image/png":524288,"image/webp":524288,"video/mp4":1048576};
+ if(!Object.hasOwn(limits,file.type)||file.size<1||file.size>limits[file.type]){status.textContent=t("mediaLimit");return;}
+ button.disabled=true;status.textContent="…";
+ try{const data=await api("/v1/qa/owner/media-upload",{method:"POST",headers:{"Content-Type":file.type,"X-Bellaquitas-Album":encodeURIComponent(album)},body:file});if(!data.ok||!data.draft)throw Error("upload");
+  $("media-upload-file").value="";status.textContent=t("mediaDone");
+ }catch{status.textContent=t("mediaFailure");}finally{button.disabled=false;await loadMediaDrafts("media-admin-list");}
 });
 async function loadRouletteConfig(){
  const root=$("qa-roulette-probabilities"),status=$("qa-roulette-config-status"),total=$("qa-roulette-total");
@@ -560,6 +604,7 @@ async function startAccount(){
     try{await loadCatalog();}catch{say(t("error"),"error");}
   }
   if(screen==="tickets")await loadTicketConfig();
+  if(screen==="home")void loadMediaDrafts("media-home-list");
   if(screen==="admin")selectAdminView(["points","members","moments","roulette","tickets"].includes(new URLSearchParams(location.search).get("section"))?new URLSearchParams(location.search).get("section"):"studio");
   say("");
  }catch(e){
@@ -803,7 +848,7 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<div class="pane section-gap"><h2>Mi perfil</h2><div class="qa-inline-user">',
  '<div class="avatar"><span>♛</span></div><p id="member-name">Bellaquitas</p></div>',
  '<a class="btn btn-secondary btn-mini" href="/perfil/">Editar perfil ↗</a></div></div></div>',
- '<div id="moments" class="pane section-gap"><div class="eyebrow">BELLAQUITAS · MOMENTS</div><h2 data-l10n="moments">Bellaquitas Moments</h2><p class="muted" data-l10n="momentsEmpty">Los álbumes de los eventos aparecerán aquí cuando se publiquen.</p></div></section>',
+ '<div id="moments" class="pane section-gap"><div class="eyebrow">BELLAQUITAS · MOMENTS</div><h2 data-l10n="moments">Bellaquitas Moments</h2><p class="muted" data-l10n="momentsEmpty">Los álbumes de los eventos aparecerán aquí cuando se publiquen.</p><h3 data-l10n="mediaDrafts">Álbumes privados de prueba</h3><div id="media-home-list"></div></div></section>',
  '<section data-panel="card"><div class="app-header"><div class="eyebrow">MI IDENTIDAD</div>',
  '<h1>Tu tarjeta de socio</h1><p>Tu identificación digital para las actividades de Bellaquitas.</p></div>',
  '<section class="loyalty-profile"><div class="loyalty-profile-header"><div><div class="eyebrow">BELLAQUITAS FEST · MEMBER CLUB</div>',
@@ -928,7 +973,7 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '</div><div class="qa-roulette-info"><h2 data-l10n="rouletteProbability">Probabilidades de premios</h2><div id="qa-roulette-probabilities"></div><div class="qa-prob-total"><span data-l10n="rouletteTotal">Total</span><strong id="qa-roulette-total">—</strong></div><p id="qa-roulette-config-status" role="status"></p><p data-l10n="rouletteConfigNote">Configuración aprobada · giro real desactivado.</p></div></div></div>',
  '<div data-admin-section="moments" hidden class="qa-admin-members"><div class="qa-owner-card"><h2 data-l10n="momentsAdmin">Gestionar fotos y vídeos</h2><p data-l10n="momentsNote">Repositorio privado en GitHub. No se publica automáticamente.</p>',
  '<div class="qa-owner-actions"><a class="btn btn-primary" href="https://github.com/trabajoia410-boop/bellaquitas-media/tree/main/fotos" target="_blank" rel="noopener noreferrer" data-l10n="momentsPhotos">Abrir fotos en GitHub</a>',
- '<a class="btn btn-secondary" href="https://github.com/trabajoia410-boop/bellaquitas-media/tree/main/videos" target="_blank" rel="noopener noreferrer" data-l10n="momentsVideos">Abrir vídeos en GitHub</a><button type="button" class="btn btn-secondary" id="media-check" data-l10n="mediaCheck">Comprobar conexión</button></div><p role="status" id="media-status"></p></div></div></section>',
+ '<a class="btn btn-secondary" href="https://github.com/trabajoia410-boop/bellaquitas-media/tree/main/videos" target="_blank" rel="noopener noreferrer" data-l10n="momentsVideos">Abrir vídeos en GitHub</a><button type="button" class="btn btn-secondary" id="media-check" data-l10n="mediaCheck">Comprobar conexión</button></div><p role="status" id="media-status"></p></div><div class="qa-owner-card"><h3 data-l10n="mediaUpload">Subir archivo de prueba</h3><p data-l10n="mediaLimit">JPG, PNG o WebP hasta 512 KiB; MP4 hasta 1 MiB. No se publican.</p><form id="media-upload-form" class="qa-admin-form"><label for="media-upload-album" data-l10n="mediaAlbum">Nombre del álbum</label><input id="media-upload-album" required maxlength="80"><input id="media-upload-file" type="file" required accept="image/jpeg,image/png,image/webp,video/mp4"><button class="btn btn-primary" id="media-upload-send" type="submit" data-l10n="mediaSend">Guardar borrador</button></form><p id="media-upload-status" role="status"></p></div><h3 data-l10n="mediaDrafts">Álbumes privados de prueba</h3><div id="media-admin-list"></div></div></section>',
  '</div></main>',
  '<nav class="mobile-appbar" aria-label="Menú de cuenta">',
  '<a href="/espejo/" class="app-public-home"><span class="ico">'+qaOwnerIcon('home')+'</span><span data-l10n="home">Inicio</span></a>',
@@ -985,7 +1030,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
   }
   return ownerReply({ok:dbOK&&jwksOK,database:dbOK?"ok":"unavailable",clerkKeys:jwksOK?"ok":"unavailable",source},dbOK&&jwksOK?200:503);
  }
- const apis=["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/role-draft","/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/moderation-drafts","/v1/qa/owner/moderation-draft","/v1/qa/owner/media-status","/v1/qa/owner/roulette-config","/v1/qa/owner/ticket-config"];
+ const apis=["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/role-draft","/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/moderation-drafts","/v1/qa/owner/moderation-draft","/v1/qa/owner/media-status","/v1/qa/owner/roulette-config","/v1/qa/owner/ticket-config","/v1/qa/owner/media-items","/v1/qa/owner/media-file","/v1/qa/owner/media-upload"];
  if(!pages.includes(path)&&!apis.includes(path))return null;
  if(!ownerReady(request,env))return ownerReply({error:"No disponible"},404);
  if(pages.includes(path)){
@@ -996,7 +1041,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
    "style-src 'self' 'unsafe-inline' https://clerk.bellaquitas.fr https://fonts.googleapis.com",
    "connect-src 'self' https://clerk.bellaquitas.fr https://accounts.bellaquitas.fr",
    "frame-src 'self' https://accounts.bellaquitas.fr https://clerk.bellaquitas.fr",
-   "img-src 'self' data: blob: https:","font-src 'self' data: https: https://fonts.gstatic.com",
+   "img-src 'self' data: blob: https:","media-src 'self' blob:","font-src 'self' data: https: https://fonts.gstatic.com",
    "form-action 'self' https://accounts.bellaquitas.fr",
    "base-uri 'none'","object-src 'none'","frame-ancestors 'none'"
   ].join("; ");
@@ -1015,6 +1060,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  catch{return ownerReply({error:"Identidad no disponible"},503);}
  if(!owner)return ownerReply({error:"Sesión Clerk no autorizada"},403);
  if(path==="/v1/qa/owner/media-status")return mediaConnection(env);
+ if(["/v1/qa/owner/media-items","/v1/qa/owner/media-file","/v1/qa/owner/media-upload"].includes(path))return qaMediaRoute(request,env,owner);
  if(path==="/v1/qa/owner/roulette-config")return ownerReply(rouletteConfig());
  if(path==="/v1/qa/owner/ticket-config"){
   const draft=ticketDraft({organizer_url:env.SHOTGUN_ORGANIZER_URL||"",event_url:env.SHOTGUN_EVENT_URL||"",event_title:env.SHOTGUN_EVENT_TITLE||""});
