@@ -771,7 +771,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
   }
   return ownerReply({ok:dbOK&&jwksOK,database:dbOK?"ok":"unavailable",clerkKeys:jwksOK?"ok":"unavailable",source},dbOK&&jwksOK?200:503);
  }
- const apis=["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/adjust","/v1/qa/owner/update-profile"];
+ const apis=["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/role-draft","/v1/qa/owner/adjust","/v1/qa/owner/update-profile"];
  if(!pages.includes(path)&&!apis.includes(path))return null;
  if(!ownerReady(request,env))return ownerReply({error:"No disponible"},404);
  if(pages.includes(path)){
@@ -791,9 +791,9 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
     "Content-Security-Policy":csp}
   });
  }
- if(["/v1/qa/owner/me","/v1/qa/owner/catalog"].includes(path)&&request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
- if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile"].includes(path)&&request.method!=="POST")return ownerReply({error:"Método no permitido"},405);
- if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile"].includes(path)&&(request.headers.get("Origin")!==QA_OWNER_ORIGIN||
+ if(["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members"].includes(path)&&request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
+ if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/role-draft"].includes(path)&&request.method!=="POST")return ownerReply({error:"Método no permitido"},405);
+ if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/role-draft"].includes(path)&&(request.headers.get("Origin")!==QA_OWNER_ORIGIN||
     (request.headers.get("Sec-Fetch-Site")&&request.headers.get("Sec-Fetch-Site")!=="same-origin")))
   return ownerReply({error:"Origen no autorizado"},403);
  let owner;
@@ -804,6 +804,29 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
   return ownerReply({authenticated:true,profile:{name:owner.name,role:owner.role,
    member_code:owner.member_code,points:owner.points,
    lifetime_points:owner.lifetime_points,visits:owner.visits}});
+
+ if(path==="/v1/qa/owner/members"){
+  // Sólo el propietario verificado puede consultar esta vista administrativa.
+  // El modo QA no cambia roles de usuarios existentes.
+  try{
+   const [totals,listed]=await Promise.all([
+    env.DB.prepare("SELECT role, COUNT(*) AS n FROM profiles GROUP BY role").all(),
+    env.DB.prepare(
+     "SELECT p.id,p.name,p.role,p.points,p.visits,d.proposed_role "+
+     "FROM profiles p LEFT JOIN qa_role_drafts d ON d.profile_id=p.id "+
+     "ORDER BY p.created_at DESC LIMIT 100"
+    ).all()
+   ]);
+   const roles={admin:0,socio:0,puerta:0};
+   for(const r of totals.results||[]){if(Object.hasOwn(roles,r.role))roles[r.role]=Number(r.n)||0;}
+   const users=(listed.results||[]).map(p=>({
+    id:String(p.id||""),name:String(p.name||"").slice(0,80),
+    role:p.role,points:Number(p.points)||0,visits:Number(p.visits)||0,
+    proposed_role:p.proposed_role||null,own:p.id===owner.id
+   }));
+   return ownerReply({total:roles.admin+roles.socio+roles.puerta,roles,users});
+  }catch{return ownerReply({error:"No se pudo consultar la lista de socios"},503);}
+ }
  if(path==="/v1/qa/owner/catalog"){
   // Catálogo de sólo lectura, después de comprobar JWT de Clerk y vínculo
   // del propietario. No se exponen fichas, identidades ni reservas de socios.
@@ -837,6 +860,41 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  let body;
  try{const raw=await request.text();if(raw.length>1024)throw Error("size");body=JSON.parse(raw);}
  catch{return ownerReply({error:"JSON inválido"},400);}
+
+ if(path==="/v1/qa/owner/role-draft"){
+  // Solo registra una propuesta separada. JAMÁS actualiza profiles.role.
+  const id=typeof body?.member_id==="string"?body.member_id.trim():"";
+  const role=body?.role;
+  if(!/^[A-Za-z0-9_-]{6,128}$/.test(id)||
+     !["admin","puerta","socio"].includes(role))
+   return ownerReply({error:"Solicitud de rango no válida"},400);
+  if(id===owner.id)return ownerReply({error:"No se puede modificar tu propio rango"},403);
+  try{
+   const target=await env.DB.prepare(
+    "SELECT id,role FROM profiles WHERE id=? LIMIT 1"
+   ).bind(id).first();
+   if(!target)return ownerReply({error:"Socio no encontrado"},404);
+   const count=await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM qa_role_drafts WHERE requested_by=?"
+   ).bind(owner.id).first();
+   if((Number(count?.n)||0)>=100&&role!==target.role)
+    return ownerReply({error:"Se ha alcanzado el límite de pruebas"},429);
+   if(role===target.role){
+    await env.DB.prepare(
+     "DELETE FROM qa_role_drafts WHERE profile_id=? AND requested_by=?"
+    ).bind(id,owner.id).run();
+   }else{
+    await env.DB.prepare(
+     "INSERT INTO qa_role_drafts(profile_id,proposed_role,requested_by) "+
+     "VALUES (?,?,?) ON CONFLICT(profile_id) DO UPDATE SET "+
+     "proposed_role=excluded.proposed_role,requested_by=excluded.requested_by,"+
+     "updated_at=datetime('now')"
+    ).bind(id,role,owner.id).run();
+   }
+   return ownerReply({ok:true,member_id:id,actual_role:target.role,
+    proposed_role:role===target.role?null:role,simulation:true});
+  }catch{return ownerReply({error:"No se pudo guardar la propuesta sin modificar los roles reales"},503);}
+ }
  if(path==="/v1/qa/owner/update-profile"){
   const name=typeof body?.name==="string"?body.name.trim().replace(/\s+/g," "):"";
   if(name.length<2||name.length>80||/[\x00-\x1f\x7f]/.test(name)||
