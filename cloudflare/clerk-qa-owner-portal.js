@@ -41,7 +41,7 @@ const screen=path==="/perfil/"?"profile":path==="/tarjeta/"?"card":path==="/admi
 const lang=()=>{try{return localStorage.getItem("bellaquitas-lang")==="fr"?"fr":"es";}catch{return "es";}};
 let language=lang();
 const dictionary={
- es:{home:"Inicio",space:"Mi espacio",card:"Mi tarjeta",rewards:"Premios",events:"Eventos",premium:"Premium",
+ es:{home:"Inicio",space:"Mi espacio",card:"Mi tarjeta",rewards:"Premios",events:"Eventos",
  profile:"Perfil",admin:"Panel administrador",edit:"Editar web",logout:"Cerrar sesión",
  active:"Cuenta activa",member:"Mi comunidad",welcome:"Hola",name:"Nombre visible",
  photo:"Cambiar foto de perfil",uploading:"Subiendo tu foto a Clerk…",
@@ -56,24 +56,25 @@ const dictionary={
  editOwn:"Solo puedes modificar tu nueva ficha de pruebas.",
  resetting:"¿Restablecer a cero tus puntos y visitas de PRUEBAS?",
  pointSaved:"Puntos y visitas actualizados sin tocar otras cuentas.",
- premiumIntro:"Tu espacio Premium dentro de Bellaquitas Fest.",
- premiumSoon:"Aún no activado",premiumTitle:"Bellaquitas Premium",
- premiumDetails:"Este apartado ya tiene su propia página. Los beneficios, las condiciones y el acceso todavía deben configurarse.",
- premiumStatus:"Estado de tu membresía",premiumUnassigned:"Esta cuenta todavía no tiene una membresía Premium asignada.",
- premiumProgram:"Programa Premium",premiumPending:"Las ventajas y los precios están por definir. Aquí no se realiza ningún cobro.",
- eventsIntro:"Consulta el calendario de eventos de Bellaquitas Fest.",eventCalendar:"Calendario oficial",
+ eventsIntro:"Las próximas fiestas, experiencias y noches Bellaquitas en un solo lugar.",eventCalendar:"Calendario oficial",eventsOfficial:"Agenda oficial",
  upcoming:"Próximos eventos",pastEvents:"Eventos anteriores",
  eventsNote:"Los eventos se obtienen de la base de datos. Los registros de pruebas no se anuncian.",
  rewardsIntro:"Consulta las recompensas del club y las opciones previstas para la ruleta.",
  rewardsPending:"Premios pendientes de activación",availableRewards:"Recompensas publicadas",
- roulette:"Recompensas previstas para la ruleta",rouletteWarning:"Estas opciones todavía no se pueden canjear.",
+ roulette:"La ruleta de Bellaquitas",rouletteWarning:"Estas opciones todavía no se pueden canjear.",
+ rouletteIntro:"Una experiencia de premios para los miembros de Bellaquitas. Las reglas todavía están por definir.",
+ rouletteDisabled:"Girar · Próximamente",rouletteDisclaimer:"Ruleta de demostración: no gira ni entrega premios o descuenta puntos.",
+ rouletteRulesPending:"Reglas por definir",rouletteYourStatus:"Tu acceso a la ruleta",
+ rouletteHow:"Podrás conseguir tiradas mediante visitas, entradas o puntos según las reglas que acordemos.",
+ visitsLabel:"Visitas",pointsLabel:"Puntos",ticketsLabel:"Entradas",
+ rouletteSampleWarning:"Los premios mostrados son propuestas. No están activos ni garantizados.",
  rewardsNote:"No se descuentan puntos ni se realizan canjes desde esta página de pruebas.",
  profileNote:"Tu foto y acceso se gestionan con Clerk. El nombre se guarda en tu cuenta nueva de pruebas.",
  emailTitle:"Correo electrónico",emailDesc:"Añade, verifica o cambia el correo desde las opciones seguras de Clerk.",manageEmail:"Gestionar correo",
  passwordTitle:"Contraseña",passwordDesc:"Cambia tu contraseña o configura un método de acceso si tu cuenta lo permite.",managePassword:"Cambiar contraseña",
  securityTitle:"Seguridad y sesiones",securityDesc:"Revisa los métodos de acceso, sesiones y verificaciones en Clerk.",manageSecurity:"Abrir seguridad",
  noEvents:"Todavía no hay eventos publicados en esta sección.",noRewards:"Todavía no hay premios activos para canjear.",eventLocation:"Lugar"},
- fr:{home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",premium:"Premium",
+ fr:{home:"Accueil",space:"Mon espace",card:"Ma carte",rewards:"Récompenses",events:"Événements",
  profile:"Profil",admin:"Administration",edit:"Modifier le site",logout:"Déconnexion",
  active:"Compte actif",member:"Ma communauté",welcome:"Bonjour",name:"Nom affiché",
  photo:"Changer ma photo de profil",uploading:"Envoi de la photo vers Clerk…",
@@ -88,16 +89,19 @@ const dictionary={
  editOwn:"Vous ne pouvez modifier que votre nouvelle fiche de test.",
  resetting:"Remettre à zéro vos points et visites de TEST ?",
  pointSaved:"Points et visites mis à jour sans toucher aux autres comptes.",
- premiumIntro:"Votre espace Premium dans Bellaquitas Fest.",premiumSoon:"Pas encore activé",
  premiumTitle:"Bellaquitas Premium",premiumDetails:"Cet espace dispose de sa propre page. Les avantages, conditions et accès restent à configurer.",
- premiumStatus:"Statut de votre abonnement",premiumUnassigned:"Aucun abonnement Premium n'a encore été attribué à ce compte.",
- premiumProgram:"Programme Premium",premiumPending:"Les avantages et tarifs restent à définir. Aucun paiement n'est effectué ici.",
- eventsIntro:"Découvrez les événements officiels de Bellaquitas Fest.",eventCalendar:"Calendrier officiel",
+ eventsIntro:"Les prochaines soirées et expériences Bellaquitas au même endroit.",eventCalendar:"Calendrier officiel",eventsOfficial:"Agenda officielle",
  upcoming:"Événements à venir",pastEvents:"Événements précédents",
  eventsNote:"Les événements proviennent de la base de données. Les enregistrements de test ne sont pas annoncés.",
  rewardsIntro:"Découvrez les récompenses du club et les possibilités de la roue.",
  rewardsPending:"Récompenses non activées",availableRewards:"Récompenses publiées",
- roulette:"Récompenses prévues pour la roue",rouletteWarning:"Ces options ne sont pas encore échangeables.",
+ roulette:"La roue Bellaquitas",rouletteWarning:"Ces options ne sont pas encore échangeables.",
+ rouletteIntro:"Une expérience de récompenses pour les membres Bellaquitas. Les règles restent à définir.",
+ rouletteDisabled:"Tourner · Bientôt",rouletteDisclaimer:"Roue de démonstration : aucun tirage ni lot réel, aucun point déduit.",
+ rouletteRulesPending:"Règles à définir",rouletteYourStatus:"Votre accès à la roue",
+ rouletteHow:"Les tours pourront être débloqués selon les visites, billets ou points, une fois les règles fixées.",
+ visitsLabel:"Visites",pointsLabel:"Points",ticketsLabel:"Billets",
+ rouletteSampleWarning:"Les récompenses affichées sont des propositions, non disponibles ni garanties.",
  rewardsNote:"Aucun point n'est déduit et aucun échange n'est effectué depuis cette page de test.",
  profileNote:"Votre photo et vos accès sont gérés par Clerk. Le nom est enregistré sur votre nouveau compte de test.",
  emailTitle:"Adresse e-mail",emailDesc:"Ajoutez, vérifiez ou changez votre e-mail dans les paramètres sécurisés de Clerk.",manageEmail:"Gérer l'e-mail",
@@ -231,6 +235,8 @@ async function loadCatalog(){
   const valid=/^\d{4}-\d{2}-\d{2}$/.test(date);
   (valid&&date<now?pastRows:upcomingRows).push(evt);
  }
+ const counter=$("qa-upcoming-count");
+ if(counter)counter.textContent=String(upcomingRows.length);
  function addEvent(host,evt){
   if(!host)return;
   const article=document.createElement("article");article.className="qa-event-card";
