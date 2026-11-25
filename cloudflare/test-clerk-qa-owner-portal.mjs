@@ -27,7 +27,7 @@ test("nunca funciona en production, otro host o con mutaciones generales habilit
  }
 });
 test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",async()=>{
- for(const p of ["/mi-cuenta/","/administracion/","/tarjeta/","/perfil/"]){
+ for(const p of ["/mi-cuenta/","/administracion/","/tarjeta/","/perfil/","/premium/","/eventos/","/premios/"]){
   const r=await qaOwnerPortalRoute(request(p),env,signed);
   assert.equal(r.status,200);
   assert.match(r.headers.get("content-security-policy"),/nonce-/);
@@ -44,7 +44,7 @@ test("páginas de cuenta y administración Clerk se sirven con noindex y CSP",as
   assert.match(html,/<div id="account-root">/);
   assert.match(html,/data-qa-pending="1"/);
   assert.match(html,/data-qa-page="/);
-  const page=p==="/perfil/"?"profile":p==="/tarjeta/"?"card":p==="/administracion/"?"admin":"home";
+  const page=p==="/perfil/"?"profile":p==="/tarjeta/"?"card":p==="/administracion/"?"admin":p==="/premium/"?"premium":p==="/eventos/"?"events":p==="/premios/"?"rewards":"home";
   assert.match(html,new RegExp('data-qa-page="'+page+'"'));
   assert.match(html,/body\[data-qa-pending\]/);
   assert.match(html,/document\.body\.removeAttribute\("data-qa-pending"\)/);
@@ -186,4 +186,61 @@ test("Diagnóstico QA no revela identidades y comprueba dependencias sin un JWT"
   const blocked=await qaOwnerPortalRoute(request("/__qa/auth-health"),{...safe,SITE_MODE:"production"},signed);
   assert.equal(blocked.status,404);
  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("Administrador usa su propia pantalla completa sin navegación pública", async()=>{
+ const response=await qaOwnerPortalRoute(request("/administracion/"),env,signed);
+ const html=await response.text();
+ assert.match(html,/body\[data-qa-page="admin"\] \.qa-account-shell>\.sidebar/);
+ assert.match(html,/body\[data-qa-page="admin"\] \.mobile-appbar/);
+ assert.match(html,/body\[data-qa-page="admin"\] \.qa-admin-lab iframe/);
+ assert.match(html,/height:calc\(100dvh - 60px\)/);
+ assert.match(html,/qa-admin-studio-frame/);
+ assert.match(html,/data-src="\/laboratorio\/\?admin_embed=1"/);
+ assert.match(html,/data-qa-page="admin"/);
+ assert.doesNotMatch(html,/href="\/espejo\/#\/eventos"/);
+});
+test("Premium, Eventos y Premios tienen rutas propias y Perfil gestiona correo y contraseña con Clerk",async()=>{
+ for(const [route,page] of [["/premium/","premium"],["/eventos/","events"],["/premios/","rewards"]]){
+  const r=await qaOwnerPortalRoute(request(route),env,signed);
+  assert.equal(r.status,200);
+  const html=await r.text();
+  assert.match(html,new RegExp('data-qa-page="'+page+'"'));
+  assert.match(html,new RegExp('data-panel="'+page+'"'));
+  assert.match(html,/href="\/premium\/"/);
+  assert.match(html,/href="\/eventos\/"/);
+  assert.match(html,/href="\/premios\/"/);
+ }
+ const r=await qaOwnerPortalRoute(request("/perfil/"),env,signed);
+ const html=await r.text();
+ for(const x of ['qa-manage-email','qa-manage-password','qa-manage-security','qa-primary-email','clerk.openUserProfile()'])
+  assert.ok(html.includes(x),x);
+ assert.match(html,/loyalty-back::before/); // capa opaca sobre QR antiguo impreso
+ assert.match(html,/z-index:2;left:7\.1%;top:35\.5%/);
+});
+test("El catálogo real de eventos/premios es solo lectura y exige la sesión Clerk del titular",async()=>{
+ let readCount=0;
+ const catalogEnv={...env,DB:{prepare(sql){
+  if(sql.includes("auth_clerk_owner_admins"))return {bind(){return {async first(){return profile;}}}};
+  if(sql.includes("FROM events"))return {async all(){
+   readCount++;return {results:[{name:"Fiesta Latina",date_label:"2026-12-14",location:"Paris",
+    description:"Una noche latina",start_time:"23:00:00"}]};
+  }};
+  if(sql.includes("FROM rewards"))return {async all(){
+   readCount++;return {results:[{name:"Refresco gratis",cost:30,description:"Recompensa activa"}]};
+  }};
+  throw Error("Unexpected query");
+ }}};
+ assert.equal((await qaOwnerPortalRoute(request("/v1/qa/owner/catalog"),catalogEnv,outsider)).status,403);
+ assert.equal(readCount,0);
+ assert.equal((await qaOwnerPortalRoute(request("/v1/qa/owner/catalog",{method:"POST"}),catalogEnv,signed)).status,405);
+ const r=await qaOwnerPortalRoute(request("/v1/qa/owner/catalog"),catalogEnv,signed);
+ assert.equal(r.status,200);
+ const data=await r.json();
+ assert.equal(data.events.length,1);
+ assert.equal(data.rewards.length,1);
+ assert.equal(data.events[0].name,"Fiesta Latina");
+ assert.equal(data.rewards[0].cost,30);
+ assert.equal(data.events[0].id,undefined);
+ assert.equal(readCount,2);
 });
