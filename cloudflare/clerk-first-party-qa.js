@@ -234,6 +234,22 @@ function syncClerkMirrorMenu(){
    panel.className=unique==="mobile"?"btn btn-secondary":"btn btn-secondary btn-mini";
    panel.textContent=words.admin;
    if(!existing){
+    panel.addEventListener("click",event=>{
+     if(event.defaultPrevented||event.button!==0||
+        event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+     event.preventDefault(); // No reutilizar la portada en ningún fallback.
+     let opened=null;
+     try{opened=window.open(panel.href,"_blank");}catch{}
+     if(opened){try{opened.opener=null;}catch{}}
+     else {
+      const warning=header.querySelector("#bf-qa-admin-new-tab-warning")||
+       document.createElement("p");
+      warning.id="bf-qa-admin-new-tab-warning";
+      warning.setAttribute("role","status");
+      warning.textContent="Tu navegador ha bloqueado otra pestaña. Mantén pulsado Panel administrador y elige Abrir en una pestaña nueva, o utiliza Chrome.";
+      if(!warning.isConnected)container.appendChild(warning);
+     }
+    });
     const account=container.querySelector('a[href="/mi-cuenta/"]');
     if(account)account.insertAdjacentElement("afterend",panel);
     else container.appendChild(panel);
