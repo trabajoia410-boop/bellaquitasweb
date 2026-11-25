@@ -824,6 +824,10 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  const url=new URL(request.url);
  if(url.origin!==QA_OWNER_ORIGIN)return null; // No interceptar el panel antiguo ni produccion.
  const path=url.pathname;
+ if(path==="/premium/"){
+  // Compatibilidad con enlaces antiguos: Premium ya no existe en la cuenta.
+  return new Response(null,{status:302,headers:{"Location":"/mi-cuenta/","Cache-Control":"no-store"}});
+ }
  const pages=["/mi-cuenta/","/administracion/","/tarjeta/","/perfil/","/eventos/","/premios/"];
  // Diagnostic non-sensitive of backend dependencies (never JWTs, IDs or balances).
  if(path==="/__qa/auth-health"){
