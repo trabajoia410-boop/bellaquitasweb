@@ -150,6 +150,10 @@ test("La navegacion de Inicio se actualiza solo con Clerk verificado",async()=>{
   assert.match(code,/MutationObserver/);
   assert.match(code,/link\.remove\(\)/);
   assert.match(code,/data-clerk-qa-admin/);
+  assert.match(code,/window\.open\(panel\.href,"_blank"\)/);
+  assert.match(code,/event\.preventDefault\(\); \/\/ No reutilizar la portada/);
+  assert.match(code,/bf-qa-admin-new-tab-warning/);
+
   assert.match(code,/href==="#\/registro"/);
   assert.match(code,/link\.href="\/mi-cuenta\/"/);
 
