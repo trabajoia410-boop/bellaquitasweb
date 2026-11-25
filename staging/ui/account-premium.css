@@ -1,0 +1,75 @@
+/* Bellaquitas Fest — experiencia premium de cuenta (QA, 2026-11-25).
+   Solo apariencia; no cambia autenticacion, saldos, permisos ni datos. */
+:root{--bf-p-gold:#eec58a;--bf-p-cream:#ffebcc;--bf-p-rose:#bc7198;--bf-p-border:rgba(237,190,138,.27)}
+body[data-qa-page] .qa-account-shell .app-main{background:radial-gradient(ellipse at 80% -20%,rgba(115,52,94,.2),transparent 52%),radial-gradient(ellipse at 0% 70%,rgba(159,103,69,.1),transparent 50%);min-height:100dvh}
+body[data-qa-page] #account-root{max-width:1370px;margin-inline:auto}
+body[data-qa-page] .app-header h1{font:800 clamp(2.1rem,4.5vw,4.3rem)/1.07 Outfit,DM Sans,sans-serif;letter-spacing:-.035em;color:var(--bf-p-cream)}
+body[data-qa-page] .app-header p{font-size:clamp(.95rem,1.3vw,1.12rem);color:#d9c5d4}
+body[data-qa-page] .qa-owner-card,body[data-qa-page] .pane,body[data-qa-page] .qa-feature-tile{border:1px solid var(--bf-p-border);border-radius:22px;background:linear-gradient(153deg,rgba(51,31,48,.9),rgba(19,13,22,.96) 72%);box-shadow:0 16px 44px rgba(2,1,5,.22)}
+body[data-qa-page] .points-banner{border:1px solid rgba(237,190,138,.45);border-radius:24px;box-shadow:0 20px 48px #09050d63;overflow:hidden;background:radial-gradient(ellipse at 90% 10%,rgba(247,196,135,.18),transparent 45%),linear-gradient(135deg,#57263f,#221422 77%)}
+body[data-qa-page] .points-number{font:900 clamp(3rem,6vw,5rem)/1 Outfit,sans-serif;letter-spacing:-.035em;color:#ffe2ab}
+body[data-qa-page] .metric{border-radius:18px;border:1px solid rgba(232,182,146,.2);background:rgba(44,27,44,.75);padding:18px}
+body[data-qa-page] .btn{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+body[data-qa-page] .btn:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 10px 22px #0b071659}
+body[data-qa-page] .side-link{border-radius:13px;transition:background .2s ease,transform .2s ease}
+body[data-qa-page] .side-link:hover{background:rgba(236,188,130,.1);transform:translateX(3px)}
+body[data-qa-page] .side-link.bf-moments-link{color:#f3d7b0}
+body[data-qa-page] .side-link.bf-moments-link .ico{display:grid;place-items:center;font-size:20px;font-weight:900}
+.qa-premium-hero{min-height:310px;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.83fr);align-items:center;gap:26px;position:relative;overflow:hidden;padding:clamp(24px,4vw,54px);margin-bottom:24px;border-radius:28px;border:1px solid rgba(248,204,144,.5);background:radial-gradient(circle at 82% 22%,rgba(204,126,137,.34),transparent 38%),linear-gradient(130deg,#351a31 5%,#1c121f 65%,#392135);box-shadow:0 24px 52px #09050d63}
+.qa-premium-hero:after{content:"";pointer-events:none;position:absolute;inset:12px;border:1px solid rgba(250,209,150,.13);border-radius:20px}
+.qa-premium-copy{position:relative;z-index:2;min-width:0}
+.qa-premium-kicker{font:800 .71rem Outfit,sans-serif;letter-spacing:.24em;color:#f5ce90}
+.qa-premium-copy h2{max-width:650px;margin:20px 0 14px;font:900 clamp(2.4rem,5vw,5rem)/1 Outfit,sans-serif;letter-spacing:-.05em;color:#ffedce}
+.qa-premium-copy p{max-width:510px;color:#ebcad9;line-height:1.7;font-size:clamp(.94rem,1.25vw,1.06rem)}
+.qa-premium-buttons{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.qa-premium-art{position:relative;align-self:stretch;display:flex;align-items:center;justify-content:center;transform:rotate(-6deg)}
+.qa-premium-art img{width:100%;max-width:490px;aspect-ratio:1.586;object-fit:cover;border-radius:18px;border:1px solid rgba(252,220,164,.6);box-shadow:0 25px 60px #0301087d;filter:saturate(.97)}
+.qa-premium-art:before{content:"";width:70%;height:70%;position:absolute;filter:blur(46px);background:rgba(183,92,134,.37)}
+.qa-premium-art img{position:relative}
+.qa-dashboard-card-preview{display:block;width:min(100%,440px);height:auto;aspect-ratio:1.586;object-fit:cover;border-radius:18px;border:1px solid rgba(247,200,149,.5);box-shadow:0 15px 30px #07030b70;margin:16px 0}
+.qa-moments-teaser{border:1px solid rgba(235,179,136,.32);border-radius:24px;margin:24px 0;padding:clamp(22px,3.3vw,35px);background:radial-gradient(circle at 95% 0%,rgba(174,97,140,.19),transparent 48%),linear-gradient(130deg,#261625,#160f1b);box-shadow:0 16px 42px #09050d49}
+.qa-moments-teaser header,.qa-moments-admin header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.qa-moments-teaser h2,.qa-moments-admin h2{font:900 clamp(1.65rem,2.7vw,2.7rem)/1.14 Outfit,sans-serif;letter-spacing:-.03em;color:#f8d5a2;margin:8px 0}
+.qa-moments-teaser p,.qa-moments-admin p{color:#d7bfce;line-height:1.65;max-width:770px}
+.qa-moments-visual{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.qa-moments-visual>div{min-height:135px;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:17px;border:1px solid rgba(234,191,143,.27);background:linear-gradient(135deg,#613a52,#211724)}
+.qa-moments-visual>div:nth-child(2){background:linear-gradient(145deg,#55344f,#69453e)}
+.qa-moments-visual>div:nth-child(3){background:linear-gradient(135deg,#382239,#9b5865)}
+.qa-moments-visual span{font:800 clamp(.8rem,1.6vw,1.2rem) Outfit,sans-serif;letter-spacing:.05em;color:#ffe4bd;text-shadow:0 2px 12px #000c}
+.qa-moments-admin{border:1px solid var(--bf-p-border);border-radius:24px;padding:clamp(18px,3vw,34px);background:#1c1420}
+.qa-moments-admin .qa-moments-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:20px 0}
+.qa-moments-admin .qa-moments-item{border:1px solid rgba(238,192,141,.28);border-radius:17px;padding:20px;background:#2c1d2c}
+.qa-moments-admin .qa-moments-item strong{display:block;font-size:18px;color:#ffe0b0;margin-bottom:8px}
+.qa-moments-admin .qa-moments-item small{color:#d6baca}
+.qa-moments-admin .qa-moments-prep{padding:22px;border:1px dashed rgba(242,196,137,.56);border-radius:17px;margin-top:18px;background:rgba(246,190,144,.04)}
+.qa-moments-admin input[type=file]{display:block;max-width:100%;color:#f0d3cb;margin:14px 0}
+.qa-moments-admin .qa-moments-file-preview{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.qa-moments-admin .qa-moments-file-preview img{width:100px;height:100px;object-fit:cover;border-radius:12px;border:1px solid rgba(242,196,137,.42)}
+.qa-moments-note{border-left:3px solid #e9b876;padding:10px 15px;background:#32232e;color:#f6d8bc!important;border-radius:0 10px 10px 0}
+body[data-qa-page="card"] .loyalty-profile{max-width:100%;border-radius:26px;border:1px solid rgba(239,194,136,.35);background:radial-gradient(ellipse at 95% 10%,rgba(158,80,112,.17),transparent 48%),#1b121f;padding:clamp(16px,3vw,36px);box-shadow:0 22px 58px #08050c70}
+body[data-qa-page="card"] .loyalty-profile-header h2{font:900 clamp(1.9rem,3vw,3.1rem)/1.1 Outfit,sans-serif;color:#f8d9a6}
+body[data-qa-page="card"] .qa-card-stage{max-width:min(100%,780px);filter:drop-shadow(0 20px 24px #0006)}
+body[data-qa-page="card"] .qa-card-stage #loyalty-front,body[data-qa-page="card"] .qa-card-stage #loyalty-back{border-radius:23px!important;border:1px solid rgba(249,205,151,.54);box-shadow:inset 0 0 0 2px rgba(242,193,143,.11)}
+/* Reintroduce expresamente el arte original de la conejita en la vista QR. */
+body[data-qa-page="card"] .qa-card-stage #loyalty-back.qa-clean-card-back{background:linear-gradient(95deg,rgba(15,9,17,.4),rgba(12,7,14,.13) 47%,rgba(8,4,11,.12)),url('/espejo/assets/tarjeta-conejita-frente.webp') center/cover no-repeat!important;isolation:isolate}
+body[data-qa-page="card"] .qa-card-stage #loyalty-back .qa-clean-card-grain{inset:9px;border:1px solid rgba(251,211,157,.5);border-radius:17px;z-index:1}
+body[data-qa-page="card"] .qa-card-stage #loyalty-back .qa-clean-card-logo{display:none!important}
+body[data-qa-page="card"] .qa-card-stage #loyalty-back .qa-clean-card-eyebrow{bottom:5%!important;left:6%!important;padding:5px 8px;background:rgba(19,11,19,.7);border-radius:6px;z-index:2}
+body[data-qa-page="card"] .qa-card-stage #loyalty-back .qa-clean-card-footer{bottom:5%!important;right:5%!important;padding:5px 8px;background:rgba(19,11,19,.7);border-radius:6px;z-index:2}
+body[data-qa-page="card"] .qa-card-stage #loyalty-back .loyalty-qr-overlay{left:6%!important;right:auto!important;top:23%!important;width:31%!important;border:clamp(5px,1vw,10px) solid white!important;border-radius:14px!important;box-shadow:0 8px 30px #000b!important}
+body[data-qa-page="card"] .qa-card-face-buttons{gap:12px;margin:26px 0}
+body[data-qa-page="card"] .qa-card-face-buttons .btn{border-radius:999px;padding:12px 22px}
+body[data-qa-page="profile"] .pane.profile-form{padding:clamp(23px,4vw,48px)!important;border-radius:26px;max-width:920px!important;margin-inline:auto;background:radial-gradient(ellipse at 60% 0%,rgba(188,110,143,.2),transparent 52%),#211625}
+body[data-qa-page="profile"] .qa-owner-header{padding:28px 10px 30px;border-bottom:1px solid rgba(234,185,143,.2);margin-bottom:26px}
+body[data-qa-page="profile"] .qa-profile-photo{width:136px;height:136px;margin-bottom:20px;border:4px solid #e7bb80;box-shadow:0 0 0 7px rgba(234,177,134,.1),0 17px 36px #0008}
+body[data-qa-page="profile"] #profile-name{font:900 clamp(1.8rem,3vw,2.8rem) Outfit,sans-serif;color:#ffe2b1}
+body[data-qa-page="profile"] .qa-profile-form input{max-width:100%;border-radius:13px;min-height:50px;background:#140e18}
+body[data-qa-page="profile"] .qa-profile-security{margin-top:24px}
+body[data-qa-page="profile"] .qa-profile-security .qa-owner-card{min-height:205px;padding:24px}
+body[data-qa-page="profile"] .qa-profile-security h2{color:#f5cf9f;font:800 1.25rem Outfit,sans-serif}
+body[data-qa-page="rewards"] .qa-roulette-stage,body[data-qa-page="rewards"] .qa-roulette-info{border-radius:28px;border:1px solid rgba(235,181,129,.32);box-shadow:0 20px 52px #07040b68}
+body[data-qa-page="events"] .qa-events-hero{border:1px solid rgba(237,192,145,.31);border-radius:27px;box-shadow:0 20px 45px #0b07105e}
+body[data-qa-page="events"] .qa-modern-events .qa-event-card{border-radius:20px;overflow:hidden}
+@media(max-width:800px){.qa-premium-hero{grid-template-columns:1fr;min-height:0;padding:25px 21px}.qa-premium-art{transform:rotate(-3deg);max-width:410px;margin:0 auto}.qa-premium-copy h2{font-size:clamp(2.4rem,8.5vw,4rem)}}
+@media(max-width:540px){.qa-moments-visual>div{min-height:86px}.qa-moments-visual{gap:7px}.qa-premium-hero{border-radius:21px}.qa-premium-buttons .btn{width:100%;justify-content:center}.qa-premium-art{max-width:320px}.qa-moments-teaser{padding:20px;border-radius:20px}body[data-qa-page="card"] .qa-card-stage #loyalty-back .qa-clean-card-eyebrow,body[data-qa-page="card"] .qa-card-stage #loyalty-back .qa-clean-card-footer{font-size:6px!important;letter-spacing:0!important}}
+@media(prefers-reduced-motion:reduce){body[data-qa-page] .btn,body[data-qa-page] .side-link{transition:none!important;transform:none!important}}
