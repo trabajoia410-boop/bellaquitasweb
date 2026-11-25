@@ -431,3 +431,21 @@ test("ruleta: ocho premios definidos, porcentajes solo en API de titular y giro 
   for(const [id] of expected)assert.match(html,new RegExp('data-l10n="rp_'+id+'"'));
  }
 });
+
+test("Entradas: ruta y menú propios; configuración Shotgun solo titular y sin ventas",async()=>{
+ const url="/v1/qa/owner/ticket-config";
+ assert.equal((await qaOwnerPortalRoute(request(url),env,outsider)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(url,{method:"POST"}),env,signed)).status,405);
+ assert.equal((await qaOwnerPortalRoute(request(url),{...env,SITE_MODE:"production"},signed)).status,404);
+ const res=await qaOwnerPortalRoute(request(url),env,signed);
+ assert.equal(res.status,200);assert.match(res.headers.get("cache-control"),/no-store/);
+ const data=await res.json();assert.equal(data.api_connected,false);assert.equal(data.sales_enabled,false);assert.equal(data.event_url,"");
+ const invalid=await (await qaOwnerPortalRoute(request(url),{...env,SHOTGUN_EVENT_URL:"https://evil.test/events/x",SHOTGUN_EVENT_TITLE:"x"},signed)).json();
+ assert.equal(invalid.event_url,"");
+ const valid=await (await qaOwnerPortalRoute(request(url),{...env,SHOTGUN_EVENT_URL:"https://shotgun.live/events/example",SHOTGUN_EVENT_TITLE:"Ejemplo"},signed)).json();
+ assert.equal(valid.event_url,"https://shotgun.live/events/example");assert.equal(valid.sales_enabled,false);
+ const html=await (await qaOwnerPortalRoute(request("/entradas/"),env,signed)).text();
+ assert.match(html,/<body[^>]+data-qa-page="tickets"/);
+ assert.match(html,/data-page-link="tickets"/);assert.match(html,/data-admin-view="tickets"/);
+ assert.match(html,/id="bf-premium-styles"/);assert.doesNotMatch(html,/"weight"\s*:\s*\d+/);
+});
