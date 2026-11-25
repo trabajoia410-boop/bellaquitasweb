@@ -340,3 +340,37 @@ test("Moments ofrece acceso privado a Box y la ruleta solo anima en QA", async()
  assert.match(html,/if\(!owner\|\|demoBusy\|\|screen!=="rewards"\)return/);
  assert.match(html,/no concede premios ni consume puntos/);
 });
+
+test("moderación QA requiere titular, protege administradores y solo guarda borradores",async()=>{
+ const writes=[];
+ const moderationEnv={...env,DB:{prepare(sql){return {bind(...args){return {
+  async first(){
+   if(sql.includes("auth_clerk_owner_admins"))return profile;
+   if(sql.includes("SELECT id,role FROM profiles"))return {id:args[0],role:args[0]==="other-admin"?"admin":"socio"};
+   if(sql.includes("COUNT(*) AS n FROM qa_moderation_drafts"))return {n:0};
+   throw Error("Unexpected read");
+  },
+  async all(){return {results:[{profile_id:"historico-1234",proposed_banned:1}]}},
+  async run(){writes.push({sql,args});return {success:true}}
+ }}}}}};
+ const url="/v1/qa/owner/moderation-draft";
+ const send=(body,verify=signed,origin=ORIGIN)=>qaOwnerPortalRoute(request(url,{method:"POST",headers:{"Origin":origin,"Content-Type":"application/json"},body:JSON.stringify(body)}),moderationEnv,verify);
+ const payload={member_id:"historico-1234",banned:true,reason:"Prueba aislada"};
+ assert.equal((await send(payload,outsider)).status,403);
+ assert.equal((await send(payload,signed,"https://example.org")).status,403);
+ assert.equal((await send({...payload,member_id:profile.id})).status,403);
+ assert.equal((await send({...payload,member_id:"other-admin"})).status,403);
+ assert.equal((await send({...payload,banned:"true"})).status,400);
+ assert.equal(writes.length,0);
+ const res=await send(payload);
+ assert.equal(res.status,200);
+ assert.equal((await res.json()).simulation,true);
+ assert.equal(writes.length,1);
+ assert.match(writes[0].sql,/INSERT INTO qa_moderation_drafts/);
+ assert.deepEqual(writes[0].args,["historico-1234",1,profile.id,"Prueba aislada"]);
+ assert.equal((await send({...payload,banned:false})).status,200);
+ assert.equal(writes[1].args[1],0);
+ const list=await qaOwnerPortalRoute(request("/v1/qa/owner/moderation-drafts"),moderationEnv,signed);
+ assert.equal(list.status,200);
+ assert.deepEqual((await list.json()).drafts,[{member_id:"historico-1234",banned:true}]);
+});
