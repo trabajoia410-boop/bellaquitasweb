@@ -184,8 +184,8 @@ async function loadMediaDrafts(target){
       if(publish?!siblings.some(x=>!x.published):!siblings.some(x=>x.published))continue;
       const b=document.createElement("button");b.type="button";b.className="btn btn-secondary btn-mini";b.textContent=t(publish?"mediaPublish":"mediaUnpublish");group.append(b);
       b.addEventListener("click",async()=>{
-       if(!window.confirm(t(publish?"mediaPublishConfirm":"mediaUnpublishConfirm")))return;b.disabled=true;
-       try{const result=await api("/v1/qa/owner/media-publish",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({album:file.album,publish,confirm:true})});if(!result.ok)throw Error("publish");$("media-upload-status").textContent=t("mediaPublicationDone");await loadMediaDrafts("media-admin-list");}catch{$("media-upload-status").textContent=t("mediaFailure");b.disabled=false;}
+       if(!window.confirm(t(publish?"mediaPublishConfirm":"mediaUnpublishConfirm")+(publish?" ("+siblings.length+")":"")))return;b.disabled=true;
+       try{const result=await api("/v1/qa/owner/media-publish",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({album:file.album,publish,confirm:true,...(publish?{ids:siblings.map(x=>x.id)}:{})})});if(!result.ok)throw Error("publish");$("media-upload-status").textContent=t("mediaPublicationDone");await loadMediaDrafts("media-admin-list");}catch{$("media-upload-status").textContent=t("mediaFailure");b.disabled=false;}
       });
      }
     }
@@ -1063,19 +1063,22 @@ function ownerPage(nonce,path="/mi-cuenta/"){
 function momentsMemberBrowser(){
  const root=document.getElementById("moments-member-grid"),status=document.getElementById("moments-member-status");
  const fr=(()=>{try{return localStorage.getItem("bellaquitas-lang")==="fr";}catch{return false;}})();
+ const login=document.getElementById("moments-member-login");
  const l=(es,f)=>fr?f:es;
  document.documentElement.lang=fr?"fr":"es";
  document.getElementById("moments-member-back").textContent=l("Volver a Bellaquitas","Retour à Bellaquitas");
  document.getElementById("moments-member-intro").textContent=l("Álbumes publicados para socios verificados.","Albums publiés pour les membres vérifiés.");
+ login.textContent=l("Iniciar sesión","Se connecter");
  const urls=new Set();window.addEventListener("pagehide",()=>{for(const u of urls)URL.revokeObjectURL(u);urls.clear();});
  async function start(){
   try{
    const clerk=window.Clerk;if(!clerk)throw Error("clerk");
    if(window.__internal_ClerkUICtor)await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});else await clerk.load();
-   if(!clerk.isSignedIn){status.textContent=l("Inicia sesión para ver los álbumes.","Connectez-vous pour voir les albums.");document.getElementById("moments-member-login").hidden=false;return;}
+   if(!clerk.isSignedIn){status.textContent=l("Inicia sesión para ver los álbumes.","Connectez-vous pour voir les albums.");login.hidden=false;return;}
    async function load(path){const jwt=await clerk.session?.getToken();if(!jwt)throw Error("token");return fetch(path,{headers:{Authorization:"Bearer "+jwt},credentials:"omit",cache:"no-store"});}
    const res=await load("/v1/qa/member/media-items");
    if(res.status===403){status.textContent=l("Tu cuenta todavía no está vinculada como socio verificado.","Votre compte n’est pas encore lié comme membre vérifié.");return;}
+   if(res.status===401){status.textContent=l("Tu sesión ha caducado. Vuelve a iniciar sesión.","Votre session a expiré. Reconnectez-vous.");login.hidden=false;return;}
    if(!res.ok)throw Error("gallery");
    const data=await res.json(),groups=new Map();
    status.textContent=data.items?.length?"":l("Todavía no hay álbumes publicados.","Aucun album publié pour le moment.");

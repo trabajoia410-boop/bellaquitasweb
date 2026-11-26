@@ -87,12 +87,15 @@ export async function qaMediaRoute(request,env,owner,fetcher=fetch){
   if(request.method!=="POST")return qaMediaReply({error:"Método no permitido"},405);
   if(request.headers.get("Origin")!==u.origin||(request.headers.get("Sec-Fetch-Site")&&request.headers.get("Sec-Fetch-Site")!=="same-origin"))return qaMediaReply({error:"Origen no autorizado"},403);
   if(!/^application\/json(?:;|$)/i.test(request.headers.get("Content-Type")||""))return qaMediaReply({error:"Se requiere JSON"},415);
-  let input;try{input=JSON.parse(new TextDecoder().decode(await qaMediaRead(request.body,1024)));}catch{return qaMediaReply({error:"Solicitud inválida"},400);}
-  if(!input||Object.keys(input).length!==3||input.confirm!==true||typeof input.publish!=="boolean"||typeof input.album!=="string"||!input.album.trim()||input.album.length>80||/[\x00-\x1f\x7f]/.test(input.album))return qaMediaReply({error:"Confirmación o álbum inválido"},400);
+  let input;try{input=JSON.parse(new TextDecoder().decode(await qaMediaRead(request.body,2048)));}catch{return qaMediaReply({error:"Solicitud inválida"},400);}
+  if(!input||Object.keys(input).some(k=>!["album","publish","confirm","ids"].includes(k))||input.confirm!==true||typeof input.publish!=="boolean"||typeof input.album!=="string"||!input.album.trim()||input.album.length>80||/[\x00-\x1f\x7f]/.test(input.album))return qaMediaReply({error:"Confirmación o álbum inválido"},400);
   try{
    if(input.publish){
-    // Confirm only files already uploaded; subsequent uploads remain drafts.
-    const r=await env.DB.prepare("INSERT OR IGNORE INTO qa_media_publications(media_id,owner_id) SELECT id,owner_id FROM qa_media_drafts WHERE owner_id=? AND album=? AND status='ready'").bind(owner.id,input.album).run();
+    // Only the exact ready files explicitly reviewed by the administrator.
+    const ids=input.ids;
+    if(!Array.isArray(ids)||ids.length<1||ids.length>20||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=="string"||!QA_MEDIA_ID.test(id)))return qaMediaReply({error:"Selección de archivos inválida"},400);
+    const placeholders=ids.map(()=>"?").join(",");
+    const r=await env.DB.prepare("INSERT OR IGNORE INTO qa_media_publications(media_id,owner_id) SELECT id,owner_id FROM qa_media_drafts WHERE owner_id=? AND album=? AND status='ready' AND id IN ("+placeholders+")").bind(owner.id,input.album,...ids).run();
     return qaMediaReply({ok:true,published:true,changed:r.meta?.changes||0});
    }
    const r=await env.DB.prepare("DELETE FROM qa_media_publications WHERE owner_id=? AND media_id IN (SELECT id FROM qa_media_drafts WHERE owner_id=? AND album=?)").bind(owner.id,owner.id,input.album).run();

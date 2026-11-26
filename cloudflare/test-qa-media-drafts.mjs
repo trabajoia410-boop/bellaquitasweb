@@ -81,12 +81,13 @@ test("delete: explicit confirmation, owner scope, safe exact path and SHA",async
 
 test("album publication snapshots only ready owner files; withdrawal leaves originals",async()=>{
  const calls=[];const DB={prepare(sql){return {bind(...args){calls.push({sql,args});return {async run(){return {meta:{changes:2}};}};}};}};
- const make=(publish,confirm=true,origin="https://pruebas.bellaquitas.fr")=>request("media-publish",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({album:"Fiesta",publish,confirm})});
+ const id="12345678-1234-1234-1234-123456789012";
+ const make=(publish,confirm=true,origin="https://pruebas.bellaquitas.fr")=>request("media-publish",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({album:"Fiesta",publish,confirm,...(publish?{ids:[id]}:{})})});
  assert.equal((await qaMediaRoute(make(true,false),{...env,DB},owner,noFetch)).status,400);
  assert.equal((await qaMediaRoute(make(true,true,"https://other.invalid"),{...env,DB},owner,noFetch)).status,403);
  assert.equal((await qaMediaRoute(make(true),{...env,DB},{...owner,role:"socio"},noFetch)).status,403);
  const r=await qaMediaRoute(make(true),{...env,DB},owner,noFetch);assert.equal(r.status,200);assert.equal((await r.json()).changed,2);
- assert.match(calls[0].sql,/INSERT OR IGNORE INTO qa_media_publications/);assert.match(calls[0].sql,/status='ready'/);assert.deepEqual(calls[0].args,[owner.id,"Fiesta"]);
+ assert.match(calls[0].sql,/INSERT OR IGNORE INTO qa_media_publications/);assert.match(calls[0].sql,/status='ready'/);assert.deepEqual(calls[0].args,[owner.id,"Fiesta",id]);
  const w=await qaMediaRoute(make(false),{...env,DB},owner,noFetch);assert.equal(w.status,200);assert.match(calls[1].sql,/^DELETE FROM qa_media_publications/);
  assert.equal(calls.length,2);
 });
@@ -99,4 +100,36 @@ test("published gallery never returns drafts or accesses GitHub for unpublished 
  const r=await qaMediaPublishedRoute(req("media-items"),{...env,DB},member,noFetch);assert.deepEqual(await r.json(),{items:[]});
  assert.equal((await qaMediaPublishedRoute(req("media-file?id="+id),{...env,DB},member,noFetch)).status,404);
  assert.equal((await qaMediaPublishedRoute(req("media-items",{method:"POST"}),{...env,DB},member,noFetch)).status,405);
+});
+
+test("real SQLite lifecycle: only reviewed ready files become visible, withdrawal hides without deleting, delete cascades",async()=>{
+ const {DatabaseSync}=await import("node:sqlite");
+ const {readFileSync}=await import("node:fs");
+ const sqlite=new DatabaseSync(":memory:");sqlite.exec("PRAGMA foreign_keys=ON");
+ for(const name of ["qa-media-drafts.sql","qa-media-publications.sql"])sqlite.exec(readFileSync(new URL("./"+name,import.meta.url),"utf8"));
+ const db={prepare(sql){const stmt=sqlite.prepare(sql);const bound=(...args)=>({async first(){return stmt.get(...args)||null;},async all(){return {results:stmt.all(...args)};},async run(){return {meta:{changes:Number(stmt.run(...args).changes)}};}});return {...bound(),bind:bound};}};
+ const cfg={...env,DB:db},member={id:"verified-socio",role:"socio"};
+ const id=n=>"12345678-1234-1234-1234-"+String(n).padStart(12,"0");
+ const insert=sqlite.prepare("INSERT INTO qa_media_drafts(id,owner_id,album,mime,bytes,status) VALUES(?,?,?,?,?,?)");
+ const add=(n,who=owner.id,album="Fiesta",status="ready")=>insert.run(id(n),who,album,"image/png",png.length,status);
+ const publish=(ids,flag=true)=>request("media-publish",{method:"POST",headers:{Origin:"https://pruebas.bellaquitas.fr","Content-Type":"application/json"},body:JSON.stringify({album:"Fiesta",publish:flag,confirm:true,...(flag?{ids}:{})})});
+ const memberReq=(suffix)=>new Request("https://pruebas.bellaquitas.fr/v1/qa/member/"+suffix);
+ const listed=async()=>(await (await qaMediaPublishedRoute(memberReq("media-items"),cfg,member,noFetch)).json()).items.map(x=>x.id).sort();
+ try{
+  add(1);add(2);add(3,owner.id,"Fiesta","pending");add(4,"other-owner");add(5,owner.id,"Otro álbum");
+  assert.deepEqual(await listed(),[]);
+  assert.equal((await qaMediaRoute(publish([]),cfg,owner,noFetch)).status,400);
+  assert.equal((await qaMediaRoute(publish([id(1),id(1)]),cfg,owner,noFetch)).status,400);
+  const first=await qaMediaRoute(publish([id(1),id(3),id(4),id(5)]),cfg,owner,noFetch);assert.equal(first.status,200);assert.equal((await first.json()).changed,1);
+  assert.deepEqual(await listed(),[id(1)]);
+  add(6);assert.deepEqual(await listed(),[id(1)]);
+  let fetches=0;const remote=async(url,opt)=>{fetches++;assert.match(url,/fotos\/qa-12345678-1234-1234-1234-000000000001\.png\?ref=main$/);return new Response(png);};
+  const visible=await qaMediaPublishedRoute(memberReq("media-file?id="+id(1)),cfg,member,remote);assert.equal(visible.status,200);assert.deepEqual(new Uint8Array(await visible.arrayBuffer()),png);assert.match(visible.headers.get("cache-control"),/no-store/);
+  assert.equal((await qaMediaPublishedRoute(memberReq("media-file?id="+id(2)),cfg,member,noFetch)).status,404);assert.equal(fetches,1);
+  const withdraw=await qaMediaRoute(publish([],false),cfg,owner,noFetch);assert.equal(withdraw.status,200);assert.deepEqual(await listed(),[]);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM qa_media_drafts").get().n,6);
+  await qaMediaRoute(publish([id(1),id(2)]),cfg,owner,noFetch);assert.deepEqual(await listed(),[id(1),id(2)]);
+  sqlite.prepare("DELETE FROM qa_media_drafts WHERE id=?").run(id(1));assert.deepEqual(await listed(),[id(2)]);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM qa_media_publications WHERE media_id=?").get(id(1)).n,0);
+ }finally{sqlite.close();}
 });
