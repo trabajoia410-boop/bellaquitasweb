@@ -25,7 +25,22 @@ function qaMediaBase64(bytes){
  throw Error("Native base64 unavailable");
 }
 function qaMediaHeaders(env,accept="application/vnd.github+json"){
- return {"Authorization":"Bearer "+env.GITHUB_MEDIA_TOKEN,"Accept":accept,"X-GitHub-Api-Version":"2022-11-28","User-Agent":"Bellaquitas-Moments-QA"};
+ return {"Authorization":"Bearer "+String(env.GITHUB_MEDIA_TOKEN||"").trim(),"Accept":accept,"X-GitHub-Api-Version":"2022-11-28","User-Agent":"Bellaquitas-Moments-QA"};
+}
+function qaMediaFailure(status){
+ const reason=status===401?"invalid_token":status===403?"access_denied":status===404?"not_found":status===429?"rate_limited":"upstream";
+ return {connected:false,reason,upstreamStatus:status,error:"GitHub no ha autorizado la operación"};
+}
+export async function qaMediaProbe(env,fetcher=fetch){
+ if(typeof env.GITHUB_MEDIA_TOKEN!=="string"||!env.GITHUB_MEDIA_TOKEN.trim())return {connected:false,reason:"missing_token",error:"Credencial multimedia no configurada"};
+ try{
+  const r=await fetcher(QA_MEDIA_REPO+"albums/index.json?ref=main",{method:"GET",redirect:"error",headers:qaMediaHeaders(env,"application/vnd.github.raw+json")});
+  if(!r.ok){await r.body?.cancel();return qaMediaFailure(r.status);}
+  try{const bytes=await qaMediaRead(r.body,65536),data=JSON.parse(new TextDecoder().decode(bytes));
+   if(data.version!==1||!Array.isArray(data.albums))throw Error("index");
+   return {connected:true,albumCount:data.albums.length,mode:"read-only"};
+  }catch{return {connected:false,reason:"invalid_index",error:"Índice inválido"};}
+ }catch{return {connected:false,reason:"network",error:"Conexión multimedia no disponible"};}
 }
 export async function qaMediaRoute(request,env,owner,fetcher=fetch){
  const u=new URL(request.url),path=u.pathname;
@@ -57,6 +72,8 @@ export async function qaMediaRoute(request,env,owner,fetcher=fetch){
  let bytes;try{bytes=await qaMediaRead(request.body,type[2]);}catch{return qaMediaReply({error:"Archivo demasiado grande"},413);}
  if(!qaMediaSignature(bytes,mime))return qaMediaReply({error:"Contenido incompatible con formato"},415);
  let content;try{content=qaMediaBase64(bytes);}catch{return qaMediaReply({error:"Codificación nativa no disponible"},503);}
+ const probe=await qaMediaProbe(env,fetcher);
+ if(!probe.connected)return qaMediaReply(probe,502);
  const id=crypto.randomUUID(),key=qaMediaPath(id,mime);
  try{
   // Reservation is atomic. Pending entries count against the cap even if the remote write fails.
@@ -66,7 +83,7 @@ export async function qaMediaRoute(request,env,owner,fetcher=fetch){
  try{
   const r=await fetcher(QA_MEDIA_REPO+key,{method:"PUT",redirect:"error",headers:{...qaMediaHeaders(env),"Content-Type":"application/json"},body:JSON.stringify({message:"Bellaquitas QA media draft "+id,content,branch:"main"})});
   const ok=r.status===201;await r.body?.cancel();
-  if(!ok)return qaMediaReply({error:"Subida no confirmada; borrador pendiente"},502);
+  if(!ok)return qaMediaReply({...qaMediaFailure(r.status),error:"Subida no confirmada; borrador pendiente"},502);
   const done=await env.DB.prepare("UPDATE qa_media_drafts SET status='ready' WHERE id=? AND owner_id=? AND status='pending'").bind(id,owner.id).run();
   if(done.meta?.changes!==1)return qaMediaReply({error:"Subida pendiente de conciliación"},503);
   return qaMediaReply({ok:true,id,draft:true},201);
