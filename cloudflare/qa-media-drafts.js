@@ -28,13 +28,13 @@ function qaMediaHeaders(env,accept="application/vnd.github+json"){
  return {"Authorization":"Bearer "+String(env.GITHUB_MEDIA_TOKEN||"").trim(),"Accept":accept,"X-GitHub-Api-Version":"2022-11-28","User-Agent":"Bellaquitas-Moments-QA"};
 }
 function qaMediaFailure(status){
- const reason=status===401?"invalid_token":status===403?"access_denied":status===404?"not_found":status===429?"rate_limited":"upstream";
+ const reason=status>=300&&status<400?"upstream":status===401?"invalid_token":status===403?"access_denied":status===404?"not_found":status===429?"rate_limited":"upstream";
  return {connected:false,reason,upstreamStatus:status,error:"GitHub no ha autorizado la operación"};
 }
 export async function qaMediaProbe(env,fetcher=fetch){
  if(typeof env.GITHUB_MEDIA_TOKEN!=="string"||!env.GITHUB_MEDIA_TOKEN.trim())return {connected:false,reason:"missing_token",error:"Credencial multimedia no configurada"};
  try{
-  const r=await fetcher(QA_MEDIA_REPO+"albums/index.json?ref=main",{method:"GET",redirect:"error",headers:qaMediaHeaders(env,"application/vnd.github.raw+json")});
+  const r=await fetcher(QA_MEDIA_REPO+"albums/index.json?ref=main",{method:"GET",redirect:"manual",headers:qaMediaHeaders(env,"application/vnd.github.raw+json")});
   if(!r.ok){await r.body?.cancel();return qaMediaFailure(r.status);}
   try{const bytes=await qaMediaRead(r.body,65536),data=JSON.parse(new TextDecoder().decode(bytes));
    if(data.version!==1||!Array.isArray(data.albums))throw Error("index");
@@ -55,7 +55,7 @@ export async function qaMediaRoute(request,env,owner,fetcher=fetch){
   const id=u.searchParams.get("id")||"";if(!QA_MEDIA_ID.test(id))return qaMediaReply({error:"Archivo no válido"},400);
   try{const row=await env.DB.prepare("SELECT id,mime,bytes FROM qa_media_drafts WHERE id=? AND owner_id=? AND status='ready'").bind(id,owner.id).first();
    const key=row&&qaMediaPath(row.id,row.mime);if(!key||!Number.isInteger(row.bytes)||row.bytes<1||row.bytes>QA_MEDIA_TYPES[row.mime][2])return qaMediaReply({error:"Archivo no encontrado"},404);
-   const r=await fetcher(QA_MEDIA_REPO+key+"?ref=main",{redirect:"error",headers:qaMediaHeaders(env,"application/vnd.github.raw+json")});
+   const r=await fetcher(QA_MEDIA_REPO+key+"?ref=main",{redirect:"manual",headers:qaMediaHeaders(env,"application/vnd.github.raw+json")});
    if(!r.ok){await r.body?.cancel();return qaMediaReply({error:"Archivo no disponible"},502);}
    const bytes=await qaMediaRead(r.body,row.bytes);if(bytes.length!==row.bytes||!qaMediaSignature(bytes,row.mime))return qaMediaReply({error:"Archivo inválido"},502);
    return new Response(bytes,{headers:{"Content-Type":row.mime,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Content-Disposition":"inline","Content-Security-Policy":"default-src 'none'; sandbox","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow","Cross-Origin-Resource-Policy":"same-origin"}});
@@ -81,7 +81,7 @@ export async function qaMediaRoute(request,env,owner,fetcher=fetch){
   if(r.meta?.changes!==1)return qaMediaReply({error:"Límite de borradores alcanzado"},429);
  }catch{return qaMediaReply({error:"Inventario no disponible"},503);}
  try{
-  const r=await fetcher(QA_MEDIA_REPO+key,{method:"PUT",redirect:"error",headers:{...qaMediaHeaders(env),"Content-Type":"application/json"},body:JSON.stringify({message:"Bellaquitas QA media draft "+id,content,branch:"main"})});
+  const r=await fetcher(QA_MEDIA_REPO+key,{method:"PUT",redirect:"manual",headers:{...qaMediaHeaders(env),"Content-Type":"application/json"},body:JSON.stringify({message:"Bellaquitas QA media draft "+id,content,branch:"main"})});
   const ok=r.status===201;await r.body?.cancel();
   if(!ok)return qaMediaReply({...qaMediaFailure(r.status),error:"Subida no confirmada; borrador pendiente"},502);
   const done=await env.DB.prepare("UPDATE qa_media_drafts SET status='ready' WHERE id=? AND owner_id=? AND status='pending'").bind(id,owner.id).run();

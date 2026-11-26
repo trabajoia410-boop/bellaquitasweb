@@ -385,7 +385,7 @@ test("GitHub media: solo titular, solo GET, secreto no expuesto y lectura de ín
   globalThis.fetch=async (target,options)=>{
    count++;assert.equal(target,"https://api.github.com/repos/trabajoia410-boop/bellaquitas-media/contents/albums/index.json?ref=main");
    assert.equal(options.headers.Authorization,"Bearer "+token);
-   assert.equal(options.method,"GET");assert.equal(options.redirect,"error");
+   assert.equal(options.method,"GET");assert.equal(options.redirect,"manual");
    return new Response(JSON.stringify({version:1,albums:[]}));
   };
   assert.equal((await qaOwnerPortalRoute(request(url),cfg,outsider)).status,403);

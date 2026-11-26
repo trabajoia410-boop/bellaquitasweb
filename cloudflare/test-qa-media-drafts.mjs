@@ -30,7 +30,7 @@ test("upload reserves quota then writes only fixed private path; never returns t
  const db={prepare(sql){return {bind(...args){statements.push({sql,args});return {async run(){return {meta:{changes:1}};}};}};}};
  let called=0;
  const good=()=>new Response(JSON.stringify({version:1,albums:[]}));
- const fake=async(url,opt)=>{if(opt.method==="GET"){assert.match(url,/albums\/index\.json\?ref=main$/);return good();}called++;assert.match(url,/^https:\/\/api\.github\.com\/repos\/trabajoia410-boop\/bellaquitas-media\/contents\/fotos\/qa-[a-f0-9-]+\.png$/);assert.equal(opt.method,"PUT");assert.equal(opt.redirect,"error");assert.equal(JSON.parse(opt.body).branch,"main");return new Response(null,{status:201});};
+ const fake=async(url,opt)=>{if(opt.method==="GET"){assert.match(url,/albums\/index\.json\?ref=main$/);return good();}called++;assert.match(url,/^https:\/\/api\.github\.com\/repos\/trabajoia410-boop\/bellaquitas-media\/contents\/fotos\/qa-[a-f0-9-]+\.png$/);assert.equal(opt.method,"PUT");assert.equal(opt.redirect,"manual");assert.equal(JSON.parse(opt.body).branch,"main");return new Response(null,{status:201});};
  const res=await qaMediaRoute(upload(),{...env,DB:db},owner,fake);
  assert.equal(res.status,201);assert.equal(called,1);assert.equal(statements.length,2);
  assert.match(statements[0].sql,/COUNT\(\*\).*<20/);assert.match(statements[1].sql,/status='ready'/);
@@ -51,4 +51,10 @@ test("connection identifies permission and token failures before database reserv
  }
  assert.equal((await qaMediaProbe({...env,GITHUB_MEDIA_TOKEN:" "},noFetch)).reason,"missing_token");
  assert.equal((await qaMediaProbe(env,noFetch)).reason,"network");
+});
+
+test("Workers-compatible manual redirects never follow redirects or disclose credentials",async()=>{
+ const result=await qaMediaProbe(env,async(url,opt)=>{assert.equal(opt.redirect,"manual");return new Response(null,{status:302,headers:{Location:"https://example.invalid"}});});
+ assert.equal(result.connected,false);assert.equal(result.upstreamStatus,302);
+ assert.doesNotMatch(JSON.stringify(result),/example.invalid|synthetic-test-only/);
 });
