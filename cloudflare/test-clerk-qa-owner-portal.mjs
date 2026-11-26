@@ -505,3 +505,38 @@ test("LFS readiness is owner-only and never enables media transfers by configura
  const data=await response.json();assert.equal(data.enabled,false);assert.equal(data.target_video_bytes,300000000);assert.equal(data.reason,"billing_unverified");assert.equal(data.local_reserved_storage,0);
  const html=await (await qaOwnerPortalRoute(request("/administracion/"),env,signed)).text();assert.match(html,/id="qa-lfs-status"/);assert.match(html,/id="qa-lfs-storage"/);
 });
+
+test("real SQLite: verified member identity, scoped reversible access, protected admins",async()=>{
+ const {DatabaseSync}=await import("node:sqlite");
+ const {readFileSync}=await import("node:fs");
+ const sqlite=new DatabaseSync(":memory:");sqlite.exec("PRAGMA foreign_keys=ON");
+ sqlite.exec("CREATE TABLE profiles(id TEXT PRIMARY KEY,name TEXT,role TEXT,member_code TEXT,points INTEGER,lifetime_points INTEGER,visits INTEGER); CREATE TABLE auth_clerk_owner_admins(profile_id TEXT,clerk_user_id TEXT,evidence_type TEXT); CREATE TABLE auth_clerk_links(profile_id TEXT,clerk_user_id TEXT,evidence_provider TEXT,evidence_subject TEXT,link_method TEXT,verified_at TEXT); CREATE TABLE auth_identity_links(profile_id TEXT,provider TEXT,provider_subject TEXT)");
+ sqlite.exec(readFileSync(new URL("./qa-member-access.sql",import.meta.url),"utf8"));
+ const ins=sqlite.prepare("INSERT INTO profiles VALUES (?,?,?,?,?,?,?)");
+ ins.run(profile.id,"Owner","admin","A",0,0,0);ins.run("member-test","Member","socio","B",123,123,2);ins.run("admin-other","Admin","admin","C",5,5,0);ins.run("unlinked-test","Unlinked","socio","D",0,0,0);
+ sqlite.prepare("INSERT INTO auth_clerk_owner_admins VALUES(?,?,?)").run(profile.id,ownerId,"clerk_recent_verified_session");
+ sqlite.prepare("INSERT INTO auth_clerk_links VALUES(?,?,?,?,?,?)").run("member-test","user_Another123456789012345","google","fixture-proof","migration_confirmed","2026-11-26");
+ sqlite.prepare("INSERT INTO auth_identity_links VALUES(?,?,?)").run("member-test","google","fixture-proof");
+ const DB={prepare(sql){const stmt=sqlite.prepare(sql);const bound=(...args)=>({async first(){return stmt.get(...args)||null;},async all(){return {results:stmt.all(...args)};},async run(){return {meta:{changes:Number(stmt.run(...args).changes)}};}});return {...bound(),bind:bound};}};
+ const cfg={...env,DB};
+ const me="/v1/qa/member/me",access="/v1/qa/owner/member-access";
+ const change=(id,blocked,verify=signed,origin=ORIGIN,confirm=true)=>qaOwnerPortalRoute(request(access,{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({member_id:id,blocked,reason:"QA test reason",confirm})}),cfg,verify);
+ try{
+  const before=await qaOwnerPortalRoute(request(me),cfg,outsider);assert.equal(before.status,200);assert.deepEqual((await before.json()).profile,{name:"Member",role:"socio"});
+  assert.equal((await qaOwnerPortalRoute(request(me),cfg,async()=>null)).status,401);
+  assert.equal((await qaOwnerPortalRoute(request(me),cfg,async()=>({subject:"user_Unlinked1234567890"}))).status,403);
+  assert.equal((await change("member-test",true,outsider)).status,403);
+  assert.equal((await change("member-test",true,signed,"https://evil.invalid")).status,403);
+  assert.equal((await change("member-test",true,signed,ORIGIN,false)).status,400);
+  assert.equal((await change(profile.id,true)).status,403);assert.equal((await change("admin-other",true)).status,403);
+  assert.equal((await change("member-test",true)).status,200);
+  assert.equal((await qaOwnerPortalRoute(request(me),cfg,outsider)).status,403);
+  assert.equal((await qaOwnerPortalRoute(request("/v1/qa/member/media-items"),cfg,outsider)).status,403);
+  assert.equal((await qaOwnerPortalRoute(request("/v1/qa/member/media-file?id=12345678-1234-1234-1234-123456789012"),cfg,outsider)).status,403);
+  assert.equal((await change("member-test",false)).status,200);
+  assert.equal((await qaOwnerPortalRoute(request(me),cfg,outsider)).status,200);
+  assert.equal(sqlite.prepare("SELECT points FROM profiles WHERE id=?").get("member-test").points,123);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM profiles").get().n,4);
+  assert.equal((await qaOwnerPortalRoute(request("/v1/qa/owner/me"),cfg,signed)).status,200);
+ }finally{sqlite.close();}
+});
