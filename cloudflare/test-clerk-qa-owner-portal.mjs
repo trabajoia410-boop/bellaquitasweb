@@ -261,13 +261,13 @@ test("Administrador puede ver conteos reales y propuestas sin acceso de terceros
  const sqlSeen=[];
  const rosterEnv={...env,DB:{prepare(sql){
   sqlSeen.push(sql);
-  if(sql.includes("auth_clerk_owner_admins"))return {bind(){return {async first(){return profile;}}}};
+  if(sql.includes("auth_clerk_owner_admins")&&!sql.includes("LEFT JOIN qa_role_drafts"))return {bind(){return {async first(){return profile;}}}};
   if(sql.startsWith("SELECT role, COUNT(*)"))return {async all(){return {results:[
    {role:"admin",n:3},{role:"socio",n:4},{role:"puerta",n:1}
   ]}}};
   if(sql.includes("LEFT JOIN qa_role_drafts"))return {async all(){return {results:[
-   {id:"historico-1234",name:"Miembro test",role:"socio",points:10,visits:2,proposed_role:null},
-   {id:profile.id,name:profile.name,role:"admin",points:0,visits:0,proposed_role:null}
+   {id:"historico-1234",name:"Miembro test",role:"socio",points:10,visits:2,proposed_role:null,clerk_linked:0,qa_blocked:1},
+   {id:profile.id,name:profile.name,role:"admin",points:0,visits:0,proposed_role:null,clerk_linked:1,qa_blocked:0}
   ]}}};
   throw Error("Unexpected query "+sql);
  }}};
@@ -283,6 +283,7 @@ test("Administrador puede ver conteos reales y propuestas sin acceso de terceros
  assert.equal(data.users[1].own,true);
  assert.equal(data.users[0].email,undefined);
  assert.equal(data.users[0].role,"socio");
+ assert.equal(data.users[0].qa_blocked,true);assert.equal(data.users[1].clerk_linked,true);
  assert.ok(sqlSeen.every(q=>!q.includes("UPDATE profiles")));
 });
 test("Guardar rango es solo borrador QA y nunca modifica profiles.role",async()=>{
