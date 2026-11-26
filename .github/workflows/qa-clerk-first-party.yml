@@ -14,6 +14,8 @@ on:
       - "cloudflare/test-qa-media-drafts.mjs"
       - "cloudflare/qa-lfs-policy.js"
       - "cloudflare/test-qa-lfs-policy.mjs"
+      - "cloudflare/qa-lfs-transport.js"
+      - "cloudflare/test-qa-lfs-transport.mjs"
       - "cloudflare/studio-sandbox.js"
       - "cloudflare/test-studio-sandbox.mjs"
       - "cloudflare/test-clerk-qa-owner-portal.mjs"
@@ -32,6 +34,8 @@ on:
       - "cloudflare/test-qa-media-drafts.mjs"
       - "cloudflare/qa-lfs-policy.js"
       - "cloudflare/test-qa-lfs-policy.mjs"
+      - "cloudflare/qa-lfs-transport.js"
+      - "cloudflare/test-qa-lfs-transport.mjs"
       - "cloudflare/studio-sandbox.js"
       - "cloudflare/test-studio-sandbox.mjs"
       - "cloudflare/test-clerk-qa-owner-portal.mjs"
@@ -53,4 +57,4 @@ jobs:
         with:
           node-version: "22"
       - name: Asegurar dominio propio, bloqueo de escrituras y vinculación segura
-        run: node --test cloudflare/test-clerk-first-party-qa.mjs cloudflare/test-clerk-qa-owner-portal.mjs cloudflare/test-studio-sandbox.mjs cloudflare/test-shotgun-qa-config.mjs cloudflare/test-qa-media-drafts.mjs cloudflare/test-qa-lfs-policy.mjs
+        run: node --test cloudflare/test-clerk-first-party-qa.mjs cloudflare/test-clerk-qa-owner-portal.mjs cloudflare/test-studio-sandbox.mjs cloudflare/test-shotgun-qa-config.mjs cloudflare/test-qa-media-drafts.mjs cloudflare/test-qa-lfs-policy.mjs cloudflare/test-qa-lfs-transport.mjs
