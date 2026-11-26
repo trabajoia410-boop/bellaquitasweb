@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {qaMediaRoute,qaMediaSignature,qaMediaProbe} from "./qa-media-drafts.js";
+import {qaMediaRoute,qaMediaSignature,qaMediaProbe,qaMediaPublishedRoute} from "./qa-media-drafts.js";
 const root="https://pruebas.bellaquitas.fr/v1/qa/owner/";
 const png=new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1]);
 const owner={id:"owner-qa",role:"admin"};
@@ -77,4 +77,26 @@ test("delete: explicit confirmation, owner scope, safe exact path and SHA",async
  assert.equal((await qaMediaRoute(del(),{...env,DB},owner,changed)).status,409);assert.equal(removed,1);
  const absent=async()=>new Response(JSON.stringify([{path:"fotos/README.md",type:"file",size:10,sha}]));
  assert.equal((await qaMediaRoute(del(),{...env,DB},owner,absent)).status,200);assert.equal(removed,2);
+});
+
+test("album publication snapshots only ready owner files; withdrawal leaves originals",async()=>{
+ const calls=[];const DB={prepare(sql){return {bind(...args){calls.push({sql,args});return {async run(){return {meta:{changes:2}};}};}};}};
+ const make=(publish,confirm=true,origin="https://pruebas.bellaquitas.fr")=>request("media-publish",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({album:"Fiesta",publish,confirm})});
+ assert.equal((await qaMediaRoute(make(true,false),{...env,DB},owner,noFetch)).status,400);
+ assert.equal((await qaMediaRoute(make(true,true,"https://other.invalid"),{...env,DB},owner,noFetch)).status,403);
+ assert.equal((await qaMediaRoute(make(true),{...env,DB},{...owner,role:"socio"},noFetch)).status,403);
+ const r=await qaMediaRoute(make(true),{...env,DB},owner,noFetch);assert.equal(r.status,200);assert.equal((await r.json()).changed,2);
+ assert.match(calls[0].sql,/INSERT OR IGNORE INTO qa_media_publications/);assert.match(calls[0].sql,/status='ready'/);assert.deepEqual(calls[0].args,[owner.id,"Fiesta"]);
+ const w=await qaMediaRoute(make(false),{...env,DB},owner,noFetch);assert.equal(w.status,200);assert.match(calls[1].sql,/^DELETE FROM qa_media_publications/);
+ assert.equal(calls.length,2);
+});
+test("published gallery never returns drafts or accesses GitHub for unpublished files",async()=>{
+ const member={id:"member-qa",role:"socio"},id="12345678-1234-1234-1234-123456789012";
+ const req=(s,o)=>new Request("https://pruebas.bellaquitas.fr/v1/qa/member/"+s,o);
+ const DB={prepare(sql){assert.match(sql,/JOIN qa_media_drafts/);assert.match(sql,/qa_media_publications/);assert.match(sql,/d.status='ready'/);return {async all(){return {results:[]};},bind(value){assert.equal(value,id);return {async first(){return null;}};}};}};
+ assert.equal((await qaMediaPublishedRoute(req("media-items"),{...env,DB},null,noFetch)).status,403);
+ assert.equal((await qaMediaPublishedRoute(req("media-items"),{...env,DB,SITE_MODE:"production"},member,noFetch)).status,403);
+ const r=await qaMediaPublishedRoute(req("media-items"),{...env,DB},member,noFetch);assert.deepEqual(await r.json(),{items:[]});
+ assert.equal((await qaMediaPublishedRoute(req("media-file?id="+id),{...env,DB},member,noFetch)).status,404);
+ assert.equal((await qaMediaPublishedRoute(req("media-items",{method:"POST"}),{...env,DB},member,noFetch)).status,405);
 });

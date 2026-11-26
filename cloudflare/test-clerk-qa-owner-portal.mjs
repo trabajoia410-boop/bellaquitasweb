@@ -480,3 +480,17 @@ test("Moments: accepts 25 MB photo selection, optimizes locally, and keeps large
  assert.equal(result.size,800000);assert.equal(result.type,"image/webp");assert.equal(closed,1);assert.equal(drawn,1);
  await assert.rejects(prepare({type:"image/jpeg",size:25000001}));
 });
+
+test("Moments member page is an empty shell until verified identity, independent of owner admin",async()=>{
+ const page=await qaOwnerPortalRoute(request("/moments/"),env,signed);
+ assert.equal(page.status,200);assert.match(page.headers.get("cache-control"),/no-store/);
+ const html=await page.text();assert.match(html,/id="moments-member-grid"><\/div>/);
+ assert.doesNotMatch(html,/data-admin-view=/);
+ assert.equal((await qaOwnerPortalRoute(request("/v1/qa/member/media-items"),env,async()=>null)).status,401);
+ let queries=[];const DB={prepare(sql){queries.push(sql);return {bind(){return {async first(){return null;}};}};}};
+ assert.equal((await qaOwnerPortalRoute(request("/v1/qa/member/media-items"),{...env,DB},outsider)).status,403);
+ assert.match(queries[0],/auth_identity_links proof/);
+ const linkedDB={prepare(sql){return {bind(){return {async first(){return {id:"member-qa",role:"socio"};}};},async all(){return {results:[]};}};}};
+ const linked=await qaOwnerPortalRoute(request("/v1/qa/member/media-items"),{...env,DB:linkedDB},outsider);
+ assert.equal(linked.status,200);assert.deepEqual(await linked.json(),{items:[]});
+});
