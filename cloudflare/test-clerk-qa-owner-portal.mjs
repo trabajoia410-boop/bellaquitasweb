@@ -449,3 +449,17 @@ test("Entradas: ruta y menú propios; configuración Shotgun solo titular y sin 
  assert.match(html,/data-page-link="tickets"/);assert.match(html,/data-admin-view="tickets"/);
  assert.match(html,/id="bf-premium-styles"/);assert.doesNotMatch(html,/"weight"\s*:\s*\d+/);
 });
+
+test("Checkout remains in Bellaquitas and history stays unverified until API connection",async()=>{
+ const html=await (await qaOwnerPortalRoute(request("/entradas/"),env,signed)).text();
+ assert.match(html,/<button type="button" id="qa-ticket-event" disabled/);
+ assert.match(html,/<dialog id="qa-ticket-checkout"/);
+ assert.match(html,/id="qa-ticket-widget-slot"/);
+ assert.doesNotMatch(html,/<a id="qa-ticket-event"/);
+ assert.match(html,/href="\/perfil\/#ticket-history"/);
+ assert.match(html,/id="qa-tickets-purchased">—<\/strong>/);
+ assert.match(html,/id="qa-ticket-points">—<\/strong>/);
+ assert.doesNotMatch(html,/<iframe[^>]*src="https:\/\/shotgun\.live/);
+ const config=await (await qaOwnerPortalRoute(request("/v1/qa/owner/ticket-config"),env,signed)).json();
+ assert.equal(config.widget_enabled,false);assert.equal(config.orders_synced,false);assert.equal(config.sales_enabled,false);
+});
