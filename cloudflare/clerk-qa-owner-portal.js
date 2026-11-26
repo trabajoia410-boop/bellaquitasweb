@@ -1048,10 +1048,68 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  ];
  return html.join("").replace("</head>",'<style id="bf-premium-styles">'+BF_PREMIUM_CSS+'</style></head>').replace("</body>",'<script nonce="'+nonce+'" id="bf-premium-script">'+BF_PREMIUM_JS+'</script></body>');
 }
+function momentsMemberBrowser(){
+ const root=document.getElementById("moments-member-grid"),status=document.getElementById("moments-member-status");
+ const fr=(()=>{try{return localStorage.getItem("bellaquitas-lang")==="fr";}catch{return false;}})();
+ const l=(es,f)=>fr?f:es;
+ document.documentElement.lang=fr?"fr":"es";
+ document.getElementById("moments-member-back").textContent=l("Volver a Bellaquitas","Retour à Bellaquitas");
+ document.getElementById("moments-member-intro").textContent=l("Álbumes publicados para socios verificados.","Albums publiés pour les membres vérifiés.");
+ const urls=new Set();window.addEventListener("pagehide",()=>{for(const u of urls)URL.revokeObjectURL(u);urls.clear();});
+ async function start(){
+  try{
+   const clerk=window.Clerk;if(!clerk)throw Error("clerk");
+   if(window.__internal_ClerkUICtor)await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});else await clerk.load();
+   if(!clerk.isSignedIn){status.textContent=l("Inicia sesión para ver los álbumes.","Connectez-vous pour voir les albums.");document.getElementById("moments-member-login").hidden=false;return;}
+   async function load(path){const jwt=await clerk.session?.getToken();if(!jwt)throw Error("token");return fetch(path,{headers:{Authorization:"Bearer "+jwt},credentials:"omit",cache:"no-store"});}
+   const res=await load("/v1/qa/member/media-items");
+   if(res.status===403){status.textContent=l("Tu cuenta todavía no está vinculada como socio verificado.","Votre compte n’est pas encore lié comme membre vérifié.");return;}
+   if(!res.ok)throw Error("gallery");
+   const data=await res.json(),groups=new Map();
+   status.textContent=data.items?.length?"":l("Todavía no hay álbumes publicados.","Aucun album publié pour le moment.");
+   for(const file of data.items||[]){
+    let group=groups.get(file.album);if(!group){group=document.createElement("section");const h=document.createElement("h2");h.textContent=file.album;group.append(h);root.append(group);groups.set(file.album,group);}
+    const item=document.createElement("article"),button=document.createElement("button");button.type="button";button.textContent=file.mime==="video/mp4"?l("Reproducir vídeo","Lire la vidéo"):l("Ver fotografía","Voir la photo");item.append(button);group.append(item);
+    button.addEventListener("click",async()=>{button.disabled=true;try{
+     const response=await load("/v1/qa/member/media-file?id="+encodeURIComponent(file.id));if(!response.ok||response.headers.get("content-type")!==file.mime)throw Error("media");
+     const blob=await response.blob();if(blob.size!==file.bytes)throw Error("size");
+     const src=URL.createObjectURL(blob);urls.add(src);const media=document.createElement(file.mime==="video/mp4"?"video":"img");media.src=src;if(file.mime==="video/mp4"){media.controls=true;media.playsInline=true;}else media.alt=file.album;item.replaceChildren(media);
+    }catch{button.disabled=false;button.textContent=l("Archivo no disponible. Reintentar","Fichier indisponible. Réessayer");}});
+   }
+  }catch{status.textContent=l("No se pudo cargar la galería. Inténtalo de nuevo.","Impossible de charger la galerie. Réessayez.");}
+ }
+ void start();
+}
+function momentsMemberPage(nonce){
+ return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Bellaquitas Moments</title><style>body{margin:0;background:#130b15;color:#f8eadd;font:16px/1.5 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:28px 20px}h1{font-size:clamp(2rem,7vw,4rem);color:#e8c68e}a{color:#e8c68e}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:28px 0}section h2{grid-column:1/-1}article{background:#251727;border:1px solid #694c48;border-radius:20px;padding:14px}img,video{width:100%;border-radius:12px;display:block}button{background:#e8c68e;color:#19121f;padding:12px 18px;font:inherit;border:0;border-radius:12px;font-weight:700}</style><script defer crossorigin="anonymous" src="https://clerk.bellaquitas.fr/npm/@clerk/ui@1/dist/ui.browser.js"></script><script defer crossorigin="anonymous" data-clerk-publishable-key="pk_live_Y2xlcmsuYmVsbGFxdWl0YXMuZnIk" src="https://clerk.bellaquitas.fr/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script></head><body><main><a id="moments-member-back" href="/espejo/">Volver a Bellaquitas</a><h1>Bellaquitas Moments</h1><p id="moments-member-intro">Álbumes publicados para socios verificados.</p><p id="moments-member-status" role="status">…</p><a id="moments-member-login" hidden href="/acceso/">Acceso / Connexion</a><div id="moments-member-grid"></div></main><script nonce="'+nonce+'">document.addEventListener("DOMContentLoaded",'+momentsMemberBrowser.toString()+');</script></body></html>';
+}
+
 export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  const url=new URL(request.url);
  if(url.origin!==QA_OWNER_ORIGIN)return null; // No interceptar el panel antiguo ni produccion.
  const path=url.pathname;
+ if(path==="/moments/"||["/v1/qa/member/media-items","/v1/qa/member/media-file"].includes(path)){
+  if(!ownerReady(request,env))return ownerReply({error:"No disponible"},404);
+  if(path==="/moments/"){
+   if(!["GET","HEAD"].includes(request.method))return ownerReply({error:"Método no permitido"},405);
+   const nonce=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
+   const csp=["default-src 'none'","script-src 'self' 'nonce-"+nonce+"' https://clerk.bellaquitas.fr","style-src 'self' 'unsafe-inline' https://clerk.bellaquitas.fr","connect-src 'self' https://clerk.bellaquitas.fr https://accounts.bellaquitas.fr","frame-src https://clerk.bellaquitas.fr https://accounts.bellaquitas.fr","img-src 'self' data: blob: https:","media-src 'self' blob:","font-src 'self' data: https:","base-uri 'none'","frame-ancestors 'none'","form-action 'none'"].join("; ");
+   return new Response(request.method==="HEAD"?null:momentsMemberPage(nonce),{headers:{...QA_OWNER_HEADERS,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":csp}});
+  }
+  if(request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
+  let member;
+  try{
+   const signed=await verify(request,{...env,CLERK_ISSUER:"https://clerk.bellaquitas.fr",CLERK_ALLOWED_ORIGIN:QA_OWNER_ORIGIN});
+   if(!signed)return ownerReply({error:"Sesión requerida"},401);
+   if(signed.subject===env.CLERK_OWNER_USER_ID){
+    member=await env.DB.prepare("SELECT p.id,p.role FROM auth_clerk_owner_admins b JOIN profiles p ON p.id=b.profile_id WHERE b.clerk_user_id=? AND b.evidence_type='clerk_recent_verified_session' AND p.role='admin' LIMIT 1").bind(signed.subject).first();
+   }else{
+    member=await env.DB.prepare("SELECT p.id,p.role FROM auth_clerk_links l JOIN profiles p ON p.id=l.profile_id JOIN auth_identity_links proof ON proof.profile_id=l.profile_id AND proof.provider=l.evidence_provider AND proof.provider_subject=l.evidence_subject WHERE l.clerk_user_id=? AND l.link_method='migration_confirmed' AND l.verified_at IS NOT NULL LIMIT 1").bind(signed.subject).first();
+   }
+  }catch{return ownerReply({error:"Vinculación no disponible"},503);}
+  if(!member)return ownerReply({error:"Socio no verificado"},403);
+  return qaMediaPublishedRoute(request,env,member);
+ }
  if(path==="/premium/"){
   // Compatibilidad con enlaces antiguos: Premium ya no existe en la cuenta.
   return new Response(null,{status:302,headers:{"Location":"/mi-cuenta/","Cache-Control":"no-store"}});
