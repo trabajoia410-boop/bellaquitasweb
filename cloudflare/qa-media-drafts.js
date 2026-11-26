@@ -42,12 +42,34 @@ export async function qaMediaProbe(env,fetcher=fetch){
   }catch{return {connected:false,reason:"invalid_index",error:"Índice inválido"};}
  }catch{return {connected:false,reason:"network",error:"Conexión multimedia no disponible"};}
 }
+// Member access is authorized by the caller using verified Clerk-to-profile linkage.
+export async function qaMediaPublishedRoute(request,env,member,fetcher=fetch){
+ const url=new URL(request.url),path=url.pathname;
+ if(env.SITE_MODE!=="staging"||env.STAGING_MUTATIONS!=="disabled"||env.ALLOW_NEW_ACCOUNTS!=="no"||url.origin!=="https://pruebas.bellaquitas.fr"||!member?.id||!["admin","socio","puerta"].includes(member.role))return qaMediaReply({error:"No disponible"},403);
+ if(request.method!=="GET")return qaMediaReply({error:"Método no permitido"},405);
+ if(path==="/v1/qa/member/media-items"){
+  try{const r=await env.DB.prepare("SELECT d.id,d.album,d.mime,d.bytes,p.published_at FROM qa_media_publications p JOIN qa_media_drafts d ON d.id=p.media_id AND d.owner_id=p.owner_id WHERE d.status='ready' ORDER BY p.published_at DESC,d.id LIMIT 20").all();return qaMediaReply({items:r.results||[]});}catch{return qaMediaReply({error:"Galería no disponible"},503);}
+ }
+ if(path!=="/v1/qa/member/media-file")return qaMediaReply({error:"No disponible"},404);
+ const id=url.searchParams.get("id")||"";if(!QA_MEDIA_ID.test(id))return qaMediaReply({error:"Archivo inválido"},400);
+ if(!env.GITHUB_MEDIA_TOKEN)return qaMediaReply({error:"Conexión no disponible"},503);
+ try{
+  const row=await env.DB.prepare("SELECT d.id,d.mime,d.bytes FROM qa_media_publications p JOIN qa_media_drafts d ON d.id=p.media_id AND d.owner_id=p.owner_id WHERE d.id=? AND d.status='ready'").bind(id).first();
+  const key=row&&qaMediaPath(row.id,row.mime);
+  if(!key||row.id!==id||!Number.isInteger(row.bytes)||row.bytes<1||row.bytes>QA_MEDIA_TYPES[row.mime][2])return qaMediaReply({error:"Archivo no encontrado"},404);
+  const r=await fetcher(QA_MEDIA_REPO+key+"?ref=main",{method:"GET",redirect:"manual",headers:qaMediaHeaders(env,"application/vnd.github.raw+json")});
+  if(!r.ok){await r.body?.cancel();return qaMediaReply({error:"Archivo no disponible"},502);}
+  const bytes=await qaMediaRead(r.body,row.bytes);
+  if(bytes.length!==row.bytes||!qaMediaSignature(bytes,row.mime))return qaMediaReply({error:"Archivo inválido"},502);
+  return new Response(bytes,{headers:{"Content-Type":row.mime,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Content-Disposition":"inline","Content-Security-Policy":"default-src 'none'; sandbox","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow","Cross-Origin-Resource-Policy":"same-origin"}});
+ }catch{return qaMediaReply({error:"Archivo no disponible"},502);}
+}
 export async function qaMediaRoute(request,env,owner,fetcher=fetch){
  const u=new URL(request.url),path=u.pathname;
  if(env.SITE_MODE!=="staging"||env.STAGING_MUTATIONS!=="disabled"||env.ALLOW_NEW_ACCOUNTS!=="no"||u.origin!=="https://pruebas.bellaquitas.fr"||owner?.role!=="admin"||!owner.id)return qaMediaReply({error:"No disponible"},403);
  if(path==="/v1/qa/owner/media-items"){
   if(request.method!=="GET")return qaMediaReply({error:"Método no permitido"},405);
-  try{const r=await env.DB.prepare("SELECT id,album,mime,bytes,status,created_at FROM qa_media_drafts WHERE owner_id=? ORDER BY created_at DESC,id DESC LIMIT 20").bind(owner.id).all();return qaMediaReply({items:r.results||[],draft:true,limits:{photo:1048576,photoSelection:25000000,video:1048576,videoTarget:300000000,largeVideoEnabled:false,items:20,total:10485760}});}catch{return qaMediaReply({error:"Inventario no disponible"},503);}
+  try{const r=await env.DB.prepare("SELECT d.id,d.album,d.mime,d.bytes,d.status,d.created_at,CASE WHEN p.media_id IS NOT NULL THEN 1 ELSE 0 END AS published FROM qa_media_drafts d LEFT JOIN qa_media_publications p ON p.media_id=d.id AND p.owner_id=d.owner_id WHERE d.owner_id=? ORDER BY d.created_at DESC,d.id DESC LIMIT 20").bind(owner.id).all();return qaMediaReply({items:r.results||[],draft:true,limits:{photo:1048576,photoSelection:25000000,video:1048576,videoTarget:300000000,largeVideoEnabled:false,items:20,total:10485760}});}catch{return qaMediaReply({error:"Inventario no disponible"},503);}
  }
  if(path==="/v1/qa/owner/media-file"){
   if(request.method!=="GET")return qaMediaReply({error:"Método no permitido"},405);
@@ -60,6 +82,22 @@ export async function qaMediaRoute(request,env,owner,fetcher=fetch){
    const bytes=await qaMediaRead(r.body,row.bytes);if(bytes.length!==row.bytes||!qaMediaSignature(bytes,row.mime))return qaMediaReply({error:"Archivo inválido"},502);
    return new Response(bytes,{headers:{"Content-Type":row.mime,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Content-Disposition":"inline","Content-Security-Policy":"default-src 'none'; sandbox","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow","Cross-Origin-Resource-Policy":"same-origin"}});
   }catch{return qaMediaReply({error:"Archivo no disponible"},502);}
+ }
+ if(path==="/v1/qa/owner/media-publish"){
+  if(request.method!=="POST")return qaMediaReply({error:"Método no permitido"},405);
+  if(request.headers.get("Origin")!==u.origin||(request.headers.get("Sec-Fetch-Site")&&request.headers.get("Sec-Fetch-Site")!=="same-origin"))return qaMediaReply({error:"Origen no autorizado"},403);
+  if(!/^application\/json(?:;|$)/i.test(request.headers.get("Content-Type")||""))return qaMediaReply({error:"Se requiere JSON"},415);
+  let input;try{input=JSON.parse(new TextDecoder().decode(await qaMediaRead(request.body,1024)));}catch{return qaMediaReply({error:"Solicitud inválida"},400);}
+  if(!input||Object.keys(input).length!==3||input.confirm!==true||typeof input.publish!=="boolean"||typeof input.album!=="string"||!input.album.trim()||input.album.length>80||/[\x00-\x1f\x7f]/.test(input.album))return qaMediaReply({error:"Confirmación o álbum inválido"},400);
+  try{
+   if(input.publish){
+    // Confirm only files already uploaded; subsequent uploads remain drafts.
+    const r=await env.DB.prepare("INSERT OR IGNORE INTO qa_media_publications(media_id,owner_id) SELECT id,owner_id FROM qa_media_drafts WHERE owner_id=? AND album=? AND status='ready'").bind(owner.id,input.album).run();
+    return qaMediaReply({ok:true,published:true,changed:r.meta?.changes||0});
+   }
+   const r=await env.DB.prepare("DELETE FROM qa_media_publications WHERE owner_id=? AND media_id IN (SELECT id FROM qa_media_drafts WHERE owner_id=? AND album=?)").bind(owner.id,owner.id,input.album).run();
+   return qaMediaReply({ok:true,published:false,changed:r.meta?.changes||0});
+  }catch{return qaMediaReply({error:"Publicación no confirmada"},503);}
  }
  if(path==="/v1/qa/owner/media-delete"){
   if(request.method!=="POST")return qaMediaReply({error:"Método no permitido"},405);
