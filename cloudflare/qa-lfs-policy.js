@@ -21,3 +21,27 @@ export function lfsTransferPolicy(env,usage,requested,operation){
  if(operation==="upload"&&usage.storage+requested>LFS_STORAGE_CAP||operation==="download"&&usage.bandwidth+requested>LFS_BANDWIDTH_CAP)return {allowed:false,reason:"quota"};
  return {allowed:true};
 }
+
+// Count all reserved upload bytes, even after deleting a pointer: Git LFS may
+// retain old objects. Count downloads over a rolling 32 days so a month boundary
+// or a short-lived URL cannot undercount the current calendar month.
+export async function lfsReadUsage(db){
+ const row=await db.prepare("SELECT COALESCE(SUM(CASE WHEN operation='upload' THEN bytes ELSE 0 END),0) AS storage,COALESCE(SUM(CASE WHEN operation='download' AND created_at>=datetime('now','-32 days') THEN bytes ELSE 0 END),0) AS bandwidth FROM qa_lfs_reservations").first();
+ if(!row||!Number.isSafeInteger(row.storage)||row.storage<0||!Number.isSafeInteger(row.bandwidth)||row.bandwidth<0)throw Error("usage unavailable");
+ return {storage:row.storage,bandwidth:row.bandwidth};
+}
+export async function lfsReserve(env,owner,id,operation,bytes){
+ if(!owner?.id||owner.role!=="admin"||typeof id!=="string"||!ID.test(id))return {allowed:false,reason:"identity"};
+ // Configuration gates precede all writes. Never infer zero spend from a local counter.
+ const gate=lfsTransferPolicy(env,{storage:0,bandwidth:0},bytes,operation);
+ if(!gate.allowed)return gate;
+ try{
+  const result=await env.DB.prepare("INSERT OR IGNORE INTO qa_lfs_reservations(id,owner_id,operation,bytes) SELECT ?,?,?,? WHERE (SELECT COALESCE(SUM(bytes),0) FROM qa_lfs_reservations WHERE operation='upload')+?<=? AND (SELECT COALESCE(SUM(bytes),0) FROM qa_lfs_reservations WHERE operation='download' AND created_at>=datetime('now','-32 days'))+?<=?").bind(id,owner.id,operation,bytes,operation==="upload"?bytes:0,LFS_STORAGE_CAP,operation==="download"?bytes:0,LFS_BANDWIDTH_CAP).run();
+  return result.meta?.changes===1?{allowed:true}:{allowed:false,reason:"quota_or_duplicate"};
+ }catch{return {allowed:false,reason:"usage_unverified"};}
+}
+// A read-only admin status. The transport is deliberately not exposed yet.
+export async function lfsStatus(env){
+ let usage=null;try{usage=await lfsReadUsage(env.DB);}catch{}
+ return {enabled:false,target_video_bytes:LFS_VIDEO_MAX,storage_cap:LFS_STORAGE_CAP,bandwidth_cap:LFS_BANDWIDTH_CAP,local_reserved_storage:usage?.storage??null,local_reserved_bandwidth:usage?.bandwidth??null,billing_confirmed:env.GITHUB_LFS_BUDGET_CONFIRMED==="yes",transport_verified:env.GITHUB_LFS_TRANSPORT_VERIFIED==="yes",reason:!usage?"usage_unverified":env.GITHUB_LFS_BUDGET_CONFIRMED!=="yes"?"billing_unverified":env.GITHUB_LFS_TRANSPORT_VERIFIED!=="yes"?"transport_unverified":"integration_pending"};
+}
