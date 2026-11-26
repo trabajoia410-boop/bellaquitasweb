@@ -494,3 +494,14 @@ test("Moments member page is an empty shell until verified identity, independent
  const linked=await qaOwnerPortalRoute(request("/v1/qa/member/media-items"),{...env,DB:linkedDB},outsider);
  assert.equal(linked.status,200);assert.deepEqual(await linked.json(),{items:[]});
 });
+
+test("LFS readiness is owner-only and never enables media transfers by configuration alone",async()=>{
+ const route="/v1/qa/owner/lfs-status";
+ assert.equal((await qaOwnerPortalRoute(request(route),env,outsider)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(route,{method:"POST"}),env,signed)).status,405);
+ const DB={prepare(sql){if(sql.includes("qa_lfs_reservations"))return {async first(){return {storage:0,bandwidth:0};}};return env.DB.prepare(sql);}};
+ const response=await qaOwnerPortalRoute(request(route),{...env,DB},signed);
+ assert.equal(response.status,200);assert.match(response.headers.get("cache-control"),/no-store/);
+ const data=await response.json();assert.equal(data.enabled,false);assert.equal(data.target_video_bytes,300000000);assert.equal(data.reason,"billing_unverified");assert.equal(data.local_reserved_storage,0);
+ const html=await (await qaOwnerPortalRoute(request("/administracion/"),env,signed)).text();assert.match(html,/id="qa-lfs-status"/);assert.match(html,/id="qa-lfs-storage"/);
+});
