@@ -1,6 +1,6 @@
 // Private QA uploads to a fixed repo. No public gallery, no credentials returned.
 const QA_MEDIA_REPO="https://api.github.com/repos/trabajoia410-boop/bellaquitas-media/contents/";
-const QA_MEDIA_TYPES=Object.freeze({"image/jpeg":["fotos","jpg",524288],"image/png":["fotos","png",524288],"image/webp":["fotos","webp",524288],"video/mp4":["videos","mp4",1048576]});
+const QA_MEDIA_TYPES=Object.freeze({"image/jpeg":["fotos","jpg",1048576],"image/png":["fotos","png",1048576],"image/webp":["fotos","webp",1048576],"video/mp4":["videos","mp4",1048576]});
 const QA_MEDIA_ID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 function qaMediaReply(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow"}});}
 function qaMediaPath(id,mime){const m=Object.hasOwn(QA_MEDIA_TYPES,mime)?QA_MEDIA_TYPES[mime]:null;return m&&QA_MEDIA_ID.test(id)?m[0]+"/qa-"+id+"."+m[1]:null;}
@@ -47,7 +47,7 @@ export async function qaMediaRoute(request,env,owner,fetcher=fetch){
  if(env.SITE_MODE!=="staging"||env.STAGING_MUTATIONS!=="disabled"||env.ALLOW_NEW_ACCOUNTS!=="no"||u.origin!=="https://pruebas.bellaquitas.fr"||owner?.role!=="admin"||!owner.id)return qaMediaReply({error:"No disponible"},403);
  if(path==="/v1/qa/owner/media-items"){
   if(request.method!=="GET")return qaMediaReply({error:"Método no permitido"},405);
-  try{const r=await env.DB.prepare("SELECT id,album,mime,bytes,status,created_at FROM qa_media_drafts WHERE owner_id=? ORDER BY created_at DESC,id DESC LIMIT 20").bind(owner.id).all();return qaMediaReply({items:r.results||[],draft:true,limits:{photo:524288,video:1048576,items:20,total:10485760}});}catch{return qaMediaReply({error:"Inventario no disponible"},503);}
+  try{const r=await env.DB.prepare("SELECT id,album,mime,bytes,status,created_at FROM qa_media_drafts WHERE owner_id=? ORDER BY created_at DESC,id DESC LIMIT 20").bind(owner.id).all();return qaMediaReply({items:r.results||[],draft:true,limits:{photo:1048576,photoSelection:25000000,video:1048576,videoTarget:300000000,largeVideoEnabled:false,items:20,total:10485760}});}catch{return qaMediaReply({error:"Inventario no disponible"},503);}
  }
  if(path==="/v1/qa/owner/media-file"){
   if(request.method!=="GET")return qaMediaReply({error:"Método no permitido"},405);

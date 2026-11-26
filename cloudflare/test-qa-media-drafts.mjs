@@ -19,8 +19,8 @@ test("media is staging owner only, same origin writes, exact MIME and bounded bo
  assert.equal((await qaMediaRoute(request("media-items"),env,{...owner,role:"socio"},noFetch)).status,403);
  assert.equal((await qaMediaRoute(upload({Origin:"https://evil.test"}),env,owner,noFetch)).status,403);
  assert.equal((await qaMediaRoute(upload({"Content-Type":"image/svg+xml"}),env,owner,noFetch)).status,415);
- assert.equal((await qaMediaRoute(upload({"Content-Length":"524289"}),env,owner,noFetch)).status,413);
- assert.equal((await qaMediaRoute(upload({},new Uint8Array(524289)),env,owner,noFetch)).status,413);
+ assert.equal((await qaMediaRoute(upload({"Content-Length":"1048577"}),env,owner,noFetch)).status,413);
+ assert.equal((await qaMediaRoute(upload({},new Uint8Array(1048577)),env,owner,noFetch)).status,413);
  assert.equal((await qaMediaRoute(upload({},new Uint8Array(20)),env,owner,noFetch)).status,415);
  assert.equal((await qaMediaRoute(request("media-file?id=../../private"),env,owner,noFetch)).status,400);
 });
