@@ -61,6 +61,39 @@ export async function qaMediaRoute(request,env,owner,fetcher=fetch){
    return new Response(bytes,{headers:{"Content-Type":row.mime,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Content-Disposition":"inline","Content-Security-Policy":"default-src 'none'; sandbox","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow","Cross-Origin-Resource-Policy":"same-origin"}});
   }catch{return qaMediaReply({error:"Archivo no disponible"},502);}
  }
+ if(path==="/v1/qa/owner/media-delete"){
+  if(request.method!=="POST")return qaMediaReply({error:"Método no permitido"},405);
+  if(request.headers.get("Origin")!==u.origin||(request.headers.get("Sec-Fetch-Site")&&request.headers.get("Sec-Fetch-Site")!=="same-origin"))return qaMediaReply({error:"Origen no autorizado"},403);
+  if(!env.GITHUB_MEDIA_TOKEN)return qaMediaReply({error:"Conexión no disponible"},503);
+  if(!/^application\/json(?:;|$)/i.test(request.headers.get("Content-Type")||""))return qaMediaReply({error:"Se requiere JSON"},415);
+  let input;try{input=JSON.parse(new TextDecoder().decode(await qaMediaRead(request.body,256)));}catch{return qaMediaReply({error:"Solicitud inválida"},400);}
+  if(!input||Object.keys(input).length!==2||input.confirm!==true||typeof input.id!=="string"||!QA_MEDIA_ID.test(input.id))return qaMediaReply({error:"Confirmación o archivo inválido"},400);
+  const id=input.id;
+  try{
+   const row=await env.DB.prepare("SELECT id,mime,bytes FROM qa_media_drafts WHERE id=? AND owner_id=? AND status='ready'").bind(id,owner.id).first();
+   const key=row&&qaMediaPath(row.id,row.mime);
+   if(!key||row.id!==id)return qaMediaReply({error:"Archivo no encontrado"},404);
+   const folder=key.split("/")[0];
+   // Fetch the directory metadata, not the binary or its base64 representation.
+   const list=await fetcher(QA_MEDIA_REPO+folder+"?ref=main",{method:"GET",redirect:"manual",headers:qaMediaHeaders(env)});
+   if(!list.ok){await list.body?.cancel();return qaMediaReply(qaMediaFailure(list.status),502);}
+   const entries=JSON.parse(new TextDecoder().decode(await qaMediaRead(list.body,262144)));
+   if(!Array.isArray(entries)||entries.length>=1000)return qaMediaReply({error:"Inventario remoto incompleto"},502);
+   const found=entries.filter(item=>item?.path===key);
+   if(found.length>1)return qaMediaReply({error:"Archivo ambiguo"},502);
+   if(found.length===1){
+    const file=found[0];
+    if(file.type!=="file"||file.size!==row.bytes||typeof file.sha!=="string"||!/^[a-f0-9]{40}$/.test(file.sha))return qaMediaReply({error:"El archivo remoto ha cambiado"},409);
+    const deleted=await fetcher(QA_MEDIA_REPO+key,{method:"DELETE",redirect:"manual",headers:{...qaMediaHeaders(env),"Content-Type":"application/json"},body:JSON.stringify({message:"Bellaquitas QA remove media "+id,sha:file.sha,branch:"main"})});
+    const ok=deleted.status===200;await deleted.body?.cancel();
+    if(!ok)return qaMediaReply(qaMediaFailure(deleted.status),502);
+   }
+   // Retry after a successful remote removal can finish a failed DB cleanup.
+   const done=await env.DB.prepare("DELETE FROM qa_media_drafts WHERE id=? AND owner_id=? AND status='ready' AND bytes=? AND mime=?").bind(id,owner.id,row.bytes,row.mime).run();
+   if(done.meta?.changes!==1)return qaMediaReply({error:"No se confirmó la actualización del inventario"},503);
+   return qaMediaReply({ok:true,deleted:true});
+  }catch{return qaMediaReply({error:"Eliminación no confirmada; revisa el inventario"},502);}
+ }
  if(path!=="/v1/qa/owner/media-upload"||request.method!=="POST")return qaMediaReply({error:"Método no permitido"},405);
  if(request.headers.get("Origin")!==u.origin||(request.headers.get("Sec-Fetch-Site")&&request.headers.get("Sec-Fetch-Site")!=="same-origin"))return qaMediaReply({error:"Origen no autorizado"},403);
  if(!env.GITHUB_MEDIA_TOKEN)return qaMediaReply({error:"Conexión no disponible"},503);

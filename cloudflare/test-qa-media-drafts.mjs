@@ -58,3 +58,23 @@ test("Workers-compatible manual redirects never follow redirects or disclose cre
  assert.equal(result.connected,false);assert.equal(result.upstreamStatus,302);
  assert.doesNotMatch(JSON.stringify(result),/example.invalid|synthetic-test-only/);
 });
+
+test("delete: explicit confirmation, owner scope, safe exact path and SHA",async()=>{
+ const id="12345678-1234-1234-1234-123456789012",key="fotos/qa-"+id+".png",sha="a".repeat(40);
+ const del=(input={id,confirm:true},headers={})=>request("media-delete",{method:"POST",headers:{Origin:"https://pruebas.bellaquitas.fr","Content-Type":"application/json",...headers},body:JSON.stringify(input)});
+ const row={id,mime:"image/png",bytes:100};let removed=0,calls=[];
+ const DB={prepare(sql){assert.match(sql,/owner_id=\?/);return {bind(...args){assert.equal(args[0],id);assert.equal(args[1],owner.id);return {async first(){return row;},async run(){removed++;return {meta:{changes:1}};}};}};}};
+ const fake=async(url,opt)=>{calls.push([url,opt.method]);assert.equal(opt.redirect,"manual");if(opt.method==="GET"){assert.equal(url,"https://api.github.com/repos/trabajoia410-boop/bellaquitas-media/contents/fotos?ref=main");return new Response(JSON.stringify([{path:key,type:"file",size:100,sha},{path:"fotos/README.md",type:"file",size:10,sha}]));}assert.equal(opt.method,"DELETE");assert.equal(url,"https://api.github.com/repos/trabajoia410-boop/bellaquitas-media/contents/"+key);assert.equal(JSON.parse(opt.body).sha,sha);assert.equal(JSON.parse(opt.body).branch,"main");return new Response(null,{status:200});};
+ assert.equal((await qaMediaRoute(del({id,confirm:false}),{...env,DB},owner,noFetch)).status,400);
+ assert.equal((await qaMediaRoute(del({id:"../README.md",confirm:true}),{...env,DB},owner,noFetch)).status,400);
+ assert.equal((await qaMediaRoute(del(undefined,{Origin:"https://evil.test"}),{...env,DB},owner,noFetch)).status,403);
+ assert.equal((await qaMediaRoute(del(),{...env,DB},{...owner,role:"socio"},noFetch)).status,403);
+ const result=await qaMediaRoute(del(),{...env,DB},owner,fake);
+ assert.equal(result.status,200);assert.equal((await result.json()).deleted,true);assert.equal(removed,1);assert.equal(calls.length,2);
+ const failed=async(url,opt)=>opt.method==="GET"?new Response(JSON.stringify([{path:key,type:"file",size:100,sha}])):new Response(null,{status:409});
+ assert.equal((await qaMediaRoute(del(),{...env,DB},owner,failed)).status,502);assert.equal(removed,1);
+ const changed=async()=>new Response(JSON.stringify([{path:key,type:"file",size:101,sha}]));
+ assert.equal((await qaMediaRoute(del(),{...env,DB},owner,changed)).status,409);assert.equal(removed,1);
+ const absent=async()=>new Response(JSON.stringify([{path:"fotos/README.md",type:"file",size:10,sha}]));
+ assert.equal((await qaMediaRoute(del(),{...env,DB},owner,absent)).status,200);assert.equal(removed,2);
+});
