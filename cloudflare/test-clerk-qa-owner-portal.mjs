@@ -463,3 +463,20 @@ test("Checkout remains in Bellaquitas and history stays unverified until API con
  const config=await (await qaOwnerPortalRoute(request("/v1/qa/owner/ticket-config"),env,signed)).json();
  assert.equal(config.widget_enabled,false);assert.equal(config.orders_synced,false);assert.equal(config.sales_enabled,false);
 });
+
+test("Moments: accepts 25 MB photo selection, optimizes locally, and keeps large videos disabled",async()=>{
+ const html=await (await qaOwnerPortalRoute(request("/administracion/"),env,signed)).text();
+ assert.match(html,/25000000/);assert.match(html,/300000000/);
+ assert.match(html,/file\.type==="video\/mp4"&&file\.size>1048576/);
+ assert.match(html,/mediaVideoPending/);
+ const start=html.indexOf("async function prepareMomentsPhoto("),end=html.indexOf('$("media-upload-form")?.addEventListener',start);
+ assert.ok(start>=0&&end>start);
+ const vm=await import("node:vm");let closed=0,drawn=0;
+ const canvas={width:0,height:0,getContext(){return {clearRect(){},drawImage(){drawn++;}};},toBlob(cb,format){cb({type:format,size:800000});}};
+ const context={createImageBitmap:async()=>({width:4000,height:3000,close(){closed++;}}),document:{createElement(){return canvas;}}};
+ const prepare=vm.runInNewContext(html.slice(start,end)+"\nprepareMomentsPhoto",context);
+ const small={type:"image/jpeg",size:500000};assert.equal(await prepare(small),small);
+ const big={type:"image/jpeg",size:25000000};const result=await prepare(big);
+ assert.equal(result.size,800000);assert.equal(result.type,"image/webp");assert.equal(closed,1);assert.equal(drawn,1);
+ await assert.rejects(prepare({type:"image/jpeg",size:25000001}));
+});
