@@ -522,3 +522,9 @@ Estado: PREPARACIÓN TÉCNICA COMPLETADA para las tareas realizadas; CIERRE INTE
 - Propietario confirma panel Cloudflare con facturación 0, también diaria; D1 desde principio del mes: 84.017 filas leídas, 3.000 escritas, almacenamiento medio 840,22 KB, total 2,1 MB. Se acepta como evidencia declarada por propietario, no como lectura independiente de factura. No confundir filas D1 con solicitudes Worker. R2 cancelación programada 10/12/2026, pendiente comprobar efecto, sin solicitar capturas repetidas.
 - Se conserva bloqueo integral de facturación hasta evidencia suficiente de ausencia de otros cargos y cancelación efectiva; no cambiar CPU, publicación ni presupuesto. Ningún servicio contratado ni recurso modificado en Cloudflare.
 - Seis workflows de ff14fd1c33fe36b5ad3026e4ff36c5e83c7199a0 completados success (46027373029,46027373002,46027372954,46027372946,46027372794,46027372782). Pendientes reales restantes: custodia separada de copia y clave, conciliación final, presupuesto mensual y CPU, validación de sesión final y candidato exacto, publicación autorizada.
+
+
+## Bloque 5 — custodia del respaldo actual confirmada (27/11/2026)
+
+- Tras entregar nuevamente el respaldo D1 cifrado del 27/11, su clave de recuperación separada y la herramienta HTML, el propietario confirma: «Ya está funciona. Dalo por check, ya». Se da por cumplida la comprobación de custodia y funcionamiento del respaldo actual por declaración directa del propietario. No pedir de nuevo archivos, clave o confirmación de esta tarea.
+- No se accedió al contenido de la clave ni se subieron archivos privados. Esta confirmación no prueba rotación de la clave antigua del 16/11 ni respaldo completo/conciliación del proveedor original; esos controles independientes mantienen su estado. No habilitar publicación ni alterar datos o configuración de Cloudflare.

@@ -1167,7 +1167,18 @@
       "note": "Cloudflare Time Travel bookmarks retrieved read-only without restoring a live database; these recovery points expire after Free plan retention and do not replace the encrypted offline backup."
     },
     "currentSchemaRestoredSuccessfully20261123": true,
-    "currentSchemaRestoredOffsiteEncrypted20261123": false
+    "currentSchemaRestoredOffsiteEncrypted20261123": false,
+    "ownerOfflineCustodyAttestation20261127": {
+      "date": "2026-11-27",
+      "evidenceType": "direct owner confirmation in conversation after delivery of encrypted D1 backup, separate recovery key and recovery tool",
+      "ownerConfirmedSavedAndWorking": true,
+      "currentBackupCustodyCheckPassed": true,
+      "requestOwnerToRepeat": false,
+      "privateKeyContentsAccessedByThisAudit": false,
+      "independentRepeatOfOwnerRecoveryNotPerformed": true,
+      "oldArchiveKeyRotationVerified": false,
+      "originalProviderFullBackupAndDeltaCertified": false
+    }
   },
   "phase6PrivateWorkerFailClosed": {
     "status": "deployed-private",
