@@ -533,6 +533,7 @@ test("real SQLite: verified member identity, scoped reversible access, protected
   assert.equal((await change("member-test",true)).status,200);
   assert.equal((await qaOwnerPortalRoute(request(me),cfg,outsider)).status,403);
   assert.equal((await qaOwnerPortalRoute(request("/v1/qa/member/media-items"),cfg,outsider)).status,403);
+  assert.equal((await qaOwnerPortalRoute(request("/v1/qa/member/events"),cfg,outsider)).status,403);
   assert.equal((await qaOwnerPortalRoute(request("/v1/qa/member/media-file?id=12345678-1234-1234-1234-123456789012"),cfg,outsider)).status,403);
   assert.equal((await change("member-test",false)).status,200);
   assert.equal((await qaOwnerPortalRoute(request(me),cfg,outsider)).status,200);
@@ -552,4 +553,16 @@ test("member space is staging-only, empty before verified identity, with no admi
  assert.equal((await qaOwnerPortalRoute(request("/mi-espacio/"),{...env,SITE_MODE:"production"},outsider)).status,404);
  const own=await (await qaOwnerPortalRoute(request("/mi-cuenta/"),env,signed)).text();
  assert.match(own,/error.status===403&&screen==="home"/);assert.match(own,/location.replace\("\/mi-espacio\/"\)/);
+});
+
+test("member calendar requires verified access and returns only bounded public event fields",async()=>{
+ const route="/v1/qa/member/events",seen=[];
+ const DB={prepare(sql){seen.push(sql);if(sql.includes("auth_clerk_links"))return {bind(){return {async first(){return {id:"member-qa",name:"Member",role:"socio"};}};}};if(sql.startsWith("SELECT name,date_label,location,description,start_time FROM events"))return {async all(){return {results:[{name:"Fiesta",date_label:"2026-12-12",location:"Paris",description:"Evento",start_time:"23:00",internal_secret:"fixture"}]};}};throw Error("unexpected");}};
+ const cfg={...env,DB};
+ assert.equal((await qaOwnerPortalRoute(request(route),cfg,async()=>null)).status,401);assert.equal(seen.length,0);
+ assert.equal((await qaOwnerPortalRoute(request(route,{method:"POST"}),cfg,outsider)).status,405);
+ const response=await qaOwnerPortalRoute(request(route),cfg,outsider);assert.equal(response.status,200);assert.match(response.headers.get("cache-control"),/no-store/);
+ assert.deepEqual(await response.json(),{events:[{name:"Fiesta",date_label:"2026-12-12",location:"Paris",description:"Evento",start_time:"23:00"}]});
+ assert.match(seen[0],/qa_member_access/);assert.match(seen[1],/active=1/);assert.match(seen[1],/LIMIT 30/);
+ const html=await (await qaOwnerPortalRoute(request("/mi-espacio/"),cfg,outsider)).text();assert.match(html,/id="member-space-settings"/);assert.match(html,/clerk.openUserProfile\(\)/);assert.match(html,/id="member-space-events-panel" hidden/);
 });
