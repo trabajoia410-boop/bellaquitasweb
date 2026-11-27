@@ -529,6 +529,16 @@
       "ownerReportAccepted": true,
       "independentInvoiceOrAllProductAuditCompleted": false,
       "notes": "D1 rows are not Worker requests. Do not request the previous screenshots again. Current owner-reported zero billing does not certify future costs or final R2 cancellation."
+    },
+    "r2OwnerTaskClosure20261127": {
+      "ownerConfirmedCancellationScheduled": true,
+      "scheduledExpiry": "2026-12-10",
+      "ownerActionComplete": true,
+      "repeatOwnerConfirmationRequired": false,
+      "effectiveCancellationVerified": false,
+      "ownerReportedCurrentBillingEUR": 0,
+      "technicalBillingAuditComplete": false,
+      "notes": "Cerrar la tarea del propietario de programar cancelación R2. No afirmar cancelación efectiva antes del 10/12 ni ausencia integral de otros cargos. Mantener protecciones de gasto."
     }
   },
   "finalSignoff": {

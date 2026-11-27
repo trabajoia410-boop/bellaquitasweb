@@ -528,3 +528,8 @@ Estado: PREPARACIÓN TÉCNICA COMPLETADA para las tareas realizadas; CIERRE INTE
 
 - Tras entregar nuevamente el respaldo D1 cifrado del 27/11, su clave de recuperación separada y la herramienta HTML, el propietario confirma: «Ya está funciona. Dalo por check, ya». Se da por cumplida la comprobación de custodia y funcionamiento del respaldo actual por declaración directa del propietario. No pedir de nuevo archivos, clave o confirmación de esta tarea.
 - No se accedió al contenido de la clave ni se subieron archivos privados. Esta confirmación no prueba rotación de la clave antigua del 16/11 ni respaldo completo/conciliación del proveedor original; esos controles independientes mantienen su estado. No habilitar publicación ni alterar datos o configuración de Cloudflare.
+
+
+## Bloque 5 — tarea del propietario R2 cerrada (27/11/2026)
+
+- El propietario confirma que la cancelación R2 está programada para el 10/12 y pide dar su tarea por completada. CHECK de solicitud de cancelación, sin repetir la petición de confirmación ni modificar suscripción. Facturación actual 0 € declarada por propietario. La cancelación efectiva es futura y no se certifica hoy; no cambiar gates integrales de facturación o publicación sin evidencia. Respaldo actual y custodia ya confirmados. No se contratan servicios ni se modifican datos, DNS o Workers.
