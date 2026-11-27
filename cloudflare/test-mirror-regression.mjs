@@ -121,3 +121,43 @@ for(const phrase of [
 }
 console.log("✓ Validación y error local de acceso traducidos ES/FR.");
 console.log("Pruebas terminadas. No se modificó ningún dato real.");
+
+
+// Concurrent catalog reads and session checks share only in-flight requests.
+const servedBridge=JSON.parse(file("web-mirror.js").match(/^const BRIDGE=(.*);$/m)[1]);
+assert.equal(servedBridge,file("web-mirror-bridge.js"),"Served bridge must match source");
+const pending=[],calls=[];
+const requestJson=loadModule("web-mirror-bridge.js","requestJson",{fetch:(path,options)=>{
+ calls.push({path,options});return new Promise(resolve=>pending.push(resolve));
+}});
+const ok=value=>new Response(JSON.stringify(value));
+const first=Array.from({length:6},()=>requestJson("/v1/auth/me"));
+assert.equal(calls.length,1);
+pending.shift()(ok({authenticated:true,profile:{role:"admin"}}));
+const answers=await Promise.all(first);
+answers[0].profile.role="socio";
+assert.equal(answers[1].profile.role,"admin","No shared mutable data");
+const second=requestJson("/v1/auth/me");
+assert.equal(calls.length,2,"No completed session caching");
+const logout=requestJson("/v1/auth/logout",{method:"POST"});
+pending.shift()(ok({authenticated:true,profile:{role:"admin"}}));
+assert.deepEqual(await second,{authenticated:false,profile:null},"Stale read invalidated at mutation");
+pending.shift()(ok({ok:true}));await logout;
+const after=requestJson("/v1/auth/me");
+assert.equal(calls.length,4);
+pending.shift()(ok({authenticated:false,profile:null}));await after;
+const publicReads=Array.from({length:5},()=>requestJson("/v1/events"));
+assert.equal(calls.length,5);
+pending.shift()(ok({items:[{id:"fixture"}]}));
+await Promise.all(publicReads);
+const next=requestJson("/v1/events");
+assert.equal(calls.length,6,"No public response retained");
+pending.shift()(new Response(JSON.stringify({error:"fixture error"}),{status:503}));
+await assert.rejects(next,/fixture error/);
+const retry=requestJson("/v1/events");assert.equal(calls.length,7);
+pending.shift()(ok({items:[]}));await retry;
+const privateReads=[requestJson("/v1/admin/members"),requestJson("/v1/admin/members")];
+assert.equal(calls.length,9,"Admin reads independently authorized");
+pending.shift()(ok({items:[]}));pending.shift()(ok({items:[]}));await Promise.all(privateReads);
+assert.ok(calls.every(c=>c.options.cache==="no-store"&&c.options.credentials==="same-origin"));
+console.log("OK: 6 concurrent session reads -> 1 fetch, 5 concurrent public reads -> 1 fetch; no retained response, mutation invalidation, independent admin access, retry after failure.");

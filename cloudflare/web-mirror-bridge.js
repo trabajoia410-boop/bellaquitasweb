@@ -3,8 +3,23 @@
 // STAGING_MUTATIONS=disabled. Sin cambios a puntos, visitas o contenido real.
 const READONLY_ERROR="Vista de pruebas: editar, registrar visitas y cambiar puntos está desactivado.";
 function readOnly(){return Promise.resolve({data:null,error:{message:READONLY_ERROR}});}
+// Only concurrent identical reads are shared. No TTL cache, no saved
+// authorization, no private catalog/member/admin request coalescing.
+const coalescibleReads=new Set(["/v1/auth/me","/v1/events","/v1/rewards","/v1/promos","/v1/site","/v1/moments","/v1/mirror/public/photos"]);
+const inFlightReads=new Map();
+let authEpoch=0,mutationsInFlight=0;
+function invalidateReads(){
+  authEpoch++;
+  inFlightReads.clear();
+}
 function requestJson(path,options={}){
-  return fetch(path,{
+  const method=String(options.method||"GET").toUpperCase();
+  const mutation=method!=="GET"&&method!=="HEAD";
+  if(mutation){mutationsInFlight++;invalidateReads();}
+  const shared=!mutation&&mutationsInFlight===0&&Object.keys(options).length===0&&coalescibleReads.has(path);
+  const ticket=authEpoch;
+  if(shared&&inFlightReads.has(path))return inFlightReads.get(path).then(data=>JSON.parse(JSON.stringify(data)));
+  const work=fetch(path,{
     ...options,
     credentials:"same-origin",
     cache:"no-store",
@@ -12,8 +27,14 @@ function requestJson(path,options={}){
   }).then(async r=>{
     const data=await r.json().catch(()=>({}));
     if(!r.ok)throw Error(data.error||"No se pudieron cargar los datos de Cloudflare.");
+    if(path==="/v1/auth/me"&&(ticket!==authEpoch||mutationsInFlight>0))return {authenticated:false,profile:null};
     return data;
   });
+  if(mutation)return work.finally(()=>{mutationsInFlight--;invalidateReads();});
+  if(!shared)return work;
+  const pending=work.finally(()=>{if(inFlightReads.get(path)===pending)inFlightReads.delete(path);});
+  inFlightReads.set(path,pending);
+  return pending.then(data=>JSON.parse(JSON.stringify(data)));
 }
 const uploadedImages=new Map();
 const uploadedMoments=new Map();

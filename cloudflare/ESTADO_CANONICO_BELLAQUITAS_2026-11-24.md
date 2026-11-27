@@ -540,3 +540,9 @@ Estado: PREPARACIÓN TÉCNICA COMPLETADA para las tareas realizadas; CIERRE INTE
 - Menú QA: invalidación por época de comprobaciones JWT en vuelo al ocultar pestaña, ignorar respuestas obsoletas y coalescer un único nuevo chequeo si vuelve a visible durante una comprobación. No guardar JWT ni permisos reutilizables, servidor sigue verificando. Prueba con respuesta retrasada y ráfaga de eventos.
 - Portal definitivo: ES/FR renderiza sólo datos de la vista visible en memoria, no lanza consultas nuevas; al ocultar/salir elimina datos, nav y permisos visuales, invalida respuestas antiguas. Regreso por visibility/pageshow comparte una consulta; pruebas de 403 y respuesta tardía. Sin cache persistente de datos privados. 
 - Cambios en Git únicamente, CI pendiente; no desplegar con presupuesto mensual superado. Ahorro real CPU y peticiones todavía no medido, no activar flags. V46 no incorpora estos cambios todavía. Sin cambios D1/DNS/main ni nuevos servicios de pago.
+
+
+## Bloque 5 — agrupación de lecturas concurrentes de portada (27/11/2026)
+
+- Seis workflows PR de 6c45cd8b2f0d1ae9274c88a5381ae136b20cb567 completados success (46030193395,46030193319,46030193303,46030193276,46030193264,46030193257); adicional 46030183784 success.
+- Adaptador original y copia servida idénticos: compartir sólo peticiones GET simultáneas de lista pública exacta y /v1/auth/me, devolver copias independientes, eliminar promesa al finalizar, no TTL ni persistencia; mutaciones invalidan lecturas y evitan reutilización, respuesta auth obsoleta se convierte en invitado. No agrupar endpoints privados de administración, ni cambiar permisos de servidor. Test simulado 6 auth->1, 5 catálogo->1, error/reintento, invalidación logout y lecturas admin separadas. CI nuevo pendiente. Ahorro real no certificado; no desplegar ni ejecutar QA remota con presupuesto agotado. V46 permanece anterior a estas optimizaciones.
