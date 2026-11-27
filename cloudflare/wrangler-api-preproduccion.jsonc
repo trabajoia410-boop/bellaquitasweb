@@ -35,7 +35,15 @@
     "CLERK_QA_PREVIEW": "no",
     "PROVIDER_BROKER_ENABLED": "yes",
     "CLERK_ISSUER": "https://clerk.bellaquitas.fr",
-    "CLERK_ALLOWED_ORIGIN": "https://bellaquitas.fr"
+    "CLERK_ALLOWED_ORIGIN": "https://bellaquitas.fr",
+    "CLERK_OWNER_LINK_ENABLED": "no",
+    "CLERK_OWNER_BOOTSTRAP_ENABLED": "no",
+    "CLERK_OWNER_BOOTSTRAP_LOGIN_ENABLED": "no",
+    "CLERK_NATIVE_LOGIN_ENABLED": "no",
+    "CLERK_SELF_SIGNUP_ENABLED": "no",
+    "CLERK_OWNER_AUTH_CONFIRMED": "no",
+    "CLERK_OWNER_GOOGLE_BOUND": "no",
+    "TURNSTILE_EXPECTED_HOSTNAME": "bellaquitas.fr"
   },
   "assets": {
     "directory": "./dist-static",
@@ -48,5 +56,6 @@
       "service": "bellaquitas-api-staging",
       "environment": "production"
     }
-  ]
+  ],
+  "preview_urls": false
 }

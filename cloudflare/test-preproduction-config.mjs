@@ -20,6 +20,11 @@ assert.equal(target.compatibility_date,staging.compatibility_date);
 assert.equal(target.workers_dev,false,
   'No exponer la base de preproducción mediante una URL pública');
 assert.equal(target.keep_vars,true);
+assert.equal(target.preview_urls,false);
+for(const key of ["CLERK_OWNER_LINK_ENABLED","CLERK_OWNER_BOOTSTRAP_ENABLED","CLERK_OWNER_BOOTSTRAP_LOGIN_ENABLED","CLERK_NATIVE_LOGIN_ENABLED","CLERK_SELF_SIGNUP_ENABLED","CLERK_OWNER_AUTH_CONFIRMED","CLERK_OWNER_GOOGLE_BOUND","PRODUCTION_MEMBER_API_ENABLED"]){
+ assert.equal(target.vars[key],"no","Private candidate flag must be closed: "+key);
+}
+assert.equal(target.vars.TURNSTILE_EXPECTED_HOSTNAME,"bellaquitas.fr");
 assert.ok(!('route' in target)&&!('routes' in target)
   &&!('r2_buckets' in target),
  'No conectar DNS ni introducir R2');

@@ -31,6 +31,21 @@ jobs:
         run: |
           node --test cloudflare/test-qa-monthly-budget.mjs
           node cloudflare/qa-monthly-budget.mjs --github-output
+      - name: Compilar dos veces el candidato privado desde Git y probarlo sin desplegar
+        env:
+          CLOUDFLARE_API_TOKEN: ""
+          CF_API_TOKEN: ""
+          CLOUDFLARE_API_KEY: ""
+          CLOUDFLARE_EMAIL: ""
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          npm exec --yes --package=esbuild@0.25.12 -- esbuild cloudflare/bellaquitas-api-staging.js --bundle --format=esm --platform=browser --target=es2022 --keep-names --outfile="$tmp/first.mjs"
+          npm exec --yes --package=esbuild@0.25.12 -- esbuild cloudflare/bellaquitas-api-staging.js --bundle --format=esm --platform=browser --target=es2022 --keep-names --outfile="$tmp/second.mjs"
+          cmp "$tmp/first.mjs" "$tmp/second.mjs"
+          sha256sum "$tmp/first.mjs"
+          node cloudflare/test-compiled-private-candidate.mjs "$tmp/first.mjs"
       - name: Revisar sintaxis de los modulos Cloudflare
         run: |
           for f in cloudflare/{bellaquitas-api-staging,admin-console,auth-routes,email-auth-routes,protected-routes,web-mirror,mirror-write-routes,mirror-data-routes}.js; do
