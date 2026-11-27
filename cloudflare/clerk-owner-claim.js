@@ -43,6 +43,8 @@ export async function clerkOwnerClaimRoute(request,env,
  const url=new URL(request.url);
  if(url.pathname!=="/v1/auth/clerk/claim-original")return null;
  if(request.method!=="POST")return respond({error:"Método no permitido"},405);
+ // The owner chose a new account; no historical claim in production, even with a stale flag.
+ if(env?.SITE_MODE==="production")return respond({error:"Vinculación histórica desactivada"},410);
  if(env?.CLERK_OWNER_LINK_ENABLED!=="yes"||
     env.CLERK_JWT_ENABLED!=="yes"||
     !VALID_USER.test(env.CLERK_OWNER_USER_ID||"")||

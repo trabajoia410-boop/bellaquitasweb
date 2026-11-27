@@ -29,7 +29,8 @@ export async function clerkSessionExchange(request,env){
  if(!jwt)return json({error:"Identidad Clerk inválida"},401);
  if(typeof env.DB?.prepare!=="function")return json({error:"Base de datos no disponible"},503);
  let record;
- try{
+ // Production accepts only new, independently verified profiles.
+ if(env.SITE_MODE!=="production")try{
   record=await env.DB.prepare(
     "SELECT p.id,p.role FROM auth_clerk_links l "+
     "JOIN profiles p ON p.id=l.profile_id "+
@@ -48,8 +49,9 @@ export async function clerkSessionExchange(request,env){
  }
  // A new Clerk signup can create exactly one zero-balance 'socio' profile
  // only AFTER cutover, using a valid Clerk JWT and three locked switches.
- // Admin step-up NEVER creates an account. Legacy links take precedence.
- if(!record&&env?.CLERK_NATIVE_LOGIN_ENABLED==="yes"){
+ // Admin step-up NEVER creates an account. The pinned owner cannot fall back to native signup.
+ if(!record&&env?.CLERK_NATIVE_LOGIN_ENABLED==="yes"&&
+    (env.SITE_MODE!=="production"||jwt.subject!==env.CLERK_OWNER_USER_ID)){
   try{
    record=await findNativeClerkMember(env,jwt.subject);
    if(!record&&!isAdminStepUp)

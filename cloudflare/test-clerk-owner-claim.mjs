@@ -60,6 +60,8 @@ const backend=(object=checkedGoogle())=>async(url,options)=>{
 };
 const response=async(e={...env},v=jwt(),n=backend(),req=request())=>
  clerkOwnerClaimRoute(req,e,v,n);
+const closedProduction=await response({...env,SITE_MODE:"production"},async()=>{throw Error("Must not verify JWT");},async()=>{throw Error("Must not contact Clerk");});
+assert.equal(closedProduction.status,410);assert.equal(writes,0);assert.equal(reads,0);assert.equal(providerReads,0);
 const none=await response({...env,CLERK_OWNER_LINK_ENABLED:"no"});
 assert.equal(none.status,503);
 assert.equal(writes,0);

@@ -204,7 +204,8 @@ export async function clerkIdentityRoute(request,env){
  if(!identity)return reply({authenticated:false,error:"Token Clerk inválido"},401);
  if(typeof env.DB?.prepare!=="function")return reply({error:"Base de datos no disponible"},503);
  let row;
- try{
+ // Historical links remain readable only by the isolated migration QA.
+ if(env.SITE_MODE!=="production")try{
   row=await env.DB.prepare(
     "SELECT p.id,p.name,p.role,p.member_code,p.points,p.lifetime_points,p.visits "+
     "FROM auth_clerk_links l JOIN profiles p ON p.id=l.profile_id "+
@@ -222,7 +223,8 @@ export async function clerkIdentityRoute(request,env){
   try{row=await findOwnerBootstrap(env,identity.subject);}
   catch{return reply({error:"Administración inicial no disponible"},503);}
  }
- if(!row&&env?.CLERK_NATIVE_LOGIN_ENABLED==="yes") {
+ if(!row&&env?.CLERK_NATIVE_LOGIN_ENABLED==="yes"&&
+    (env.SITE_MODE!=="production"||identity.subject!==env.CLERK_OWNER_USER_ID)) {
   try{row=await findNativeClerkMember(env,identity.subject);}
   catch{return reply({error:"Registro Clerk todavía no disponible"},503);}
  }

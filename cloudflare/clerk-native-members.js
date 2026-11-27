@@ -23,6 +23,7 @@ export async function selfRegisterClerkMember(env,clerkUserId) {
     env?.CLERK_SELF_SIGNUP_ENABLED!=="yes"||
     (env?.CLERK_OWNER_AUTH_CONFIRMED!=="yes"&&
      env?.CLERK_OWNER_GOOGLE_BOUND!=="yes"))return null;
+ if(env.SITE_MODE==="production"&&env.CLERK_OWNER_AUTH_CONFIRMED!=="yes")return null;
  if(!USER_ID.test(clerkUserId||""))return null;
  if(typeof env.DB?.prepare!=="function"||typeof env.DB?.batch!=="function")return null;
 
@@ -33,7 +34,7 @@ export async function selfRegisterClerkMember(env,clerkUserId) {
  if(!USER_ID.test(ownerId||"")||clerkUserId===ownerId)return null;
  let owner;
  try{
-  owner=await env.DB.prepare(
+  if(env.SITE_MODE!=="production")owner=await env.DB.prepare(
    "SELECT 1 AS verified FROM auth_clerk_links l "+
    "JOIN profiles p ON p.id=l.profile_id "+
    "JOIN auth_identity_links old ON old.profile_id=l.profile_id "+
@@ -48,7 +49,8 @@ export async function selfRegisterClerkMember(env,clerkUserId) {
    owner=await env.DB.prepare(
     "SELECT 1 AS verified FROM auth_clerk_owner_admins b "+
     "JOIN profiles p ON p.id=b.profile_id "+
-    "WHERE b.clerk_user_id=? AND p.role='admin' LIMIT 1"
+    "WHERE b.clerk_user_id=? AND p.role='admin' "+(env.SITE_MODE==="production"?
+     "AND b.evidence_type='clerk_recent_verified_session' AND b.signed_in_at_ms>0 ":"")+"LIMIT 1"
    ).bind(ownerId).first();
   }
  }catch{return null;}

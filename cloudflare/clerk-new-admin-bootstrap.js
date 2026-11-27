@@ -25,7 +25,8 @@ export async function findOwnerBootstrap(env,userId){
  return env.DB.prepare(
   "SELECT p.id,p.name,p.role,p.member_code,p.points,p.lifetime_points,p.visits "+
   "FROM auth_clerk_owner_admins b JOIN profiles p ON p.id=b.profile_id "+
-  "WHERE b.clerk_user_id=? LIMIT 1"
+  "WHERE b.clerk_user_id=? "+(env.SITE_MODE==="production"?
+   "AND b.evidence_type='clerk_recent_verified_session' AND b.signed_in_at_ms>0 AND p.role='admin' ":"")+"LIMIT 1"
  ).bind(userId).first();
 }
 

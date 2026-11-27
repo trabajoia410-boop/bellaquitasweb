@@ -368,6 +368,33 @@ try{
   "No conceder privilegios con cookie de otro perfil");
  assert.equal(adminWrites,1);
  assert.ok(adminDbReads>0);
+
+ // Production: signed synthetic JWT, pinned public key, no historical lookup.
+ const prodOrigin="https://bellaquitas.fr",prodIssuer="https://clerk.bellaquitas.fr";
+ const prodJwt=make({...claims,iss:prodIssuer,azp:prodOrigin,fva:[0,-1]});
+ const otherSubject="user_newmember1234567890",otherJwt=make({...claims,iss:prodIssuer,azp:prodOrigin,sub:otherSubject});
+ const prodReq=(path,token=prodJwt,method="POST")=>new Request(prodOrigin+path,{method,headers:{Origin:prodOrigin,"Sec-Fetch-Site":"same-origin",Authorization:"Bearer "+token}});
+ let prodOwner=true,prodWrites=0,prodQueries=[];
+ const prodDb={prepare(sql){
+  prodQueries.push(sql);
+  if(/auth_clerk_links|auth_identity_links/.test(sql))throw Error("Production must not query historical identity mapping");
+  if(sql.includes("FROM auth_clerk_owner_admins")){assert.match(sql,/evidence_type='clerk_recent_verified_session'/);assert.match(sql,/signed_in_at_ms>0/);assert.match(sql,/p.role='admin'/);return {bind(sub){assert.equal(sub,claims.sub);return {first:async()=>prodOwner?admin:null};}};}
+  if(sql.includes("FROM auth_clerk_registrations"))return {bind(sub){return {first:async()=>sub===otherSubject?member:null};}};
+  if(sql.includes("SELECT role FROM profiles"))return {bind:()=>({first:async()=>({role:"admin"})})};
+  if(sql.startsWith("INSERT INTO auth_sessions"))return {bind:()=>({run:async()=>{prodWrites++;return {success:true};}})};
+  throw Error("Unexpected production SQL");
+ }};
+ const prod={...env,SITE_MODE:"production",CLERK_ISSUER:prodIssuer,CLERK_ALLOWED_ORIGIN:prodOrigin,CLERK_JWKS_JSON:JSON.stringify({issuer:prodIssuer,keys:[jwk]}),CLERK_EXCHANGE_ENABLED:"yes",CLERK_ADMIN_STEPUP_ENABLED:"yes",CLERK_OWNER_BOOTSTRAP_LOGIN_ENABLED:"yes",CLERK_OWNER_USER_ID:claims.sub,CLERK_NATIVE_LOGIN_ENABLED:"yes",DB:prodDb};
+ assert.equal((await clerkIdentityRoute(prodReq("/v1/auth/clerk/me",prodJwt,"GET"),prod)).status,200);
+ assert.equal((await clerkSessionExchange(prodReq("/v1/auth/clerk/exchange"),prod)).status,200);
+ assert.equal(prodWrites,1);
+ assert.equal((await clerkIdentityRoute(prodReq("/v1/auth/clerk/me",otherJwt,"GET"),prod)).status,200);
+ prodOwner=false;
+ assert.equal((await clerkSessionExchange(prodReq("/v1/auth/clerk/exchange"),prod)).status,403);
+ assert.equal((await clerkIdentityRoute(prodReq("/v1/auth/clerk/me",prodJwt,"GET"),prod)).status,403);
+ assert.equal(prodWrites,1);
+ assert.ok(prodQueries.every(s=>!/auth_clerk_links|auth_identity_links/.test(s)));
+ console.log("OK: production new owner/native member only, no historical queries or owner fallback.");
  console.log("OK: Clerk JWT firmado, sesiones pendientes/impersonadas bloqueadas, primer factor reciente y perfil coincidente sin MFA de pago.");
 
 }finally{globalThis.fetch=previousFetch;}

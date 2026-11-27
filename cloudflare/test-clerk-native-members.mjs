@@ -90,6 +90,15 @@ assert.equal(await selfRegisterClerkMember(
  {...newAdminEnv,CLERK_OWNER_AUTH_CONFIRMED:"no"},
  "user_blockednewmember1234567"),null);
 
+// In production, a historical owner proof cannot enable enrollment.
+originalOwnerLinked=true;newOwnerBootstrapped=false;
+const prod={...newAdminEnv,SITE_MODE:"production"};
+assert.equal(await selfRegisterClerkMember({...prod,CLERK_OWNER_AUTH_CONFIRMED:"no",CLERK_OWNER_GOOGLE_BOUND:"yes"},"user_productionfixture12345"),null);
+assert.equal(await selfRegisterClerkMember(prod,"user_productionfixture12345"),null);
+assert.equal(writes,2);
+newOwnerBootstrapped=true;
+const prodMember=await selfRegisterClerkMember(prod,"user_productionfixture12345");
+assert.equal(prodMember.role,"socio");assert.equal(prodMember.points,0);assert.equal(writes,3);
 const sql=readFileSync("cloudflare/migrations/0010-clerk-new-members.sql","utf8");
 assert.match(sql,/auth_clerk_registrations/);
 assert.match(sql,/role='socio'/);
