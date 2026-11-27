@@ -219,7 +219,7 @@ function syncClerkMirrorMenu(){
    panel.target="_blank";
    panel.rel="noopener noreferrer";
    panel.className=unique==="mobile"?"btn btn-secondary":"btn btn-secondary btn-mini";
-   panel.textContent=words.admin;
+   if(panel.textContent!==words.admin)panel.textContent=words.admin;
    if(!existing){
     panel.addEventListener("click",event=>{
      if(event.defaultPrevented||event.button!==0||
@@ -317,21 +317,31 @@ function syncClerkMirrorMenu(){
   }catch{approved=false;patch();}
   finally{checking=false;}
  }
- if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{void check();},{once:true});
- else void check();
- window.addEventListener("load",()=>{void check();});
+ // Agrupar eventos del mismo regreso a la pestaña; nunca guardar JWT ni
+ // reutilizar una autorización para llamadas al servidor. Cada acceso real
+ // sigue validando identidad y rol en el servidor.
+ let scheduled=null;
+ function scheduleCheck(){
+  if(document.hidden||scheduled!==null||checking)return;
+  scheduled=setTimeout(()=>{scheduled=null;if(!document.hidden)void check();},100);
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",scheduleCheck,{once:true});
+ else scheduleCheck();
+ window.addEventListener("load",scheduleCheck);
  document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden)void check();
+  if(document.hidden){
+   if(scheduled!==null){clearTimeout(scheduled);scheduled=null;}
+   approved=false;patch();
+  }else scheduleCheck();
  });
- window.addEventListener("pageshow",()=>{void check();});
- window.addEventListener("focus",()=>{void check();});
+ window.addEventListener("pageshow",scheduleCheck);
+ window.addEventListener("focus",scheduleCheck);
  window.addEventListener("hashchange",()=>{if(signedIn)patch();});
- // El objeto Clerk puede terminar de inicializarse después de window.load;
- // el callback se desconecta tras una primera confirmación positiva.
+ // Esperar al SDK, no sondear el API de permisos periódicamente.
  let tries=0;
  const probe=()=>{
-  if(signedIn||tries++>=8){clearInterval(interval);return;}
-  void check();
+  if(initialized||tries++>=8){clearInterval(interval);return;}
+  scheduleCheck();
  };
  const interval=setInterval(probe,900);
 }

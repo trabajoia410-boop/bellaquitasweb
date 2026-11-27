@@ -240,3 +240,29 @@ test("public immutable mirror decoration reuses template without reading respons
  assert.equal(publicMirrorBody(head),undefined);
  assert.equal(await (await decorateFirstPartyMirror(request("/espejo/",{method:"HEAD"}),head)).text(),"");
 });
+
+test("mirror navigation coalesces focus/load/pageshow checks and does not poll permissions",async()=>{
+ const {runInNewContext}=await import("node:vm");
+ const code=await firstPartyClerkPreviewRoute(request("/espejo/clerk-menu-sync.js"),flags).text();
+ const events={},docEvents={},timers=new Map(),intervals=new Map(),requests=[];
+ let seq=0,loads=0,redirects=[];
+ const root={querySelector(){return null;},querySelectorAll(){return [];}};
+ const document={readyState:"complete",hidden:false,documentElement:{lang:"es"},getElementById(){return root;},addEventListener(n,fn){docEvents[n]=fn;}};
+ const clerk={isSignedIn:true,async load(){loads++;},session:{async getToken(){return "synthetic";}}};
+ const observer=class{observe(){}};
+ const window={Clerk:clerk,MutationObserver:observer,addEventListener(n,fn){events[n]=fn;}};
+ const ctx={window,document,MutationObserver:observer,localStorage:{getItem(){return null;},setItem(){},removeItem(){}},location:{replace:p=>redirects.push(p)},Date,fetch:async p=>{requests.push(p);return new Response(JSON.stringify({profile:{role:"admin"}}));},setTimeout(fn){const i=++seq;timers.set(i,fn);return i;},clearTimeout:i=>timers.delete(i),setInterval(fn){const i=++seq;intervals.set(i,fn);return i;},clearInterval:i=>intervals.delete(i)};
+ const flush=async()=>{for(const [i,f] of [...timers]){timers.delete(i);f();}await new Promise(r=>setImmediate(r));};
+ runInNewContext(code,ctx);
+ events.load();events.pageshow();events.focus();docEvents.visibilitychange();
+ assert.equal(timers.size,1);
+ await flush();assert.equal(requests.length,1);assert.equal(loads,1);
+ for(const f of [...intervals.values()])f();
+ assert.equal(intervals.size,0);await flush();assert.equal(requests.length,1);
+ document.hidden=true;docEvents.visibilitychange();events.focus();assert.equal(timers.size,0);
+ document.hidden=false;docEvents.visibilitychange();events.focus();events.pageshow();await flush();
+ assert.equal(requests.length,2);
+ clerk.isSignedIn=false;events.focus();await flush();
+ assert.equal(requests.length,2);assert.deepEqual(redirects,["/espejo/"]);
+ assert.match(code,/if\(panel\.textContent!==words\.admin\)panel\.textContent=words\.admin/);
+});
