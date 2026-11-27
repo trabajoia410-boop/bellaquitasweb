@@ -544,7 +544,7 @@ async function api(endpoint,options={}){
   if(fresh)resp=await run(fresh);
  }
  const result=await resp.json().catch(()=>({}));
- if(!resp.ok){const error=Error((result.error||"No se pudo verificar tu cuenta")+" (HTTP "+resp.status+")");if(typeof result.reason==="string")error.reason=result.reason;if(Number.isInteger(result.upstreamStatus))error.upstreamStatus=result.upstreamStatus;throw error;}
+ if(!resp.ok){const error=Error((result.error||"No se pudo verificar tu cuenta")+" (HTTP "+resp.status+")");error.status=resp.status;if(typeof result.reason==="string")error.reason=result.reason;if(Number.isInteger(result.upstreamStatus))error.upstreamStatus=result.upstreamStatus;throw error;}
  return result;
 }
 async function refresh(){
@@ -681,7 +681,7 @@ async function startAccount(){
    try{localStorage.removeItem("bellaquitas-qa-signed-ui-v1");}catch{}
    location.replace("/acceso/");return;
   }
-  await refresh();
+  try{await refresh();}catch(error){if(error.status===403&&screen==="home"){location.replace("/mi-espacio/");return;}throw error;}
   translate();upgradeMenuIcon();setFace("front");
   if(screen==="events"||screen==="rewards") {
     try{await loadCatalog();}catch{say(t("error"),"error");}
@@ -1074,6 +1074,43 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  ];
  return html.join("").replace("</head>",'<style id="bf-premium-styles">'+BF_PREMIUM_CSS+'</style></head>').replace("</body>",'<script nonce="'+nonce+'" id="bf-premium-script">'+BF_PREMIUM_JS+'</script></body>');
 }
+function memberSpaceBrowser(){
+ const $=id=>document.getElementById(id),status=$("member-space-status"),content=$("member-space-content"),login=$("member-space-login");
+ const fr=(()=>{try{return localStorage.getItem("bellaquitas-lang")==="fr";}catch{return false;}})();
+ const l=(es,f)=>fr?f:es;
+ document.documentElement.lang=fr?"fr":"es";
+ for(const [id,es,f] of [["member-space-title","Mi espacio","Mon espace"],["member-space-back","Volver a Bellaquitas","Retour à Bellaquitas"],["member-space-login","Iniciar sesión","Se connecter"],["member-space-gallery","Ver álbumes de Moments","Voir les albums Moments"],["member-space-role-label","Rango","Rôle"],["member-space-signout","Cerrar sesión","Se déconnecter"]])$(id).textContent=l(es,f);
+ let clerk,epoch=0;
+ function clear(){content.hidden=true;$("member-space-name").textContent="";$("member-space-role").textContent="";}
+ async function refreshMember(){
+  const serial=++epoch;clear();login.hidden=true;status.textContent=l("Verificando tu cuenta…","Vérification de votre compte…");
+  try{
+   if(!clerk.isSignedIn){status.textContent=l("Inicia sesión para continuar.","Connectez-vous pour continuer.");login.hidden=false;return;}
+   const run=async fresh=>{const jwt=await clerk.session?.getToken(fresh?{skipCache:true}:undefined);if(!jwt)return null;return fetch("/v1/qa/member/me",{headers:{Authorization:"Bearer "+jwt},cache:"no-store",credentials:"omit"});};
+   let response=await run(false);if(!response||response.status===401)response=await run(true);
+   if(serial!==epoch)return;
+   if(!response||response.status===401){status.textContent=l("Sesión caducada. Vuelve a iniciar sesión.","Session expirée. Reconnectez-vous.");login.hidden=false;return;}
+   if(response.status===403){status.textContent=l("Tu cuenta no tiene acceso de socio verificado. Contacta con Bellaquitas.","Votre compte ne dispose pas d’un accès membre vérifié. Contactez Bellaquitas.");return;}
+   if(!response.ok)throw Error("member");
+   const data=await response.json();if(serial!==epoch)return;
+   if(data.authenticated!==true||data.adminSessionAuthorized!==false||!["admin","socio","puerta"].includes(data.profile?.role))throw Error("member");
+   $("member-space-name").textContent=data.profile.name||"";
+   $("member-space-role").textContent=({admin:l("Administrador","Administrateur"),socio:l("Socio","Membre"),puerta:l("Puerta","Accueil")})[data.profile.role];
+   content.hidden=false;status.textContent="";
+  }catch{if(serial===epoch){clear();status.textContent=l("No se pudo verificar tu cuenta. Recarga la página.","Impossible de vérifier votre compte. Actualisez la page.");}}
+ }
+ async function start(){
+  try{clerk=window.Clerk;if(!clerk)throw Error("Clerk");if(window.__internal_ClerkUICtor)await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});else await clerk.load();
+   $("member-space-signout").addEventListener("click",async()=>{++epoch;clear();try{localStorage.removeItem("bellaquitas-qa-signed-ui-v1");}catch{}try{await clerk.signOut();location.replace("/acceso/");}catch{void refreshMember();}});
+   window.addEventListener("pageshow",e=>{if(e.persisted)void refreshMember();});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void refreshMember();});
+   await refreshMember();
+  }catch{status.textContent=l("No se pudo iniciar la sesión de Clerk.","Impossible de démarrer la session Clerk.");}
+ }
+ void start();
+}
+function memberSpacePage(nonce){
+ return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Mi espacio · Bellaquitas</title><style>body{margin:0;background:#130b15;color:#f8eadd;font:16px/1.5 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:32px 20px}h1{font-size:clamp(2rem,7vw,3.5rem);color:#e8c68e}a{color:#e8c68e}article{background:#251727;border:1px solid #694c48;border-radius:20px;padding:24px;margin:20px 0}button,.member-action{display:inline-block;background:#e8c68e;color:#19121f;padding:12px 18px;border:0;border-radius:12px;font:inherit;font-weight:700;text-decoration:none;margin:8px 8px 0 0}[hidden]{display:none!important}</style><script defer crossorigin="anonymous" src="https://clerk.bellaquitas.fr/npm/@clerk/ui@1/dist/ui.browser.js"></script><script defer crossorigin="anonymous" data-clerk-publishable-key="pk_live_Y2xlcmsuYmVsbGFxdWl0YXMuZnIk" src="https://clerk.bellaquitas.fr/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script></head><body><main><a id="member-space-back" href="/espejo/">Volver a Bellaquitas</a><h1 id="member-space-title">Mi espacio</h1><p id="member-space-status" role="status">…</p><a id="member-space-login" hidden href="/acceso/">Iniciar sesión</a><section id="member-space-content" hidden><article><h2 id="member-space-name"></h2><p><span id="member-space-role-label">Rango</span>: <strong id="member-space-role"></strong></p><a class="member-action" id="member-space-gallery" href="/moments/">Ver álbumes de Moments</a><button id="member-space-signout" type="button">Cerrar sesión</button></article></section></main><script nonce="'+nonce+'">document.addEventListener("DOMContentLoaded",'+memberSpaceBrowser.toString()+');</script></body></html>';
+}
 function momentsMemberBrowser(){
  const root=document.getElementById("moments-member-grid"),status=document.getElementById("moments-member-status");
  const fr=(()=>{try{return localStorage.getItem("bellaquitas-lang")==="fr";}catch{return false;}})();
@@ -1091,7 +1128,7 @@ function momentsMemberBrowser(){
    if(!clerk.isSignedIn){status.textContent=l("Inicia sesión para ver los álbumes.","Connectez-vous pour voir les albums.");login.hidden=false;return;}
    async function load(path){const jwt=await clerk.session?.getToken();if(!jwt)throw Error("token");return fetch(path,{headers:{Authorization:"Bearer "+jwt},credentials:"omit",cache:"no-store"});}
    const res=await load("/v1/qa/member/media-items");
-   if(res.status===403){status.textContent=l("Tu cuenta todavía no está vinculada como socio verificado.","Votre compte n’est pas encore lié comme membre vérifié.");return;}
+   if(res.status===403){status.textContent=l("Tu cuenta no tiene acceso de socio verificado.","Votre compte ne dispose pas d’un accès membre vérifié.");return;}
    if(res.status===401){status.textContent=l("Tu sesión ha caducado. Vuelve a iniciar sesión.","Votre session a expiré. Reconnectez-vous.");login.hidden=false;return;}
    if(!res.ok)throw Error("gallery");
    const data=await res.json(),groups=new Map();
@@ -1117,13 +1154,13 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  const url=new URL(request.url);
  if(url.origin!==QA_OWNER_ORIGIN)return null; // No interceptar el panel antiguo ni produccion.
  const path=url.pathname;
- if(path==="/moments/"||["/v1/qa/member/media-items","/v1/qa/member/media-file","/v1/qa/member/me"].includes(path)){
+ if(path==="/mi-espacio/"||path==="/moments/"||["/v1/qa/member/media-items","/v1/qa/member/media-file","/v1/qa/member/me"].includes(path)){
   if(!ownerReady(request,env))return ownerReply({error:"No disponible"},404);
-  if(path==="/moments/"){
+  if(path==="/moments/"||path==="/mi-espacio/"){
    if(!["GET","HEAD"].includes(request.method))return ownerReply({error:"Método no permitido"},405);
    const nonce=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
    const csp=["default-src 'none'","script-src 'self' 'nonce-"+nonce+"' https://clerk.bellaquitas.fr","style-src 'self' 'unsafe-inline' https://clerk.bellaquitas.fr","connect-src 'self' https://clerk.bellaquitas.fr https://accounts.bellaquitas.fr","frame-src https://clerk.bellaquitas.fr https://accounts.bellaquitas.fr","img-src 'self' data: blob: https:","media-src 'self' blob:","font-src 'self' data: https:","base-uri 'none'","frame-ancestors 'none'","form-action 'none'"].join("; ");
-   return new Response(request.method==="HEAD"?null:momentsMemberPage(nonce),{headers:{...QA_OWNER_HEADERS,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":csp}});
+   return new Response(request.method==="HEAD"?null:path==="/mi-espacio/"?memberSpacePage(nonce):momentsMemberPage(nonce),{headers:{...QA_OWNER_HEADERS,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":csp}});
   }
   if(request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
   let member;
