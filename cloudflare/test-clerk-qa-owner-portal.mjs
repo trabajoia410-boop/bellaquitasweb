@@ -11,7 +11,7 @@ const env={
  CLERK_JWT_ENABLED:"yes",CLERK_EXCHANGE_ENABLED:"no",CLERK_NATIVE_LOGIN_ENABLED:"no",
  CLERK_OWNER_USER_ID:ownerId,
  DB:{prepare(sql){return {bind(...args){return {
-  async first(){calls.push({sql,args,method:"first"});if(sql.includes("COUNT(*)"))return {n:0};return profile;},
+  async first(){calls.push({sql,args,method:"first"});if(sql.includes("qa_ticket_settings"))return null;if(sql.includes("COUNT(*)"))return {n:0};return profile;},
   async run(){calls.push({sql,args,method:"run"});return {success:true};}
  };}};}}
 };
@@ -412,7 +412,8 @@ test("ruleta: ocho premios definidos, porcentajes solo en API de titular y giro 
  const expected=[["twoShots",13],["soft",21],["shot",15],["drink",15],["early",14],["photo",8],["second",8],["entry",6]];
  assert.equal((await qaOwnerPortalRoute(request(url),env,outsider)).status,403);
  assert.equal((await qaOwnerPortalRoute(request(url),env,async()=>null)).status,403);
- assert.equal((await qaOwnerPortalRoute(request(url,{method:"POST"}),env,signed)).status,405);
+ assert.equal((await qaOwnerPortalRoute(request(url,{method:"POST"}),env,signed)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(url,{method:"PUT"}),env,signed)).status,405);
  assert.equal((await qaOwnerPortalRoute(request(url),{...env,SITE_MODE:"production"},signed)).status,404);
  const result=await qaOwnerPortalRoute(request(url),env,signed);
  assert.equal(result.status,200);assert.match(result.headers.get("cache-control"),/no-store/);
@@ -565,4 +566,29 @@ test("member calendar requires verified access and returns only bounded public e
  assert.deepEqual(await response.json(),{events:[{name:"Fiesta",date_label:"2026-12-12",location:"Paris",description:"Evento",start_time:"23:00"}]});
  assert.match(seen[0],/qa_member_access/);assert.match(seen[1],/active=1/);assert.match(seen[1],/LIMIT 30/);
  const html=await (await qaOwnerPortalRoute(request("/mi-espacio/"),cfg,outsider)).text();assert.match(html,/id="member-space-settings"/);assert.match(html,/clerk.openUserProfile\(\)/);assert.match(html,/id="member-space-events-panel" hidden/);
+});
+
+test("Shotgun configuration is owner-only, persists in isolated SQLite, and never grants points",async()=>{
+ const {DatabaseSync}=await import("node:sqlite"),{readFileSync}=await import("node:fs");
+ const db=new DatabaseSync(":memory:");db.exec("PRAGMA foreign_keys=ON;CREATE TABLE profiles(id TEXT PRIMARY KEY,points INTEGER);INSERT INTO profiles VALUES('owner-uuid',0)");
+ db.exec(readFileSync(new URL("./qa-ticket-settings.sql",import.meta.url),"utf8"));
+ const DB={prepare(sql){if(sql.includes("auth_clerk_owner_admins"))return env.DB.prepare(sql);const q=db.prepare(sql);return {bind(...args){return {async first(){return q.get(...args)||null;},async run(){return {meta:{changes:Number(q.run(...args).changes)}};}};}};}};
+ const cfg={...env,DB},url="/v1/qa/owner/ticket-config";
+ const d={organizer_url:"",event_url:"https://shotgun.live/events/test-event",event_title:"Fixture",points_per_ticket:12,preview_enabled:true,confirm:true};
+ const save=(data=d,verify=signed,origin=ORIGIN)=>qaOwnerPortalRoute(request(url,{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(data)}),cfg,verify);
+ try{
+  assert.equal((await save(d,outsider)).status,403);
+  assert.equal((await save(d,signed,"https://evil.invalid")).status,403);
+  assert.equal((await save({...d,points_per_ticket:-1})).status,400);
+  assert.equal((await save()).status,200);
+  const data=await (await qaOwnerPortalRoute(request(url),cfg,signed)).json();
+  assert.equal(data.widget_url,"https://shotgun.live/events/test-event?embedded=true&ui=dark");assert.equal(data.points_per_ticket,12);
+  assert.equal(data.sales_enabled,false);assert.equal(data.orders_synced,false);assert.equal(data.api_connected,false);
+  assert.equal(db.prepare("SELECT points FROM profiles").get().points,0);
+  assert.equal((await save({...d,preview_enabled:false})).status,200);
+  assert.equal((await (await qaOwnerPortalRoute(request(url),cfg,signed)).json()).widget_url,"");
+  const ticket=await qaOwnerPortalRoute(request("/entradas/"),cfg,signed),admin=await qaOwnerPortalRoute(request("/administracion/"),cfg,signed);
+  assert.match(ticket.headers.get("content-security-policy"),/frame-src [^;]*https:\/\/shotgun\.live/);
+  assert.doesNotMatch(admin.headers.get("content-security-policy"),/https:\/\/shotgun\.live/);
+ }finally{db.close();}
 });
