@@ -56,7 +56,8 @@ test("el acceso Clerk real solo se sirve en el primer dominio propio", async () 
   assert.match(html, /Bellaquitas Fest/);
   assert.match(html, /lang-es/);
   assert.match(html, /lang-fr/);
-  assert.match(html, /\/v1\/auth\/clerk\/me/);
+  assert.match(html, /\/v1\/qa\/owner\/me/);
+  assert.match(html, /\/v1\/qa\/member\/me/);
   assert.doesNotMatch(html, /supabase\.co|service_role|sk_live_/i);
   assert.match(res.headers.get("x-robots-tag"), /noindex/i);
   assert.match(res.headers.get("content-security-policy"), /nonce-/);
@@ -142,8 +143,8 @@ test("La navegacion de Inicio se actualiza solo con Clerk verificado",async()=>{
   assert.equal(script.status,200);
   assert.match(script.headers.get("content-type"),/javascript/);
   const code=await script.text();
-  assert.match(code,/\/v1\/auth\/clerk\/me/);
-  assert.match(code,/data\?\.authenticated===true/);
+  assert.match(code,/\/v1\/qa\/owner\/me/);
+  assert.match(code,/approved=data\?\.profile\?\.role==="admin"/);
   assert.match(code,/\/mi-cuenta\//);
   assert.match(code,/\/administracion\//);
   assert.match(code,/bf-community-account-actions/);
@@ -161,7 +162,7 @@ test("La navegacion de Inicio se actualiza solo con Clerk verificado",async()=>{
   assert.match(code,/bellaquitas-qa-signed-ui-v1/);
   assert.match(code,/if\(!clerk\)return/);
   assert.match(code,/localStorage\.removeItem\(HINT_KEY\)/);
-  assert.match(code,/approved=data\?\.authenticated===true&&data\?\.profile\?\.role==="admin"/);
+  assert.match(code,/approved=data\?\.profile\?\.role==="admin"/);
 
   assert.match(code,/else await clerk.load\(\)/);
   assert.match(code,/window.addEventListener\("pageshow"/);
@@ -188,4 +189,24 @@ test("El CSP de la portada QA permite SDK Clerk sin alterar otras webs", async()
   assert.match(text,/script-src [^;]*https:\/\/clerk\.bellaquitas\.fr/);
   assert.match(text,/connect-src [^;]*https:\/\/accounts\.bellaquitas\.fr/);
   assert.match(text,/clerk-menu-sync\.js/);
+});
+
+test("login routes only server-authorized owner or member; stale UI hints cannot bypass checks",async()=>{
+ const {runInNewContext}=await import("node:vm");
+ const html=await (firstPartyClerkPreviewRoute(request("/acceso/"),flags)).text();
+ const client=html.match(/<script nonce="[^"]+">([\s\S]+?)<\/script>/)[1];
+ for(const [kind,expected] of [["owner","/mi-cuenta/"],["member","/mi-espacio/"],["blocked",null],["guest",null],["error",null]]){
+  const requests=[],redirects=[],nodes=new Map();let mounted=false;
+  const get=id=>{if(!nodes.has(id))nodes.set(id,{textContent:"",dataset:{},addEventListener(){},append(){}});return nodes.get(id);};
+  const clerk={isSignedIn:kind!=="guest",async load(){},session:{async getToken(){return "fixture";}},mountSignIn(){mounted=true;}};
+  const document={readyState:"complete",documentElement:{},getElementById:get,querySelectorAll(){return [];},createElement(){return {dataset:{},addEventListener(){}};}};
+  const store={getItem(){return String(Date.now());},setItem(){},removeItem(){}};
+  const fetch=async path=>{requests.push(path);if(path==="/v1/qa/owner/me")return kind==="owner"?new Response(JSON.stringify({profile:{role:"admin"}})):new Response(null,{status:kind==="error"?503:403});return kind==="member"?new Response(JSON.stringify({authenticated:true,adminSessionAuthorized:false,profile:{role:"socio"}})):new Response(null,{status:403});};
+  runInNewContext(client,{window:{Clerk:clerk},document,localStorage:store,location:{replace:path=>redirects.push(path)},fetch,Date});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(redirects,expected?[expected]:[],kind);
+  if(kind==="guest"){assert.equal(mounted,true);assert.deepEqual(requests,[]);}
+  else if(kind==="member"||kind==="blocked")assert.deepEqual(requests,["/v1/qa/owner/me","/v1/qa/member/me"]);
+  else assert.deepEqual(requests,["/v1/qa/owner/me"]);
+ }
 });

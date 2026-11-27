@@ -64,15 +64,7 @@ export function scopedFirstPartyClerkEnv(request, env) {
 
 function loginBrowser() {
   "use strict";
-  // Redirección de navegación, NO autenticación: Mi cuenta y sus API
-  // exigen igualmente una sesión JWT de Clerk y propietario verificados.
-  // Si la pista caducó, Mi cuenta la elimina y muestra acceso real.
-  try {
-    const last=Number(localStorage.getItem("bellaquitas-qa-signed-ui-v1"));
-    if(last>0&&Date.now()-last<48*60*60*1000&&last<Date.now()+60000){
-      location.replace("/mi-cuenta/");return;
-    }
-  }catch{}
+  // Every visit checks the actual Clerk session; a local hint cannot authorize navigation.
   const $ = id => document.getElementById(id);
   let language = "es";
   try { if (localStorage.getItem("bellaquitas-lang") === "fr") language = "fr"; }
@@ -87,6 +79,7 @@ function loginBrowser() {
       unlinked: "Has iniciado sesión con Clerk, pero tu ficha Bellaquitas anterior todavía necesita una vinculación de identidad verificada. No hemos creado ni modificado otra ficha.",
       error: "No se ha podido comprobar la vinculación. No se han cambiado tus datos.",
       noSession: "Clerk todavía no ha entregado una sesión válida.",
+      changeAccount: "Cerrar sesión y cambiar de cuenta",
       home: "Volver al inicio", qa: "ENTORNO DE PRUEBAS · SOLO LECTURA",
       restricted: "Las pruebas de administración solo permiten cambiar tu cuenta nueva; el resto de socios sigue protegido."
     },
@@ -99,6 +92,7 @@ function loginBrowser() {
       unlinked: "Vous êtes connecté à Clerk, mais votre profil Bellaquitas initial nécessite encore une association d'identité vérifiée. Aucun autre profil n'a été créé ou modifié.",
       error: "Impossible de vérifier l'association. Vos données n'ont pas été modifiées.",
       noSession: "Clerk n'a pas encore fourni une session valide.",
+      changeAccount: "Se déconnecter et changer de compte",
       home: "Retour à l'accueil", qa: "ENVIRONNEMENT DE TEST · LECTURE SEULE",
       restricted: "Seul votre nouveau compte de test peut être modifié. Les autres membres restent protégés."
     }
@@ -127,6 +121,7 @@ function loginBrowser() {
       if(window.__internal_ClerkUICtor)await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
       else await clerk.load();
       if (!clerk.isSignedIn) {
+        try{localStorage.removeItem("bellaquitas-qa-signed-ui-v1");}catch{}
         say("signedOut");
         clerk.mountSignIn(sign);
         if (typeof clerk.addListener === "function") {
@@ -136,38 +131,29 @@ function loginBrowser() {
         }
         return;
       }
-      let token = await clerk.session?.getToken();
-      if (!token) token = await clerk.session?.getToken({skipCache:true});
-      if (!token) { say("noSession"); return; }
-      const test = jwt => fetch("/v1/auth/clerk/me", {
-        method:"GET", cache:"no-store", credentials:"omit",
-        headers:{Authorization:"Bearer "+jwt, Accept:"application/json"}
-      });
-      let response = await test(token);
-      if (response.status===401) {
-        const fresh = await clerk.session?.getToken({skipCache:true});
-        if (fresh) response = await test(fresh);
-      }
-      if (response.status===503) {
-        await new Promise(resolve=>setTimeout(resolve,850));
-        const fresh = await clerk.session?.getToken({skipCache:true});
-        if (fresh) response = await test(fresh);
-      }
-      if (response.status===403) { say("unlinked"); return; }
-      if (!response.ok) {
-        say("error");
-        status.textContent += " (HTTP "+response.status+")";
-        return;
-      }
-      const data = await response.json();
-      say(data?.authenticated === true
-        ? (data?.profile?.role === "admin" && data?.profile?.points === 0 && data?.profile?.visits === 0 ? "newAdmin" : "linked")
-        : "unlinked");
-      if (data?.authenticated === true && data?.profile?.role === "admin") {
+      const switchAccount=document.createElement("button");switchAccount.type="button";switchAccount.dataset.i18n="changeAccount";switchAccount.textContent=t[language].changeAccount;account.append(switchAccount);
+      switchAccount.addEventListener("click",async()=>{switchAccount.disabled=true;try{await clerk.signOut();try{localStorage.removeItem("bellaquitas-qa-signed-ui-v1");}catch{}location.replace("/acceso/");}catch{switchAccount.disabled=false;say("error");}});
+      const check=async path=>{
+        const run=async fresh=>{const token=await clerk.session?.getToken(fresh?{skipCache:true}:undefined);return token?fetch(path,{method:"GET",cache:"no-store",credentials:"omit",headers:{Authorization:"Bearer "+token,Accept:"application/json"}}):null;};
+        let response=await run(false);if(!response||response.status===401)response=await run(true);return response;
+      };
+      const ownerResponse=await check("/v1/qa/owner/me");
+      if(!ownerResponse||ownerResponse.status===401){say("noSession");return;}
+      if(ownerResponse.ok){
+        const owner=await ownerResponse.json();
+        if(owner?.profile?.role!=="admin"){say("error");return;}
         try{localStorage.setItem("bellaquitas-qa-signed-ui-v1",String(Date.now()));}catch{}
-        location.replace("/mi-cuenta/");
-        return;
+        location.replace("/mi-cuenta/");return;
       }
+      if(ownerResponse.status!==403){say("error");return;}
+      const memberResponse=await check("/v1/qa/member/me");
+      if(!memberResponse||memberResponse.status===401){say("noSession");return;}
+      if(memberResponse.status===403){say("unlinked");return;}
+      if(!memberResponse.ok){say("error");return;}
+      const member=await memberResponse.json();
+      if(member?.authenticated!==true||member?.adminSessionAuthorized!==false||!["socio","puerta","admin"].includes(member?.profile?.role)){say("unlinked");return;}
+      try{localStorage.setItem("bellaquitas-qa-signed-ui-v1",String(Date.now()));}catch{}
+      location.replace("/mi-espacio/");return;
     } catch {
       say("error");
     }
@@ -313,8 +299,8 @@ function syncClerkMirrorMenu(){
    patch(); // Solo navegación visual. Admin requiere JWT y rol validado.
    let token=await clerk.session?.getToken();
    if(!token)token=await clerk.session?.getToken({skipCache:true});
-   if(!token)return;
-   const test=jwt=>fetch("/v1/auth/clerk/me",{
+   if(!token){approved=false;patch();return;}
+   const test=jwt=>fetch("/v1/qa/owner/me",{
     cache:"no-store",credentials:"omit",
     headers:{"Authorization":"Bearer "+jwt,"Accept":"application/json"}
    });
@@ -323,11 +309,11 @@ function syncClerkMirrorMenu(){
     const fresh=await clerk.session?.getToken({skipCache:true});
     if(fresh)reply=await test(fresh);
    }
-   if(!reply.ok){approved=false;return;}
+   if(!reply.ok){approved=false;patch();return;}
    const data=await reply.json();
-   approved=data?.authenticated===true&&data?.profile?.role==="admin";
+   approved=data?.profile?.role==="admin";
    patch();
-  }catch{approved=false;}
+  }catch{approved=false;patch();}
   finally{checking=false;}
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{void check();},{once:true});
