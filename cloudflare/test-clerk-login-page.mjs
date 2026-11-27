@@ -53,9 +53,9 @@ const getHtml=async path=>{
 const adminHtml=await getHtml("/acceso/?return=administracion");
 const memberHtml=await getHtml("/acceso/");
 const externalHtml=await getHtml("/acceso/?return=https://evil.invalid/path");
-assert.match(adminHtml,/<body data-admin="yes">/);
-assert.match(memberHtml,/<body data-admin="no">/);
-assert.match(externalHtml,/<body data-admin="no">/);
+assert.match(adminHtml,/<body data-admin="yes" data-member-portal="no">/);
+assert.match(memberHtml,/<body data-admin="no" data-member-portal="no">/);
+assert.match(externalHtml,/<body data-admin="no" data-member-portal="no">/);
 assert.doesNotMatch(externalHtml,/evil\.invalid/);
 const adminPage=await adminConsoleRoute(req("/administracion/"),good);
 const adminMarkup=await adminPage.text();
@@ -97,7 +97,7 @@ async function browser({html=adminHtml,exchange=200,claim=403,bootstrap=503,retr
   localStorage:{getItem:k=>k==="bellaquitas-lang"?lang:null,setItem(){}},
   window:{Clerk:mockClerk,__internal_ClerkUICtor:function(){},
    addEventListener:(name,fn)=>events.set(name,fn)},
-  document:{body:{dataset:{admin:html.includes('data-admin="yes"')?"yes":"no"}},
+  document:{body:{dataset:{admin:html.includes('data-admin="yes"')?"yes":"no",memberPortal:html.includes('data-member-portal="yes"')?"yes":"no"}},
    documentElement:documentLang,querySelectorAll:()=>[],
    getElementById:id=>els[id]},
   fetch:async(path,opts)=>{
@@ -186,6 +186,9 @@ const ordinary=await browser({html:memberHtml});
 assert.deepEqual(ordinary.paths.map(x=>x.path),["/v1/auth/clerk/exchange"]);
 assert.deepEqual(ordinary.redirects,["/#/mi-espacio"]);
 assert.deepEqual(ordinary.tabProof,[]);
+const optedIn=await browser({html:await clerkLoginPage(req(),{...good,PRODUCTION_MEMBER_API_ENABLED:"yes"}).text()});
+assert.deepEqual(optedIn.redirects,["/mi-espacio/"]);
+assert.deepEqual(optedIn.tabProof,[]);
 const french=await browser({html:memberHtml,exchange:403,lang:"fr"});
 assert.equal(french.lang,"fr");
 assert.match(french.status,/n’est pas encore associé/);
