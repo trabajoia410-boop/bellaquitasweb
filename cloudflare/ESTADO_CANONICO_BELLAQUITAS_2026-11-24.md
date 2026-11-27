@@ -561,3 +561,8 @@ Estado: PREPARACIÓN TÉCNICA COMPLETADA para las tareas realizadas; CIERRE INTE
 - Consulta Cloudflare Analytics SQL de 27/11 20:18:27.171Z: 24.280 invocaciones diarias estimadas; 75.720 de margen estimado hasta el límite. No es medición de facturación. Pruebas HTTP remotas sólo por workflow_dispatch, incluyendo job staging-http-security que antes podía activarse por push si el presupuesto permitía. El cambio no dispara pruebas remotas automáticas.
 - Se deshabilitaron y verificaron accesos workers.dev de cuatro QA antiguos (bellaquitas-api-qa, bellaquitas-device-qa, bellaquitas-media-proxy-qa, bellaquitas-admin-visual-preview). Antes: ningún dominio, ruta o service binding dependiente, ni URL referenciada por los cuatro Workers conservados; después enabled=false y previews_enabled=false en los cuatro. No se borraron scripts ni datos. Staging, media-qa, preproducción y bellaquitasweb sin cambios. Reversible. No volver a activar sin necesidad.
 - V47 permanece privada; no se habilita publicación ni se certifica CPU. Los controles de seguridad y facturación restantes siguen vigentes. CI del guard diario pendiente.
+
+
+## QA diario — ajuste de endpoints retirados (27/11/2026)
+
+- 56f5efd2: cinco workflows success, auditoría estática 46062853311 falló por test-qa-worker-http.mjs HTTP 404 del Worker retirado, no por el guard diario. Se mantiene local y se exige autorización explícita de reapertura (variable BELLAQUITAS_LEGACY_QA_REOPENED == yes), dispatch y presupuesto para los antiguos endpoints de API/device/admin/media-proxy. No reabrirlos ahora. Todos los controles offline y QA del staging conservados; nuevo test de regresión. Etiquetas corregidas a presupuesto diario. Estimación 24.280 a 21:54 UTC. CI pendiente.

@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Evaluar presupuesto mensual QA sin llamadas externas
+      - name: Evaluar presupuesto diario UTC QA sin llamadas externas
         id: qa-budget
         run: |
           node --test cloudflare/test-qa-monthly-budget.mjs
@@ -110,10 +110,10 @@ jobs:
       - name: Garantizar un acceso Administrador, logo Inicio y editor original seguro con panel móvil
         run: node cloudflare/test-admin-visual-wordpress.mjs
       - name: Verificar que el preview online NO permite autenticar ni guarda sesiones
-        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true' && vars.BELLAQUITAS_LEGACY_QA_REOPENED == 'yes'
         run: node cloudflare/test-admin-visual-preview.mjs
       - name: Comprobar página QA de cámara y QR real por HTTPS sin credenciales
-        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true' && vars.BELLAQUITAS_LEGACY_QA_REOPENED == 'yes'
         run: node cloudflare/test-device-qa-live.mjs
       - name: Decodificar el QR ficticio con jsQR original sin datos de socios
         run: node cloudflare/test-device-qr-challenge.mjs
@@ -124,6 +124,7 @@ jobs:
       - name: Verificar fidelidad, visitas, puntos, canjes y auditoría solo en SQLite RAM
         run: node cloudflare/test-loyalty-door-integration.mjs
       - name: Probar Worker QA independiente con DB vacía y roles cerrados
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true' && vars.BELLAQUITAS_LEGACY_QA_REOPENED == 'yes'
         run: node cloudflare/test-qa-worker-http.mjs
       - name: Verificar que registro email requiere dos permisos explícitos sin D1
         run: node cloudflare/test-email-registration-gate.mjs

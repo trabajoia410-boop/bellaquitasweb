@@ -3,6 +3,6 @@
   "scope": "all-account-workers",
   "sampling": "adaptive-estimate",
   "dayUtc": "2026-11-27",
-  "observedAt": "2026-11-27T20:18:27.171Z",
+  "observedAt": "2026-11-27T21:54:19.524Z",
   "estimatedRequests": 24280
 }

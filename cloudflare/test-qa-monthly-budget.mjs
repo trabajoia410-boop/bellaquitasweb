@@ -29,7 +29,7 @@ test("all five selected workflows preserve tests and use the local budget gate",
  assert.match(pre,/staging-http-security:\s+if: github\.event_name == 'workflow_dispatch' && needs\.offline-security\.outputs\.allow_online == 'true'/);
  assert.match(pre,/browser-esfr-parity:\s+if: github\.event_name == 'workflow_dispatch' && needs\.offline-security\.outputs\.allow_online == 'true'/);
  const qa=read("qa-cloudflare-migration.yml");
- assert.equal((qa.match(/if: github\.event_name == 'workflow_dispatch' && steps\.qa-budget\.outputs\.allow_online == 'true'/g)||[]).length,6);
+ assert.equal((qa.match(/if: github\.event_name == 'workflow_dispatch' && steps\.qa-budget\.outputs\.allow_online == 'true'/g)||[]).length,7);
  for(const f of ["qa-mobile-mirror-browser.yml","qa-admin-visual-preview.yml","test-media-proxy-online.yml"]){
   const s=read(f);assert.match(s,/id: qa-budget/);assert.match(s,/if: github\.event_name == 'workflow_dispatch' && steps\.qa-budget\.outputs\.allow_online == 'true'/);
  }
@@ -61,4 +61,13 @@ test("daily UTC reset accepts fresh new-day evidence, never a monthly counter",(
  assert.equal(evaluateQaBudget({...good,dayUtc:"2026-11-28",observedAt:"2026-11-28T00:04:00.000Z",estimatedRequests:0},next).allowOnline,true);
  assert.equal(evaluateQaBudget(good,next).reason,"wrong-day");
  assert.equal(evaluateQaBudget({...good,dayUtc:undefined,monthUtc:"2026-11"},now).allowOnline,false);
+});
+
+test("retired legacy QA endpoints are never called unless explicitly reopened and daily budget allows",()=>{
+ const read=f=>readFileSync(new URL("../.github/workflows/"+f,import.meta.url),"utf8");
+ const retired="if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true' && vars.BELLAQUITAS_LEGACY_QA_REOPENED == 'yes'";
+ const qa=read("qa-cloudflare-migration.yml");
+ for(const s of ["test-qa-worker-http.mjs","test-admin-visual-preview.mjs","test-device-qa-live.mjs"])assert.ok(qa.includes(retired+"\n        run: node cloudflare/"+s));
+ assert.ok(read("qa-admin-visual-preview.yml").includes(retired));
+ assert.ok(read("test-media-proxy-online.yml").includes(retired));
 });

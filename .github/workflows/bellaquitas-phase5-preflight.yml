@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Evaluar presupuesto mensual QA sin llamadas externas
+      - name: Evaluar presupuesto diario UTC QA sin llamadas externas
         id: qa-budget
         run: |
           node --test cloudflare/test-qa-monthly-budget.mjs
