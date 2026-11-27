@@ -131,7 +131,7 @@ export function clerkLoginPage(request,env){
     // Merely visiting the login page never sets this independent tab proof.
     sessionStorage.setItem("bf_admin_tab_login","1");
    }
-   location.assign(admin?"/administracion/":"/#/mi-espacio");
+   location.assign(admin?"/administracion/":document.body.dataset.memberPortal==="yes"?"/mi-espacio/":"/#/mi-espacio");
   }catch{
    setStatus("No se pudo comprobar la sesión. Vuelve a intentarlo.");
   }finally{busy=false;continueButton.disabled=false;}
@@ -179,7 +179,7 @@ export function clerkLoginPage(request,env){
   '<meta name="robots" content="noindex,nofollow">',
   '<title>Bellaquitas Fest · Acceso</title>',
   '<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#100b13;color:#fff6e9;font:16px/1.5 system-ui,sans-serif}main{max-width:650px;margin:8vh auto;padding:24px}h1{color:#efd099}section{background:#211827;border:1px solid #765a77;border-radius:18px;padding:24px}button{cursor:pointer;background:#e9c477;color:#180d17;border:0;border-radius:10px;padding:12px 20px;font:700 16px system-ui}button:disabled{opacity:.5;cursor:not-allowed}a{color:#e9c477}p{line-height:1.5}#status{min-height:3em}#account{margin:10px 0}</style>',
-  '</head><body data-admin="'+(admin?'yes':'no')+'"><main>',
+  '</head><body data-admin="'+(admin?'yes':'no')+'" data-member-portal="'+(env.PRODUCTION_MEMBER_API_ENABLED==="yes"?'yes':'no')+'"><main>',
   '<nav aria-label="Idioma / Langue" style="display:flex;justify-content:flex-end;gap:8px"><button id="lang-es" type="button" aria-pressed="true">ES</button><button id="lang-fr" type="button" aria-pressed="false">FR</button></nav>',
   '<p><a href="/" data-es="Volver a Bellaquitas Fest" data-fr="Retour à Bellaquitas Fest">Volver a Bellaquitas Fest</a></p>',
   '<section><h1 data-es="'+(admin?'Acceso de administración':'Acceder a Bellaquitas Fest')+'" data-fr="'+(admin?'Accès à l’administration':'Connexion à Bellaquitas Fest')+'">'+(admin?'Acceso de administración':'Acceder a Bellaquitas Fest')+'</h1>',
