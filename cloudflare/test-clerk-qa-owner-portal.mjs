@@ -412,8 +412,7 @@ test("ruleta: ocho premios definidos, porcentajes solo en API de titular y giro 
  const expected=[["twoShots",13],["soft",21],["shot",15],["drink",15],["early",14],["photo",8],["second",8],["entry",6]];
  assert.equal((await qaOwnerPortalRoute(request(url),env,outsider)).status,403);
  assert.equal((await qaOwnerPortalRoute(request(url),env,async()=>null)).status,403);
- assert.equal((await qaOwnerPortalRoute(request(url,{method:"POST"}),env,signed)).status,403);
- assert.equal((await qaOwnerPortalRoute(request(url,{method:"PUT"}),env,signed)).status,405);
+ assert.equal((await qaOwnerPortalRoute(request(url,{method:"POST"}),env,signed)).status,405);
  assert.equal((await qaOwnerPortalRoute(request(url),{...env,SITE_MODE:"production"},signed)).status,404);
  const result=await qaOwnerPortalRoute(request(url),env,signed);
  assert.equal(result.status,200);assert.match(result.headers.get("cache-control"),/no-store/);
@@ -437,7 +436,8 @@ test("ruleta: ocho premios definidos, porcentajes solo en API de titular y giro 
 test("Entradas: ruta y menú propios; configuración Shotgun solo titular y sin ventas",async()=>{
  const url="/v1/qa/owner/ticket-config";
  assert.equal((await qaOwnerPortalRoute(request(url),env,outsider)).status,403);
- assert.equal((await qaOwnerPortalRoute(request(url,{method:"POST"}),env,signed)).status,405);
+ assert.equal((await qaOwnerPortalRoute(request(url,{method:"POST"}),env,signed)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(url,{method:"PUT"}),env,signed)).status,405);
  assert.equal((await qaOwnerPortalRoute(request(url),{...env,SITE_MODE:"production"},signed)).status,404);
  const res=await qaOwnerPortalRoute(request(url),env,signed);
  assert.equal(res.status,200);assert.match(res.headers.get("cache-control"),/no-store/);

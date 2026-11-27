@@ -4,7 +4,7 @@
 import {verifyClerkJwt} from "./clerk-auth-bridge.js";
 import {ticketDraft,TICKETING_PENDING,ticketSettings,readTicketSettings} from "./shotgun-qa-config.js";
 import {BF_PREMIUM_CSS,BF_PREMIUM_JS} from "./qa-premium-overlay.js";
-import {qaMediaRoute,qaMediaProbe,qaMediaPublishedRoute} from "./qa-media-drafts.js";
+import {qaMediaRoute,qaMediaProbe,qaMediaPublishedRoute,qaMediaRead} from "./qa-media-drafts.js";
 import {lfsStatus} from "./qa-lfs-policy.js";
 const QA_OWNER_ORIGIN="https://pruebas.bellaquitas.fr";
 const QA_OWNER_HEADERS={"Cache-Control":"private, no-store","X-Robots-Tag":"noindex, nofollow",

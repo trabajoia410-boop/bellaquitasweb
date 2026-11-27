@@ -13,7 +13,7 @@ export function qaMediaSignature(bytes,mime){
  if(mime==="video/mp4")return at(4,"ftyp");
  return false;
 }
-async function qaMediaRead(body,limit){
+export async function qaMediaRead(body,limit){
  if(!body)throw Error("missing body");
  const reader=body.getReader();let size=0;const chunks=[];
  try{while(true){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error("too large");}chunks.push(value);}}finally{reader.releaseLock();}
