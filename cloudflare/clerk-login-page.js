@@ -55,8 +55,8 @@ export function clerkLoginPage(request,env){
  const messagesFr={
   "Preparando inicio de sesión…":"Préparation de la connexion…",
   "Inicia sesión para continuar.":"Connectez-vous pour continuer.",
-  "Tu cuenta Clerk todavía no está vinculada a tu ficha original de Bellaquitas. No hemos creado otra ficha.":
-   "Votre compte Clerk n’est pas encore associé à votre profil Bellaquitas d’origine. Aucun autre profil n’a été créé.",
+  "Tu cuenta todavía no tiene acceso autorizado a Bellaquitas.":
+   "Votre compte n’est pas encore autorisé à accéder à Bellaquitas.",
   "El acceso todavía no está habilitado. No se ha modificado ningún punto.":
    "La connexion n’est pas encore autorisée. Aucun point n’a été modifié.",
   "Para entrar al panel debes volver a identificarte y continuar en los siguientes dos minutos.":
@@ -97,24 +97,12 @@ export function clerkLoginPage(request,env){
    if(!token){setStatus("Inicia sesión para continuar.");return;}
    const options={method:"POST",credentials:"same-origin",cache:"no-store",
     headers:{Authorization:"Bearer "+token,Accept:"application/json"}};
-   let result=await fetch("/v1/auth/clerk/exchange",options);
-   // On explicit Continue, let an existing admin recover the SAME old
-   // profile, but only if Clerk Backend proves the exact Google subject.
-   // The server refuses email-only or non-admin matches.
-   if(!result.ok&&result.status===403&&admin){
-    const claim=await fetch("/v1/auth/clerk/claim-original",options);
-    if(claim.ok)result=await fetch("/v1/auth/clerk/exchange",options);
-    else if(claim.status===403||claim.status===409){
-     // The owner explicitly allowed a NEW administrator profile when the
-     // old Google subject differs. Server checks verified Google email and
-     // pinned Clerk user ID before creating anything.
-     const fresh=await fetch("/v1/auth/clerk/bootstrap-new-admin",options);
-     if(fresh.ok)result=await fetch("/v1/auth/clerk/exchange",options);
-    }
-   }
+   // The owner already has an independently verified new profile. Never
+   // attempt legacy account recovery or automatic administrator creation.
+   const result=await fetch("/v1/auth/clerk/exchange",options);
    if(!result.ok){
     setStatus(result.status===403?
-     "Tu cuenta Clerk todavía no está vinculada a tu ficha original de Bellaquitas. No hemos creado otra ficha.":
+     "Tu cuenta todavía no tiene acceso autorizado a Bellaquitas.":
      "El acceso todavía no está habilitado. No se ha modificado ningún punto.");
     return;
    }
@@ -183,12 +171,12 @@ export function clerkLoginPage(request,env){
   '<nav aria-label="Idioma / Langue" style="display:flex;justify-content:flex-end;gap:8px"><button id="lang-es" type="button" aria-pressed="true">ES</button><button id="lang-fr" type="button" aria-pressed="false">FR</button></nav>',
   '<p><a href="/" data-es="Volver a Bellaquitas Fest" data-fr="Retour à Bellaquitas Fest">Volver a Bellaquitas Fest</a></p>',
   '<section><h1 data-es="'+(admin?'Acceso de administración':'Acceder a Bellaquitas Fest')+'" data-fr="'+(admin?'Accès à l’administration':'Connexion à Bellaquitas Fest')+'">'+(admin?'Acceso de administración':'Acceder a Bellaquitas Fest')+'</h1>',
-  '<p data-es="Inicia sesión con tu cuenta. Tus puntos y permisos se conservan en tu ficha original; no creamos otra automáticamente." data-fr="Connectez-vous à votre compte. Vos points et vos autorisations restent liés à votre profil initial ; aucun doublon ne sera créé.">Inicia sesión con tu cuenta. Tus puntos y permisos se conservan en tu ficha original; no creamos otra automáticamente.</p>',
+  '<p data-es="Inicia sesión con tu cuenta. El servidor comprueba tu identidad y tus permisos." data-fr="Connectez-vous à votre compte. Le serveur vérifie votre identité et vos autorisations.">Inicia sesión con tu cuenta. El servidor comprueba tu identidad y tus permisos.</p>',
   '<div id="sign-in"></div><div id="account" hidden></div>',
   '<p id="status" role="status" aria-live="polite">Preparando inicio de sesión…</p>',
   '<button type="button" id="continue" disabled data-es="Continuar" data-fr="Continuer">Continuar</button>',
   '<button type="button" id="reverify" hidden style="margin-left:8px" data-es="Volver a identificarme" data-fr="Me reconnecter">Volver a identificarme</button>',
-  '<p><small data-es="'+(admin?'La administración requiere verificación reciente y una sesión previamente vinculada.':'Solo las identidades vinculadas pueden recuperar su ficha original.')+'" data-fr="'+(admin?'L’administration exige une vérification récente et une session préalablement associée.':'Seules les identités associées peuvent retrouver leur profil initial.')+'">'+(admin?'La administración requiere verificación reciente y una sesión previamente vinculada.':'Solo las identidades vinculadas pueden recuperar su ficha original.')+'</small></p>',
+  '<p><small data-es="'+(admin?'La administración requiere verificación reciente y una sesión previamente vinculada.':'Solo las cuentas autorizadas pueden acceder.')+'" data-fr="'+(admin?'L’administration exige une vérification récente et une session préalablement associée.':'Seuls les comptes autorisés peuvent accéder.')+'">'+(admin?'La administración requiere verificación reciente y una sesión previamente vinculada.':'Solo las cuentas autorizadas pueden acceder.')+'</small></p>',
   '</section></main>',
   '<script defer crossorigin="anonymous" src="https://'+HOST+'/npm/@clerk/ui@1/dist/ui.browser.js"></script>',
   '<script defer crossorigin="anonymous" data-clerk-publishable-key="'+config.publishableKey+'" src="https://'+HOST+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>',

@@ -131,48 +131,15 @@ assert.deepEqual(adminSuccess.tabProof,[["bf_admin_tab_login","1"]]);
 assert.deepEqual(adminSuccess.redirects,["/administracion/"]);
 assert.ok(adminSuccess.paths.every(x=>x.opts.credentials==="same-origin"));
 assert.ok(adminSuccess.paths.every(x=>x.opts.method==="POST"));
-const noLink=await browser({exchange:403});
-assert.deepEqual(noLink.redirects,[]);
-assert.deepEqual(noLink.tabProof,[]);
-assert.deepEqual(noLink.paths.map(x=>x.path),[
- "/v1/auth/clerk/exchange","/v1/auth/clerk/claim-original",
- "/v1/auth/clerk/bootstrap-new-admin"
-]);
-const repairedOwner=await browser({exchange:403,claim:200,retryExchange:200});
-assert.deepEqual(repairedOwner.paths.map(x=>x.path),[
- "/v1/auth/clerk/exchange","/v1/auth/clerk/claim-original",
- "/v1/auth/clerk/exchange","/v1/auth/clerk/admin/step-up"
-]);
-assert.deepEqual(repairedOwner.redirects,["/administracion/"]);
-assert.deepEqual(repairedOwner.tabProof,[["bf_admin_tab_login","1"]]);
-const newAdmin=await browser({
- exchange:403,claim:403,bootstrap:200,retryExchange:200
-});
-assert.deepEqual(newAdmin.paths.map(x=>x.path),[
- "/v1/auth/clerk/exchange","/v1/auth/clerk/claim-original",
- "/v1/auth/clerk/bootstrap-new-admin","/v1/auth/clerk/exchange",
- "/v1/auth/clerk/admin/step-up"
-]);
-assert.deepEqual(newAdmin.redirects,["/administracion/"]);
-assert.deepEqual(newAdmin.tabProof,[["bf_admin_tab_login","1"]]);
-const freshEmailOwner=await browser({
- exchange:403,claim:409,bootstrap:200,retryExchange:200
-});
-assert.deepEqual(freshEmailOwner.paths.map(x=>x.path),[
- "/v1/auth/clerk/exchange","/v1/auth/clerk/claim-original",
- "/v1/auth/clerk/bootstrap-new-admin","/v1/auth/clerk/exchange",
- "/v1/auth/clerk/admin/step-up"
-],"A real email-code Clerk login can authorize NEW owner independently of original Google");
-assert.deepEqual(freshEmailOwner.redirects,["/administracion/"]);
-assert.deepEqual(freshEmailOwner.tabProof,[["bf_admin_tab_login","1"]]);
-const unverifiedEmailOwner=await browser({
- exchange:403,claim:409,bootstrap:403
-});
-assert.deepEqual(unverifiedEmailOwner.redirects,[]);
-assert.deepEqual(unverifiedEmailOwner.tabProof,[]);
-const notOwner=await browser({exchange:403,claim:403});
-assert.equal(notOwner.tabProof.length,0);
-assert.equal(notOwner.redirects.length,0);
+// A denied exchange never triggers an account recovery or admin creation.
+for(const code of [401,403,409,503]){
+ const denied=await browser({exchange:code,claim:200,bootstrap:200,retryExchange:200});
+ assert.deepEqual(denied.paths.map(x=>x.path),["/v1/auth/clerk/exchange"]);
+ assert.deepEqual(denied.redirects,[]);
+ assert.deepEqual(denied.tabProof,[]);
+}
+assert.doesNotMatch(adminHtml,/\/v1\/auth\/clerk\/(claim-original|bootstrap-new-admin)/);
+assert.doesNotMatch(memberHtml,/\/v1\/auth\/clerk\/(claim-original|bootstrap-new-admin)/);
 const withoutStep=await browser({step:403});
 assert.equal(withoutStep.paths.length,2);
 assert.deepEqual(withoutStep.tabProof,[]);
@@ -191,7 +158,7 @@ assert.deepEqual(optedIn.redirects,["/mi-espacio/"]);
 assert.deepEqual(optedIn.tabProof,[]);
 const french=await browser({html:memberHtml,exchange:403,lang:"fr"});
 assert.equal(french.lang,"fr");
-assert.match(french.status,/n’est pas encore associé/);
+assert.match(french.status,/n’est pas encore autorisé/);
 const signedOut=await browser({signed:false});
 assert.deepEqual(signedOut.redirects,[]);
 assert.equal(signedOut.paths.length,0);
