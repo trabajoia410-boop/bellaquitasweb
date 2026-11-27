@@ -541,3 +541,15 @@ test("real SQLite: verified member identity, scoped reversible access, protected
   assert.equal((await qaOwnerPortalRoute(request("/v1/qa/owner/me"),cfg,signed)).status,200);
  }finally{sqlite.close();}
 });
+
+test("member space is staging-only, empty before verified identity, with no administrative controls",async()=>{
+ const response=await qaOwnerPortalRoute(request("/mi-espacio/"),env,outsider);
+ assert.equal(response.status,200);assert.match(response.headers.get("cache-control"),/no-store/);
+ const html=await response.text();assert.match(html,/id="member-space-content" hidden/);assert.match(html,/id="member-space-name"><\/h2>/);
+ assert.match(html,/\/v1\/qa\/member\/me/);assert.match(html,/skipCache:true/);
+ assert.doesNotMatch(html,/\/v1\/qa\/owner\/|data-admin-view=|owner-uuid/);
+ assert.equal((await qaOwnerPortalRoute(request("/mi-espacio/",{method:"POST"}),env,outsider)).status,405);
+ assert.equal((await qaOwnerPortalRoute(request("/mi-espacio/"),{...env,SITE_MODE:"production"},outsider)).status,404);
+ const own=await (await qaOwnerPortalRoute(request("/mi-cuenta/"),env,signed)).text();
+ assert.match(own,/error.status===403&&screen==="home"/);assert.match(own,/location.replace\("\/mi-espacio\/"\)/);
+});
