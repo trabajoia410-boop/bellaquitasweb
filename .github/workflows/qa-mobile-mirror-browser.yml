@@ -27,24 +27,36 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Evaluar presupuesto mensual QA sin llamadas externas
+        id: qa-budget
+        run: |
+          node --test cloudflare/test-qa-monthly-budget.mjs
+          node cloudflare/qa-monthly-budget.mjs --github-output
       - name: Instalar Playwright sin añadir dependencias a la web pública
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: npm install --no-save --no-package-lock --no-audit --no-fund playwright
       - name: Instalar navegadores Chromium y WebKit
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: npx playwright install --with-deps chromium webkit
       - name: Comprobar seguridad OAuth local antes de navegar
         run: node cloudflare/test-oauth-browser-bound-state.mjs
       - name: Auditar ES/FR, menú, anchura y vídeo inline en Safari y Chrome simulados
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: node cloudflare/test-mobile-mirror-browser.mjs
       - name: Comprobar panel administrador bilingüe en navegador aislado y sin credenciales
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: node cloudflare/test-admin-i18n-browser.mjs
       - name: Recorrer once rutas públicas ES y FR sin datos de usuarios
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: node cloudflare/test-public-routes-browser.mjs
       - name: Probar el panel real publicado ES/FR en Safari y Chrome simulados sin sesiones
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: node cloudflare/test-admin-live-browser.mjs
       - name: Probar en WebKit iPhone y Chrome Pixel el diagnóstico QR ficticio bilingüe sin escrituras
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: node cloudflare/test-device-qa-browser.mjs
       - name: Guardar capturas anónimas de preparación
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: bellaquitas-espejo-movil-qa

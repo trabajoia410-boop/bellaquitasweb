@@ -27,6 +27,8 @@ concurrency:
 
 jobs:
   offline-security:
+    outputs:
+      allow_online: ${{ steps.qa-budget.outputs.allow_online }}
     name: Seguridad y fidelidad (sin acceso a datos reales)
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -37,6 +39,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Evaluar presupuesto mensual QA sin llamadas externas
+        id: qa-budget
+        run: |
+          node --test cloudflare/test-qa-monthly-budget.mjs
+          node cloudflare/qa-monthly-budget.mjs --github-output
       - name: Comprobar que no se han subido backups o secretos
         run: node cloudflare/test-no-private-backup-leaks.mjs
       - name: Certificar herramienta de ROTACIÓN auténtica de respaldo antiguo con datos inventados
@@ -95,6 +102,7 @@ jobs:
         run: node cloudflare/test-release-gates.mjs
 
   staging-http-security:
+    if: needs.offline-security.outputs.allow_online == 'true'
     name: HTTP real de staging - sin sesiones ni mutaciones
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -118,7 +126,7 @@ jobs:
   # Full browser suite remains required for final release evidence. Run on
   # demand after a deployment, not on every documentation/PR update.
   browser-esfr-parity:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && needs.offline-security.outputs.allow_online == 'true'
     name: ES/FR y diseño responsive (WebKit iPhone, Chrome Android y PC)
     runs-on: ubuntu-latest
     timeout-minutes: 15

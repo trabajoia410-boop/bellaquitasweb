@@ -26,6 +26,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Evaluar presupuesto mensual QA sin llamadas externas
+        id: qa-budget
+        run: |
+          node --test cloudflare/test-qa-monthly-budget.mjs
+          node cloudflare/qa-monthly-budget.mjs --github-output
       - name: Revisar sintaxis de los modulos Cloudflare
         run: |
           for f in cloudflare/{bellaquitas-api-staging,admin-console,auth-routes,email-auth-routes,protected-routes,web-mirror,mirror-write-routes,mirror-data-routes}.js; do
@@ -66,7 +71,7 @@ jobs:
       - name: Verificar fragmentos 206 y 416 cuando Static Assets devuelve 200
         run: node cloudflare/test-media-range-static-assets.mjs
       - name: Comprobar media Worker online y HTTP Range real cuando haya assets
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: node cloudflare/test-media-qa-online.mjs --require-assets
       - name: Comprobar cifrado externo AES-256-GCM con clave nueva, sin red ni datos reales
         run: node cloudflare/offsite-d1-backup.mjs --self-test
@@ -90,10 +95,10 @@ jobs:
       - name: Garantizar un acceso Administrador, logo Inicio y editor original seguro con panel móvil
         run: node cloudflare/test-admin-visual-wordpress.mjs
       - name: Verificar que el preview online NO permite autenticar ni guarda sesiones
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: node cloudflare/test-admin-visual-preview.mjs
       - name: Comprobar página QA de cámara y QR real por HTTPS sin credenciales
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: node cloudflare/test-device-qa-live.mjs
       - name: Decodificar el QR ficticio con jsQR original sin datos de socios
         run: node cloudflare/test-device-qr-challenge.mjs
@@ -112,11 +117,11 @@ jobs:
       - name: Comprobar que ninguna restauración puede perder socios locales ni puntos
         run: node cloudflare/test-staging-restore-readonly.mjs
       - name: Verificar espejo staging real con vídeo 206, CSS y traducción francesa
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: node cloudflare/test-staging-mirror-media-online.mjs
       - name: Verificar staging real con registro email desactivado y panel protegido
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: node cloudflare/test-staging-auth-closure.mjs
       - name: Exigir panel staging publicado con CSP y administración cerrada a anónimos
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: node cloudflare/test-staging-admin-deployed.mjs

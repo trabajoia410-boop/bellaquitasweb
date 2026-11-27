@@ -20,5 +20,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Evaluar presupuesto mensual QA sin llamadas externas
+        id: qa-budget
+        run: |
+          node --test cloudflare/test-qa-monthly-budget.mjs
+          node cloudflare/qa-monthly-budget.mjs --github-output
       - name: Test live visual read-only preview (no credentials)
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: node cloudflare/test-admin-visual-preview.mjs

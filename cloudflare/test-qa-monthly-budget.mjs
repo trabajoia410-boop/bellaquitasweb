@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {evaluateQaBudget,loadQaBudget} from "./qa-monthly-budget.mjs";
+const now=new Date("2026-11-27T14:30:00.000Z");
+const good={source:"Cloudflare Analytics SQL events.workersInvocations",scope:"all-account-workers",sampling:"adaptive-estimate",monthUtc:"2026-11",observedAt:"2026-11-27T14:25:52.193Z",estimatedRequests:89999};
+test("only fresh account-wide evidence below reserve permits remote QA",()=>{
+ assert.equal(evaluateQaBudget(good,now).allowOnline,true);
+ for(const n of [90000,99999,100000,413509])assert.equal(evaluateQaBudget({...good,estimatedRequests:n},now).allowOnline,false);
+ assert.equal(evaluateQaBudget({...good,estimatedRequests:413509},now).reason,"monthly-target-reached");
+});
+test("missing, invalid, future, stale or wrong month evidence fails closed",()=>{
+ for(const s of [null,{}, {...good,estimatedRequests:-1},{...good,estimatedRequests:1.5},{...good,estimatedRequests:"3"},{...good,scope:"one-worker"},{...good,sampling:"exact"},{...good,observedAt:"bad"},{...good,observedAt:"2026-11-27T14:31:00.000Z"},{...good,observedAt:"2026-11-27T08:29:59.000Z"},{...good,monthUtc:"2026-10"}]){
+  assert.equal(evaluateQaBudget(s,now).allowOnline,false);
+ }
+ assert.equal(evaluateQaBudget(good,new Date("2026-12-01T00:00:00.000Z")).allowOnline,false);
+});
+test("committed account estimate contains valid nonsecret aggregate evidence",()=>{
+ const s=loadQaBudget();
+ assert.ok(s&&Number.isSafeInteger(s.estimatedRequests)&&s.estimatedRequests>=0);
+ assert.equal(s.scope,"all-account-workers");
+ assert.ok(Number.isFinite(Date.parse(s.observedAt)));
+ assert.equal(s.monthUtc,new Date(s.observedAt).toISOString().slice(0,7));
+});
+test("all five selected workflows preserve tests and use the local budget gate",()=>{
+ const read=f=>readFileSync(new URL("../.github/workflows/"+f,import.meta.url),"utf8");
+ const pre=read("bellaquitas-phase5-preflight.yml");
+ assert.match(pre,/allow_online: \$\{\{ steps\.qa-budget\.outputs\.allow_online \}\}/);
+ assert.match(pre,/staging-http-security:\s+if: needs\.offline-security\.outputs\.allow_online == 'true'/);
+ assert.match(pre,/browser-esfr-parity:\s+if: github\.event_name == 'workflow_dispatch' && needs\.offline-security\.outputs\.allow_online == 'true'/);
+ const qa=read("qa-cloudflare-migration.yml");
+ assert.equal((qa.match(/if: github\.event_name == 'workflow_dispatch' && steps\.qa-budget\.outputs\.allow_online == 'true'/g)||[]).length,6);
+ for(const f of ["qa-mobile-mirror-browser.yml","qa-admin-visual-preview.yml","test-media-proxy-online.yml"]){
+  const s=read(f);assert.match(s,/id: qa-budget/);assert.match(s,/if: github\.event_name == 'workflow_dispatch' && steps\.qa-budget\.outputs\.allow_online == 'true'/);
+ }
+ for(const s of [pre,qa])assert.match(s,/node --test cloudflare\/test-qa-monthly-budget\.mjs/);
+});

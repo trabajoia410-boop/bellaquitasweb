@@ -20,12 +20,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Evaluar presupuesto mensual QA sin llamadas externas
+        id: qa-budget
+        run: |
+          node --test cloudflare/test-qa-monthly-budget.mjs
+          node cloudflare/qa-monthly-budget.mjs --github-output
       - name: Confirmar originales sin cambiar bytes ni diseños
         run: |
           node cloudflare/verify-migration.mjs
           node cloudflare/build-static-assets.mjs --require-logos
           node cloudflare/test-media-proxy-qa.mjs
       - name: Comprobar 5 MP4 (10 respuestas HTTP 206) y 3 logos originales en Cloudflare QA real
+        if: github.event_name == 'workflow_dispatch' && steps.qa-budget.outputs.allow_online == 'true'
         run: node cloudflare/test-media-proxy-online.mjs
       - name: Verificar que las condiciones de producción siguen cerradas
         run: node cloudflare/check-release-gates.mjs --assert-blocked
