@@ -592,3 +592,13 @@ test("Shotgun configuration is owner-only, persists in isolated SQLite, and neve
   assert.doesNotMatch(admin.headers.get("content-security-policy"),/https:\/\/shotgun\.live/);
  }finally{db.close();}
 });
+
+test("Shotgun connection button leads to official Smartboard and does not claim API authorization",async()=>{
+ const html=await (await qaOwnerPortalRoute(request("/administracion/"),env,signed)).text();
+ assert.match(html,/id="qa-ticket-connect" href="https:\/\/smartboard\.shotgun\.live\/fr\/login" target="_blank" rel="noopener noreferrer"/);
+ assert.match(html,/id="qa-ticket-connection-state" data-l10n="ticketDisconnected"/);
+ assert.match(html,/ticketLinksSaved/);
+ assert.match(html,/API no conectada/);
+ assert.match(html,/data-l10n="ticketNoSecret"/);
+ assert.doesNotMatch(html,/id="qa-ticket-api-token"/);
+});
