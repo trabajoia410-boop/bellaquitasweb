@@ -566,3 +566,10 @@ Estado: PREPARACIÓN TÉCNICA COMPLETADA para las tareas realizadas; CIERRE INTE
 ## QA diario — ajuste de endpoints retirados (27/11/2026)
 
 - 56f5efd2: cinco workflows success, auditoría estática 46062853311 falló por test-qa-worker-http.mjs HTTP 404 del Worker retirado, no por el guard diario. Se mantiene local y se exige autorización explícita de reapertura (variable BELLAQUITAS_LEGACY_QA_REOPENED == yes), dispatch y presupuesto para los antiguos endpoints de API/device/admin/media-proxy. No reabrirlos ahora. Todos los controles offline y QA del staging conservados; nuevo test de regresión. Etiquetas corregidas a presupuesto diario. Estimación 24.280 a 21:54 UTC. CI pendiente.
+
+
+## Activación de staging V128 (28/11/2026, hora de Francia)
+
+- Corrección de QA retirados 1d396272c841a5eab6b8a1b3b37d67068e4e3a47: nueve workflows success (46073414560,46073414352,46073414321,46073414270,46073414243,46073414198,46073408076,46073407795,46073407793). Presupuesto diario antes del despliegue: 24.327 estimadas, día UTC 27/11. 
+- V128 c3d7c15f-c739-456f-9e07-1ea3f945c264 activada 100% en bellaquitas-api-staging mediante deployment dbd4cc24-94ff-4351-8032-ebc83924fc60, 27/11 23:01:09.256648Z. Dos reemplazos exactos Git (menú y bridge), 34 bindings y runtime idénticos V127. Staging sólo lectura, altas/intercambio/login nativo deshabilitados. Rollback V127 873e2f67-6eee-444c-a576-bf4ef230f41a disponible. Sin cambio de dominio, datos o producción; V47 privada no activada. 
+- Consulta CPU de V128 a 23:01:18.725Z: 0 muestras; máximo 0 del agregado vacío NO es CPU medida. HTTP /health no accesible desde herramienta web; no afirmar fallo de la web ni éxito HTTP. Pendiente telemetría real y prueba JWT/MP4 206, coincidencia exacta candidato final, sin alterar gates de seguridad. No nuevas versiones por rutina. 
