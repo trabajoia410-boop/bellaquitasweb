@@ -201,16 +201,17 @@ assert.equal(gates.phase6IndependentEncryptedD1Backup?.sourceNativeAuthComplete,
 assert.equal(gates.phase6IndependentEncryptedD1Backup?.privateKeyStoredOfflineByOwnerVerified,false);
 assert.equal(gates.phase6BackupSecretCustody?.newD1ExportFileDurablyStored,false,
  'Una URL firmada de exportación NO es un backup independiente');
-assert.equal(gates.phase6DnsVerification?.zoneStatus,'pending',
- 'La zona no puede presentarse como activa antes del registrador');
-assert.equal(gates.phase6DnsVerification?.registrarNameserversChanged,false);
+assert.equal(gates.phase6DnsVerification?.zoneStatus,'active',
+ 'La zona está activa desde 24/11 según Cloudflare, sin corte Worker');
+assert.equal(gates.phase6DnsVerification?.registrarNameserversChanged,true);
 assert.equal(gates.phase6DnsVerification?.pendingZoneDnsRecordCount,16);
 assert.equal(gates.phase6DnsVerification?.legacyRecordsCount,10);
 assert.equal(gates.phase6DnsVerification?.legacyRecordsVerifiedUnchangedAfterClerkPreparation,true);
 assert.equal(gates.phase6DnsVerification?.clerkCnamesAddedToPendingZone,5);
 assert.equal(gates.phase6DnsVerification?.clerkDmarcAddedToPendingZone,true);
 assert.equal(gates.phase6DnsVerification?.clerkDomainFullyVerified,true);
-assert.equal(gates.phase6DnsVerification?.authoritativeNameserversUnchanged,true);
+assert.equal(gates.phase6DnsVerification?.authoritativeNameserversUnchanged,false);
+assert.equal(gates.phase6DnsVerification?.currentReadOnlyVerification20261127?.originalFingerprintsExact,10);
 assert.equal(gates.phase6DnsVerification?.legacyARecordsDnsOnly,4);
 assert.equal(gates.phase6DnsVerification?.legacyWwwDnsOnly,true);
 assert.equal(gates.phase6PreproductionDb?.productionWorkerConfigured,false);

@@ -518,7 +518,7 @@
   },
   "finalSignoff": {
     "explicitProductionAuthorization": false,
-    "reason": "Pendientes seis comprobaciones, sin cambio de DNS o main"
+    "reason": "Preparación técnica completada; siguen pendientes certificación CPU, presupuesto/facturación, custodia/conciliación y acceso real. Sin autorización explícita ni cambio de rutas públicas."
   },
   "phase5AutomatedQA": {
     "run": "https://github.com/trabajoia410-boop/bellaquitasweb/actions/runs/43860259762",
@@ -849,8 +849,8 @@
     "legacyGithubDnsRecordsRepointed": false,
     "legacyARecordsDnsOnly": 4,
     "legacyWwwDnsOnly": true,
-    "registrarNameserversChanged": false,
-    "zoneStatus": "pending",
+    "registrarNameserversChanged": true,
+    "zoneStatus": "active",
     "emailRecordsPreserved": true,
     "searchConsoleRecordPreserved": true,
     "zonePlan": "Free Website",
@@ -861,15 +861,35 @@
       "donald.ns.cloudflare.com",
       "tricia.ns.cloudflare.com"
     ],
-    "authoritativeDelegationVerified": false,
+    "authoritativeDelegationVerified": true,
     "productionWorkerRoutesAttached": 0,
     "legacyRecordsCount": 10,
     "legacyRecordsVerifiedUnchangedAfterClerkPreparation": true,
     "clerkCnamesAddedToPendingZone": 5,
     "clerkDmarcAddedToPendingZone": true,
     "clerkDomainFullyVerified": true,
-    "authoritativeNameserversUnchanged": true,
-    "clerkDmarcOriginalPolicyReviewed": true
+    "authoritativeNameserversUnchanged": false,
+    "clerkDmarcOriginalPolicyReviewed": true,
+    "currentReadOnlyVerification20261127": {
+      "source": "Cloudflare zone status and DNS API",
+      "zoneActivatedAt": "2026-11-24T14:35:30.367693Z",
+      "zoneStatus": "active",
+      "plan": "Free Website",
+      "nameservers": [
+        "donald.ns.cloudflare.com",
+        "tricia.ns.cloudflare.com"
+      ],
+      "currentRecordCount": 17,
+      "originalFingerprintsExact": 10,
+      "originalFingerprintsExpected": 10,
+      "originalRecordsMissing": 0,
+      "originalGithubHostingPreserved": true,
+      "productionWorkerRoutesAttached": 0,
+      "clerkCnames": 5,
+      "searchConsoleRecordPresent": true,
+      "dmarcRecordPresent": true,
+      "recordsChangedByThisAudit": false
+    }
   },
   "phase6TurnstileProduction": {
     "status": "provisioned-but-disabled",
@@ -1533,13 +1553,13 @@
     "ownerBootstrapCodePrepared": true,
     "ownerBootstrapSqlMigrationPrepared": true,
     "ownerBootstrapSqlMigrationAppliedToD1": true,
-    "ownerBootstrapRealClerkSignInVerified": false,
+    "ownerBootstrapRealClerkSignInVerified": true,
     "ownerBootstrapEmailAndUserIdPinned": false,
-    "ownerBootstrapD1AdminMappingVerified": false,
-    "ownerBootstrapLegacyProfilesPreserved": false,
+    "ownerBootstrapD1AdminMappingVerified": true,
+    "ownerBootstrapLegacyProfilesPreserved": true,
     "ownerBootstrapAdmissionEnabled": false,
     "ownerBootstrapAccountUserIdStoredInRuntimeOnly": true,
-    "historicalAccountRecoveryOptionalIfGoogleSubjectMatches": true,
+    "historicalAccountRecoveryOptionalIfGoogleSubjectMatches": false,
     "ownerBootstrapRequiresLegacyGoogleSubject": false,
     "ownerBootstrapFirstFactorAgeMaxMinutes": 2,
     "ownerBootstrapLastSignInAfterCreationRequired": true,
@@ -1584,6 +1604,24 @@
       "adminPrivilegesGranted": false,
       "productionRuntimePinned": false,
       "requiredClerkProductionAccountCount": 1
+    },
+    "currentOwnerVerification20261127": {
+      "source": "Clerk production user list and D1 read-only exact subject comparison",
+      "productionUsers": 1,
+      "primaryEmailVerified": true,
+      "realSignInAfterCreation": true,
+      "notBannedOrLocked": true,
+      "matchingOwnerAdminRowsPrivate": 1,
+      "matchingOwnerAdminRowsStaging": 1,
+      "verifiedMappingSignInTimestampPositiveAndNotAfterClerkSignIn": true,
+      "zeroBalanceAndVisits": true,
+      "historicalProfilesCompared": 7,
+      "historicalProfilesExact": 7,
+      "historicalPointsPreserved": 1999998,
+      "ownerRuntimeSecretValuesRevalidated": false,
+      "finalDomainLoginTested": false,
+      "adminStepUpLiveTested": false,
+      "originalProviderDeltaCertified": false
     }
   },
   "phase6RestoreAudit20261123": {

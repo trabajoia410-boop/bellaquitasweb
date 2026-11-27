@@ -37,7 +37,12 @@ assert.equal(clerkSchema.originalProfilesModified,0);
 assert.equal(data.phase6ClerkProduction.ownerAccountPinnedInPrivatePreproduction,true);
 assert.equal(data.phase6ClerkProduction.privatePreproductionOwnerPinVerified20261123.adminPrivilegesGranted,false);
 assert.equal(data.phase6ClerkProduction.privatePreproductionOwnerPinVerified20261123.ownerLastSignInVerified,false);
-assert.equal(data.phase6ClerkProduction.ownerBootstrapD1AdminMappingVerified,false);
+assert.equal(data.phase6ClerkProduction.ownerBootstrapD1AdminMappingVerified,true);
+assert.equal(data.phase6ClerkProduction.ownerBootstrapRealClerkSignInVerified,true);
+assert.equal(data.phase6ClerkProduction.ownerBootstrapLegacyProfilesPreserved,true);
+assert.equal(data.phase6ClerkProduction.currentOwnerVerification20261127.matchingOwnerAdminRowsPrivate,1);
+assert.equal(data.phase6ClerkProduction.currentOwnerVerification20261127.historicalProfilesExact,7);
+assert.equal(data.phase6ClerkProduction.currentOwnerVerification20261127.finalDomainLoginTested,false);
 assert.equal(data.phase6PreproductionDb.privateWorkerDeployment20261123.d1BindingPresent,true);
 assert.equal(data.phase6PreproductionDb.privateWorkerDeployment20261123.workersDevSubdomainEnabled,false);
 assert.equal(data.phase6PreproductionDb.privateWorkerDeployment20261123.publicRoutesAdded,0);
@@ -306,7 +311,10 @@ assert.equal(actual.providerBindingsReady,true,
 assert.equal(actual.liveProvidersReady,false,
  'La existencia del puente NO equivale a login/entrega probados en dominio final');
 assert.equal(actual.authProvidersReady,false);
-assert.equal(actual.dnsReady,false);
+assert.equal(actual.dnsReady,true);
+assert.equal(data.phase6DnsVerification.currentReadOnlyVerification20261127.originalFingerprintsExact,10);
+assert.equal(data.phase6DnsVerification.currentReadOnlyVerification20261127.originalRecordsMissing,0);
+assert.equal(data.phase6DnsVerification.currentReadOnlyVerification20261127.productionWorkerRoutesAttached,0);
 // Variante: reutilizar las claves existentes en staging en vez de pedirlas
 // de nuevo. No hay secretos directos en el Worker final.
 const bridged=structuredClone(fake);
