@@ -2,7 +2,7 @@
  * Solo staging, subdominio exacto, identidad Clerk firmada y perfil
  * auth_clerk_owner_admins. No altera cuentas históricas ni producción. */
 import {verifyClerkJwt} from "./clerk-auth-bridge.js";
-import {ticketDraft,TICKETING_PENDING} from "./shotgun-qa-config.js";
+import {ticketDraft,TICKETING_PENDING,ticketSettings,readTicketSettings} from "./shotgun-qa-config.js";
 import {BF_PREMIUM_CSS,BF_PREMIUM_JS} from "./qa-premium-overlay.js";
 import {qaMediaRoute,qaMediaProbe,qaMediaPublishedRoute} from "./qa-media-drafts.js";
 import {lfsStatus} from "./qa-lfs-policy.js";
@@ -286,20 +286,35 @@ async function loadRouletteConfig(){
   total.textContent=result.total+" %";status.textContent="";
  }catch{root.replaceChildren();total.textContent="—";status.textContent=t("rouletteLoadError");}
 }
-$("qa-ticket-event")?.addEventListener("click",()=>{const box=$("qa-ticket-checkout");if(box&&!box.open)box.showModal();});
+let ticketPreviewUrl="";
+$("qa-ticket-event")?.addEventListener("click",()=>{
+ const box=$("qa-ticket-checkout"),slot=$("qa-ticket-widget-slot");if(!box||box.open)return;
+ if(ticketPreviewUrl){const iframe=document.createElement("iframe");iframe.src=ticketPreviewUrl;iframe.title="Shotgun";iframe.referrerPolicy="no-referrer";iframe.allow="payment";iframe.style.cssText="width:100%;height:65dvh;min-height:320px;border:0";slot.replaceChildren(iframe);}
+ box.showModal();
+});
+$("qa-ticket-checkout")?.addEventListener("close",()=>{const slot=$("qa-ticket-widget-slot");if(slot?.querySelector("iframe"))slot.replaceChildren();});
+$("qa-ticket-settings")?.addEventListener("submit",e=>{
+ e.preventDefault();void lockSubmit($("qa-ticket-save"),async()=>{
+  const points=$("qa-ticket-rule-input").value.trim();
+  const data=await api("/v1/qa/owner/ticket-config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({organizer_url:$("qa-ticket-org-input").value.trim(),event_url:$("qa-ticket-url-input").value.trim(),event_title:$("qa-ticket-title-input").value.trim(),points_per_ticket:points===""?null:Number(points),preview_enabled:$("qa-ticket-preview-input").checked,confirm:true})});
+  if(!data.ok)throw Error("Shotgun");await loadTicketConfig();say(language==="fr"?"Brouillon enregistré.":"Configuración de pruebas guardada.","success");
+ });
+});
 $("qa-ticket-close")?.addEventListener("click",()=> $("qa-ticket-checkout")?.close());
 async function loadTicketConfig(){
  if(!owner||!["tickets","admin"].includes(screen))return;
  try{
   const data=await api("/v1/qa/owner/ticket-config");
   // Never redirect from Bellaquitas checkout or infer an authorized widget from a public event URL.
-  $("qa-ticket-event").disabled=false;
+  ticketPreviewUrl=data.widget_url||"";
+  $("qa-ticket-event").disabled=!ticketPreviewUrl;
   $("qa-ticket-event").hidden=false;
   $("qa-ticket-title").textContent=data.event_title||"";
   $("qa-ticket-empty").hidden=!!data.event_url;
-  $("qa-ticket-status").textContent=t("ticketConfig");
+  $("qa-ticket-status").textContent=data.preview_enabled?(language==="fr"?"Aperçu intégré configuré · ventes non vérifiées":"Vista integrada configurada · ventas sin verificar"):t("ticketConfig");
   $("qa-ticket-admin-org").textContent=data.organizer_url||"—";
   $("qa-ticket-admin-event").textContent=data.event_url||"—";
+  $("qa-ticket-org-input").value=data.organizer_url||"";$("qa-ticket-url-input").value=data.event_url||"";$("qa-ticket-title-input").value=data.event_title||"";$("qa-ticket-rule-input").value=data.points_per_ticket??"";$("qa-ticket-preview-input").checked=data.preview_enabled===true;
  }catch{$("qa-ticket-status").textContent=t("ticketError");}
 }
 const say=(msg,kind="")=>{const n=$("portal-status");if(n){n.textContent=msg;n.dataset.kind=kind;}};
@@ -1052,7 +1067,7 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  '<p class="qa-admin-draft-warning">MODO PRUEBA: «Guardar propuesta» guarda el rango en una tabla aislada. No cambia el rango real ni concede permisos a nadie.</p>',
  '<div class="qa-admin-member-table" id="qa-member-list" aria-live="polite"></div>',
  '</div>',
- '<div data-admin-section="tickets" hidden class="qa-admin-members"><div class="qa-ticket-hero"><span class="qa-state-tag" data-l10n="ticketStatus">Configuración de pruebas</span><h2 data-l10n="ticketAdmin">Entradas · Shotgun</h2><p id="qa-ticket-status" role="status" data-l10n="ticketConfig">Conexión pendiente</p></div><div class="qa-owner-card"><p data-l10n="ticketGuide">Configura los enlaces oficiales del organizador y el evento.</p><p data-l10n="ticketOrg">Ver organizador</p><code id="qa-ticket-admin-org">—</code><p data-l10n="ticketBuy">Ver en Shotgun</p><code id="qa-ticket-admin-event">—</code><p data-l10n="ticketWidgetAdmin">Widget pendiente del código oficial</p><p data-l10n="ticketApiAdmin">API pendiente de acceso</p><p data-l10n="ticketPointsAdmin">Puntos por entrada: sin configurar</p><p><a href="https://pro.shotgun.live/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Shotgun Pro</a></p></div></div>',
+ '<div data-admin-section="tickets" hidden class="qa-admin-members"><div class="qa-ticket-hero"><span class="qa-state-tag" data-l10n="ticketStatus">Configuración de pruebas</span><h2 data-l10n="ticketAdmin">Entradas · Shotgun</h2><p id="qa-ticket-status" role="status" data-l10n="ticketConfig">Conexión pendiente</p></div><div class="qa-owner-card"><p data-l10n="ticketGuide">Configura los enlaces oficiales del organizador y el evento.</p><p data-l10n="ticketOrg">Ver organizador</p><code id="qa-ticket-admin-org">—</code><p data-l10n="ticketBuy">Ver en Shotgun</p><code id="qa-ticket-admin-event">—</code><form id="qa-ticket-settings" class="qa-admin-form"><label for="qa-ticket-org-input">Shotgun · Organisateur / Organizador</label><input id="qa-ticket-org-input" type="url" maxlength="300"><label for="qa-ticket-url-input">URL événement / evento</label><input id="qa-ticket-url-input" type="url" maxlength="300"><label for="qa-ticket-title-input">Nom / Nombre</label><input id="qa-ticket-title-input" maxlength="100"><label for="qa-ticket-rule-input">Points par billet / Puntos por entrada (QA)</label><input id="qa-ticket-rule-input" type="number" min="0" max="10000" step="1"><label><input id="qa-ticket-preview-input" type="checkbox"> Aperçu intégré / Vista integrada (QA)</label><button id="qa-ticket-save" type="submit" class="btn btn-primary">Enregistrer / Guardar</button></form><p>La vista integrada puede mostrar venta real del proveedor: no realizar pagos de prueba. Los puntos no se conceden automáticamente.</p><p data-l10n="ticketApiAdmin">API pendiente de acceso</p><p data-l10n="ticketPointsAdmin">Puntos por entrada: sin configurar</p><p><a href="https://pro.shotgun.live/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Shotgun Pro</a></p></div></div>',
  '<div data-admin-section="roulette" hidden class="qa-admin-members"><div class="qa-roulette-layout qa-admin-roulette"><div class="qa-roulette-stage"><span class="qa-state-tag" data-l10n="roulettePreview">Vista previa de la ruleta</span><div class="qa-roulette-brand"><span>♕</span><b>Ruleta <em>Bellaquitas</em></b><small data-l10n="rouletteTag">Gana premios y descuentos</small></div>',
  rouletteVisual(true),
  '</div><div class="qa-roulette-info"><h2 data-l10n="rouletteProbability">Probabilidades de premios</h2><div id="qa-roulette-probabilities"></div><div class="qa-prob-total"><span data-l10n="rouletteTotal">Total</span><strong id="qa-roulette-total">—</strong></div><p id="qa-roulette-config-status" role="status"></p><p data-l10n="rouletteConfigNote">Configuración aprobada · giro real desactivado.</p></div></div></div>',
@@ -1244,7 +1259,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
    "default-src 'none'","script-src 'self' 'nonce-"+nonce+"' https://clerk.bellaquitas.fr",
    "style-src 'self' 'unsafe-inline' https://clerk.bellaquitas.fr https://fonts.googleapis.com",
    "connect-src 'self' https://clerk.bellaquitas.fr https://accounts.bellaquitas.fr",
-   "frame-src 'self' https://accounts.bellaquitas.fr https://clerk.bellaquitas.fr",
+   "frame-src 'self' https://accounts.bellaquitas.fr https://clerk.bellaquitas.fr"+(path==="/entradas/"?" https://shotgun.live":""),
    "img-src 'self' data: blob: https:","media-src 'self' blob:","font-src 'self' data: https: https://fonts.gstatic.com",
    "form-action 'self' https://accounts.bellaquitas.fr",
    "base-uri 'none'","object-src 'none'","frame-ancestors 'none'"
@@ -1254,7 +1269,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
     "Content-Security-Policy":csp}
   });
  }
- if(["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/moderation-drafts","/v1/qa/owner/media-status","/v1/qa/owner/roulette-config","/v1/qa/owner/ticket-config"].includes(path)&&request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
+ if(["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/moderation-drafts","/v1/qa/owner/media-status","/v1/qa/owner/roulette-config"].includes(path)&&request.method!=="GET")return ownerReply({error:"Método no permitido"},405);
  if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/role-draft","/v1/qa/owner/moderation-draft","/v1/qa/owner/member-access"].includes(path)&&request.method!=="POST")return ownerReply({error:"Método no permitido"},405);
  if(["/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/role-draft","/v1/qa/owner/moderation-draft","/v1/qa/owner/member-access"].includes(path)&&(request.headers.get("Origin")!==QA_OWNER_ORIGIN||
     (request.headers.get("Sec-Fetch-Site")&&request.headers.get("Sec-Fetch-Site")!=="same-origin")))
@@ -1268,8 +1283,14 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  if(["/v1/qa/owner/media-items","/v1/qa/owner/media-file","/v1/qa/owner/media-upload","/v1/qa/owner/media-delete","/v1/qa/owner/media-publish"].includes(path))return qaMediaRoute(request,env,owner);
  if(path==="/v1/qa/owner/roulette-config")return ownerReply(rouletteConfig());
  if(path==="/v1/qa/owner/ticket-config"){
-  const draft=ticketDraft({organizer_url:env.SHOTGUN_ORGANIZER_URL||"",event_url:env.SHOTGUN_EVENT_URL||"",event_title:env.SHOTGUN_EVENT_TITLE||""});
-  return ownerReply({...TICKETING_PENDING,...(draft||{organizer_url:"",event_url:"",event_title:""}),simulation:true});
+  if(request.method==="GET"){try{return ownerReply(await readTicketSettings(env,owner.id));}catch{return ownerReply({error:"Configuración no disponible"},503);}}
+  if(request.method!=="POST")return ownerReply({error:"Método no permitido"},405);
+  if(request.headers.get("Origin")!==QA_OWNER_ORIGIN)return ownerReply({error:"Origen inválido"},403);
+  if(!/^application\/json(?:;|$)/i.test(request.headers.get("Content-Type")||""))return ownerReply({error:"Se requiere JSON"},415);
+  try{const bytes=await qaMediaRead(request.body,2048);const input=ticketSettings(JSON.parse(new TextDecoder().decode(bytes)));if(!input)return ownerReply({error:"Configuración inválida"},400);
+   await env.DB.prepare("INSERT INTO qa_ticket_settings(owner_id,organizer_url,event_url,event_title,points_per_ticket,preview_enabled) VALUES(?,?,?,?,?,?) ON CONFLICT(owner_id) DO UPDATE SET organizer_url=excluded.organizer_url,event_url=excluded.event_url,event_title=excluded.event_title,points_per_ticket=excluded.points_per_ticket,preview_enabled=excluded.preview_enabled,updated_at=datetime('now')").bind(owner.id,input.organizer_url,input.event_url,input.event_title,input.points_per_ticket,input.preview_enabled?1:0).run();
+   return ownerReply({ok:true,simulation:true});
+  }catch{return ownerReply({error:"Configuración no guardada"},400);}
  }
  if(path==="/v1/qa/owner/me")
   return ownerReply({authenticated:true,profile:{name:owner.name,role:owner.role,

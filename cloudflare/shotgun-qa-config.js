@@ -23,3 +23,22 @@ export function ticketDraft(input) {
  return {organizer_url,event_url,event_title};
 }
 export const TICKETING_PENDING=Object.freeze({provider:"shotgun",api_connected:false,widget_enabled:false,orders_synced:false,sales_enabled:false});
+
+export function ticketSettings(input){
+ if(!input||typeof input!=="object"||Array.isArray(input)||Object.keys(input).length!==6||input.confirm!==true||typeof input.preview_enabled!=="boolean"||!(input.points_per_ticket===null||Number.isSafeInteger(input.points_per_ticket)&&input.points_per_ticket>=0&&input.points_per_ticket<=10000))return null;
+ const d=ticketDraft({organizer_url:input.organizer_url,event_url:input.event_url,event_title:input.event_title});
+ if(!d||input.preview_enabled&&!d.event_url)return null;
+ return {...d,preview_enabled:input.preview_enabled,points_per_ticket:input.points_per_ticket};
+}
+// The iframe is generated from the validated event URL, never arbitrary HTML or scripts.
+export function shotgunWidgetUrl(event){
+ const valid=shotgunLink(event,"events");if(!valid)return "";
+ const u=new URL(valid);u.searchParams.set("embedded","true");u.searchParams.set("ui","dark");return u.href;
+}
+export async function readTicketSettings(env,ownerId){
+ const row=await env.DB.prepare("SELECT organizer_url,event_url,event_title,points_per_ticket,preview_enabled FROM qa_ticket_settings WHERE owner_id=?").bind(ownerId).first();
+ if(!row)return {...TICKETING_PENDING,...(ticketDraft({organizer_url:env.SHOTGUN_ORGANIZER_URL||"",event_url:env.SHOTGUN_EVENT_URL||"",event_title:env.SHOTGUN_EVENT_TITLE||""})||{organizer_url:"",event_url:"",event_title:""}),points_per_ticket:null,preview_enabled:false,widget_url:"",simulation:true};
+ const d=ticketSettings({...row,preview_enabled:Number(row.preview_enabled)===1,confirm:true});
+ if(!d)throw Error("invalid ticket settings");
+ return {...TICKETING_PENDING,...d,widget_url:d.preview_enabled?shotgunWidgetUrl(d.event_url):"",simulation:true};
+}
