@@ -27,7 +27,7 @@ jobs:
           for f in cloudflare/{bellaquitas-api-staging,admin-console,auth-routes,email-auth-routes,protected-routes,web-mirror,mirror-write-routes,mirror-data-routes}.js; do
             node --check "$f"
           done
-      - name: Mi cuenta movil: abrir panel lateral con tres barras o gesto, cerrar sin alterar sesiones
+      - name: "Mi cuenta movil: abrir panel lateral con tres barras o gesto, cerrar sin alterar sesiones"
         run: |
           node --check account-mobile-menu.js
           node cloudflare/test-account-mobile-menu.mjs
