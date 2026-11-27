@@ -245,13 +245,13 @@ test("mirror navigation coalesces focus/load/pageshow checks and does not poll p
  const {runInNewContext}=await import("node:vm");
  const code=await firstPartyClerkPreviewRoute(request("/espejo/clerk-menu-sync.js"),flags).text();
  const events={},docEvents={},timers=new Map(),intervals=new Map(),requests=[];
- let seq=0,loads=0,redirects=[];
+ let seq=0,loads=0,redirects=[],hold=false,release=null;
  const root={querySelector(){return null;},querySelectorAll(){return [];}};
  const document={readyState:"complete",hidden:false,documentElement:{lang:"es"},getElementById(){return root;},addEventListener(n,fn){docEvents[n]=fn;}};
  const clerk={isSignedIn:true,async load(){loads++;},session:{async getToken(){return "synthetic";}}};
  const observer=class{observe(){}};
  const window={Clerk:clerk,MutationObserver:observer,addEventListener(n,fn){events[n]=fn;}};
- const ctx={window,document,MutationObserver:observer,localStorage:{getItem(){return null;},setItem(){},removeItem(){}},location:{replace:p=>redirects.push(p)},Date,fetch:async p=>{requests.push(p);return new Response(JSON.stringify({profile:{role:"admin"}}));},setTimeout(fn){const i=++seq;timers.set(i,fn);return i;},clearTimeout:i=>timers.delete(i),setInterval(fn){const i=++seq;intervals.set(i,fn);return i;},clearInterval:i=>intervals.delete(i)};
+ const ctx={window,document,MutationObserver:observer,localStorage:{getItem(){return null;},setItem(){},removeItem(){}},location:{replace:p=>redirects.push(p)},Date,fetch:async p=>{requests.push(p);if(hold)await new Promise(r=>{release=r;});return new Response(JSON.stringify({profile:{role:"admin"}}));},setTimeout(fn){const i=++seq;timers.set(i,fn);return i;},clearTimeout:i=>timers.delete(i),setInterval(fn){const i=++seq;intervals.set(i,fn);return i;},clearInterval:i=>intervals.delete(i)};
  const flush=async()=>{for(const [i,f] of [...timers]){timers.delete(i);f();}await new Promise(r=>setImmediate(r));};
  runInNewContext(code,ctx);
  events.load();events.pageshow();events.focus();docEvents.visibilitychange();
@@ -262,7 +262,14 @@ test("mirror navigation coalesces focus/load/pageshow checks and does not poll p
  document.hidden=true;docEvents.visibilitychange();events.focus();assert.equal(timers.size,0);
  document.hidden=false;docEvents.visibilitychange();events.focus();events.pageshow();await flush();
  assert.equal(requests.length,2);
+ // A delayed response from a hidden tab must not restore approval;
+ // returning while it is in flight requires exactly one fresh check.
+ hold=true;events.focus();await flush();assert.equal(requests.length,3);
+ document.hidden=true;docEvents.visibilitychange();
+ document.hidden=false;docEvents.visibilitychange();events.focus();events.pageshow();
+ assert.equal(timers.size,0);hold=false;release();await new Promise(r=>setImmediate(r));
+ assert.equal(timers.size,1);await flush();assert.equal(requests.length,4);
  clerk.isSignedIn=false;events.focus();await flush();
- assert.equal(requests.length,2);assert.deepEqual(redirects,["/espejo/"]);
+ assert.equal(requests.length,4);assert.deepEqual(redirects,["/espejo/"]);
  assert.match(code,/if\(panel\.textContent!==words\.admin\)panel\.textContent=words\.admin/);
 });

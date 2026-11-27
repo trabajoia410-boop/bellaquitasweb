@@ -533,3 +533,10 @@ Estado: PREPARACIÓN TÉCNICA COMPLETADA para las tareas realizadas; CIERRE INTE
 ## Bloque 5 — tarea del propietario R2 cerrada (27/11/2026)
 
 - El propietario confirma que la cancelación R2 está programada para el 10/12 y pide dar su tarea por completada. CHECK de solicitud de cancelación, sin repetir la petición de confirmación ni modificar suscripción. Facturación actual 0 € declarada por propietario. La cancelación efectiva es futura y no se certifica hoy; no cambiar gates integrales de facturación o publicación sin evidencia. Respaldo actual y custodia ya confirmados. No se contratan servicios ni se modifican datos, DNS o Workers.
+
+
+## Bloque 5 — reducción de solicitudes del menú y espacio miembro (27/11/2026)
+
+- Menú QA: invalidación por época de comprobaciones JWT en vuelo al ocultar pestaña, ignorar respuestas obsoletas y coalescer un único nuevo chequeo si vuelve a visible durante una comprobación. No guardar JWT ni permisos reutilizables, servidor sigue verificando. Prueba con respuesta retrasada y ráfaga de eventos.
+- Portal definitivo: ES/FR renderiza sólo datos de la vista visible en memoria, no lanza consultas nuevas; al ocultar/salir elimina datos, nav y permisos visuales, invalida respuestas antiguas. Regreso por visibility/pageshow comparte una consulta; pruebas de 403 y respuesta tardía. Sin cache persistente de datos privados. 
+- Cambios en Git únicamente, CI pendiente; no desplegar con presupuesto mensual superado. Ahorro real CPU y peticiones todavía no medido, no activar flags. V46 no incorpora estos cambios todavía. Sin cambios D1/DNS/main ni nuevos servicios de pago.

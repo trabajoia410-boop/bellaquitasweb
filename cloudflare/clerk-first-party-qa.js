@@ -178,6 +178,7 @@ function syncClerkMirrorMenu(){
   return timestamp>0&&Date.now()-timestamp<48*60*60*1000&&timestamp<Date.now()+60000;
  }catch{return false;}};
  let approved=false,signedIn=hintValid(),clerk=null,checking=false,initialized=false;
+ let epoch=0,activeEpoch=-1,rerun=false;
  const language=()=>document.documentElement.lang==="fr"?
   {account:"Mon compte",admin:"Administration",exit:"Déconnexion"}:
   {account:"Mi cuenta",admin:"Panel administrador",exit:"Cerrar sesión"};
@@ -276,7 +277,8 @@ function syncClerkMirrorMenu(){
  else patch();
  async function check(){
   if(checking)return;
-  checking=true;
+  checking=true;const ticket=epoch;activeEpoch=ticket;
+  const current=()=>ticket===epoch&&!document.hidden;
   try{
    clerk=window.Clerk;
    if(!clerk)return; // La pista visual mantiene Mi cuenta, sin privilegios.
@@ -287,6 +289,7 @@ function syncClerkMirrorMenu(){
     }catch{await clerk.load();}
     initialized=true;
    }
+   if(!current())return;
    if(!clerk.isSignedIn){
     approved=false;
     if(signedIn){
@@ -299,30 +302,37 @@ function syncClerkMirrorMenu(){
    try{localStorage.setItem(HINT_KEY,String(Date.now()));}catch{}
    patch(); // Solo navegación visual. Admin requiere JWT y rol validado.
    let token=await clerk.session?.getToken();
+   if(!current())return;
    if(!token)token=await clerk.session?.getToken({skipCache:true});
+   if(!current())return;
    if(!token){approved=false;patch();return;}
    const test=jwt=>fetch("/v1/qa/owner/me",{
     cache:"no-store",credentials:"omit",
     headers:{"Authorization":"Bearer "+jwt,"Accept":"application/json"}
    });
    let reply=await test(token);
+   if(!current())return;
    if(reply.status===401){
     const fresh=await clerk.session?.getToken({skipCache:true});
+    if(!current())return;
     if(fresh)reply=await test(fresh);
    }
+   if(!current())return;
    if(!reply.ok){approved=false;patch();return;}
    const data=await reply.json();
+   if(!current())return;
    approved=data?.profile?.role==="admin";
    patch();
-  }catch{approved=false;patch();}
-  finally{checking=false;}
+  }catch{if(current()){approved=false;patch();}}
+  finally{checking=false;if(rerun){rerun=false;scheduleCheck();}}
  }
  // Agrupar eventos del mismo regreso a la pestaña; nunca guardar JWT ni
  // reutilizar una autorización para llamadas al servidor. Cada acceso real
  // sigue validando identidad y rol en el servidor.
  let scheduled=null;
  function scheduleCheck(){
-  if(document.hidden||scheduled!==null||checking)return;
+  if(document.hidden||scheduled!==null)return;
+  if(checking){if(activeEpoch!==epoch)rerun=true;return;}
   scheduled=setTimeout(()=>{scheduled=null;if(!document.hidden)void check();},100);
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",scheduleCheck,{once:true});
@@ -330,6 +340,7 @@ function syncClerkMirrorMenu(){
  window.addEventListener("load",scheduleCheck);
  document.addEventListener("visibilitychange",()=>{
   if(document.hidden){
+   ++epoch;rerun=false;
    if(scheduled!==null){clearTimeout(scheduled);scheduled=null;}
    approved=false;patch();
   }else scheduleCheck();

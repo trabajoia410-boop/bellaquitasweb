@@ -11,7 +11,7 @@ function portal(){
  const $=id=>document.getElementById(id),status=$("status"),content=$("content"),login=$("login"),nav=$("member-nav");
  const page=document.body.dataset.page;
  const endpoints={overview:"/v1/member/overview",events:"/v1/member/events",moments:"/v1/member/moments",entries:"/v1/member/entries",rewards:"/v1/member/rewards",admin:"/v1/admin/feature-readiness"};
- let fr=false,epoch=0;
+ let fr=false,epoch=0,suspended=document.visibilityState==="hidden",state="loading",data=null;
  try{fr=localStorage.getItem("bellaquitas-lang")==="fr";}catch{}
  const l=(es,f)=>fr?f:es;
  function labels(){
@@ -22,14 +22,13 @@ function portal(){
  function message(text){const p=document.createElement("p");p.textContent=text;content.append(p);}
  function card(title,details){const a=document.createElement("article"),h=document.createElement("h2");h.textContent=title;a.append(h);for(const value of details){if(!value)continue;const p=document.createElement("p");p.textContent=value;a.append(p);}content.append(a);}
  function clear(){content.replaceChildren();content.hidden=true;nav.hidden=true;login.hidden=true;$("admin-link").hidden=true;}
- async function refresh(){
-  const ticket=++epoch;clear();labels();status.textContent=l("Comprobando acceso…","Vérification de l’accès…");
+ function render(){
+  clear();labels();
+  if(suspended){status.textContent="";return;}
+  if(state==="loading"){status.textContent=l("Comprobando acceso…","Vérification de l’accès…");return;}
+  if(state==="denied"){status.textContent=l("Conéctate con una cuenta autorizada.","Connectez-vous avec un compte autorisé.");login.hidden=false;return;}
+  if(state==="error"){status.textContent=l("Servicio no disponible. Vuelve a intentarlo.","Service indisponible. Réessayez.");return;}
   try{
-   const r=await fetch(endpoints[page],{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
-   if(ticket!==epoch)return;
-   if(r.status===401||r.status===403){status.textContent=l("Conéctate con una cuenta autorizada.","Connectez-vous avec un compte autorisé.");login.hidden=false;return;}
-   if(!r.ok)throw Error("read");
-   const data=await r.json();if(ticket!==epoch)return;
    if(page==="overview"){
     if(!["admin","socio","puerta"].includes(data.profile?.role))throw Error("role");
     card(data.profile.name||l("Mi espacio","Mon espace"),[l("Rango: ","Rôle : ")+({admin:l("Administrador","Administrateur"),socio:l("Socio","Membre"),puerta:l("Puerta","Accueil")})[data.profile.role]]);
@@ -54,13 +53,29 @@ function portal(){
     card(l("Ruleta de premios","Roue des récompenses"),[l("Premios reales desactivados.","Récompenses réelles désactivées.")]);
    }
    content.hidden=false;nav.hidden=false;status.textContent="";
-  }catch{if(ticket===epoch){clear();status.textContent=l("Servicio no disponible. Vuelve a intentarlo.","Service indisponible. Réessayez.");}}
+  }catch{state="error";data=null;clear();status.textContent=l("Servicio no disponible. Vuelve a intentarlo.","Service indisponible. Réessayez.");}
  }
- for(const id of ["es","fr"])$(id).addEventListener("click",()=>{fr=id==="fr";try{localStorage.setItem("bellaquitas-lang",id);}catch{}void refresh();});
- window.addEventListener("pagehide",()=>{++epoch;clear();});
- window.addEventListener("pageshow",e=>{if(e.persisted)void refresh();});
- document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){++epoch;clear();}else void refresh();});
- void refresh();
+ async function refresh(){
+  if(suspended)return;
+  const ticket=++epoch;data=null;state="loading";render();
+  try{
+   const r=await fetch(endpoints[page],{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+   if(ticket!==epoch||suspended)return;
+   if(r.status===401||r.status===403){state="denied";render();return;}
+   if(!r.ok)throw Error("read");
+   const result=await r.json();if(ticket!==epoch||suspended)return;
+   data=result;state="ready";render();
+  }catch{if(ticket===epoch&&!suspended){data=null;state="error";render();}}
+ }
+ // Language changes translate the current visible view only. No storage of
+ // user data, no reusable auth decision, no additional server request.
+ for(const id of ["es","fr"])$(id).addEventListener("click",()=>{fr=id==="fr";try{localStorage.setItem("bellaquitas-lang",id);}catch{}render();});
+ function suspend(){++epoch;suspended=true;data=null;state="loading";render();}
+ function restore(){if(!suspended||document.visibilityState==="hidden")return;suspended=false;void refresh();}
+ window.addEventListener("pagehide",suspend);
+ window.addEventListener("pageshow",e=>{if(e.persisted)restore();});
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")suspend();else restore();});
+ if(suspended)render();else void refresh();
 }
 export function productionMemberPage(request,env){
  const url=new URL(request.url),page=Object.hasOwn(PAGES,url.pathname)?PAGES[url.pathname]:null;

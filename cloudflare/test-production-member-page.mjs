@@ -49,3 +49,31 @@ test("client only renders authorized response and uses textContent for data",asy
   if(code===200)assert.equal(nodes.content.children[0].children[0].textContent,"<img src=x onerror=bad>");
  }
 });
+
+test("language switches and paired visibility/pageshow events do not duplicate authenticated reads",async()=>{
+ const html=await productionMemberPage(req("/mi-espacio/"),env).text();
+ const script=html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
+ const handlers={},events={},docEvents={},calls=[],pending=[];
+ const make=id=>({hidden:true,textContent:"",children:[],dataset:{},setAttribute(){},addEventListener(n,fn){handlers[id+":"+n]=fn;},replaceChildren(){this.children=[];},append(...x){this.children.push(...x);}});
+ const nodes=Object.fromEntries(["status","content","login","member-nav","admin-link","es","fr"].map(id=>[id,make(id)]));
+ const document={visibilityState:"visible",body:{dataset:{page:"overview"}},documentElement:{},getElementById:id=>nodes[id],querySelectorAll:()=>[],createElement:()=>make("element"),addEventListener(n,fn){docEvents[n]=fn;}};
+ vm.runInNewContext(script,{document,window:{addEventListener(n,fn){events[n]=fn;}},localStorage:{getItem(){return "es";},setItem(){}},fetch:async(path,opts)=>{calls.push({path,opts});return new Promise(r=>pending.push(r));}});
+ const tick=()=>new Promise(r=>setImmediate(r));
+ const response=(role,name)=>({status:200,ok:true,json:async()=>({profile:{role,name}})});
+ docEvents.DOMContentLoaded();assert.equal(calls.length,1);
+ handlers["fr:click"]();handlers["es:click"]();assert.equal(calls.length,1);
+ pending.shift()(response("admin","First fixture"));await tick();
+ assert.equal(nodes["admin-link"].hidden,false);
+ handlers["fr:click"]();assert.equal(calls.length,1);
+ assert.equal(nodes.content.children[0].children[1].textContent,"Rôle : Administrateur");
+ document.visibilityState="hidden";docEvents.visibilitychange();events.pagehide();
+ assert.equal(nodes.content.hidden,true);assert.equal(nodes.content.children.length,0);assert.equal(nodes["admin-link"].hidden,true);
+ document.visibilityState="visible";docEvents.visibilitychange();events.pageshow({persisted:true});
+ assert.equal(calls.length,2);
+ document.visibilityState="hidden";docEvents.visibilitychange();document.visibilityState="visible";docEvents.visibilitychange();
+ assert.equal(calls.length,3);
+ pending.shift()(response("admin","Stale fixture"));await tick();assert.equal(nodes.content.hidden,true);
+ pending.shift()({status:403,ok:false});await tick();assert.equal(nodes.content.hidden,true);assert.equal(nodes.login.hidden,false);
+ handlers["es:click"]();assert.equal(calls.length,3);assert.equal(nodes.status.textContent,"Conéctate con una cuenta autorizada.");
+ assert.ok(calls.every(c=>c.opts.cache==="no-store"&&c.opts.credentials==="same-origin"));
+});
