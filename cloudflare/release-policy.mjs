@@ -191,16 +191,10 @@ export function evaluateRelease(gates) {
     dnsRequirements?.GoogleSearchConsoleTXT === true;
 
 
-  // Clerk es el único inicio de sesión. El propietario puede recuperar
-  // la ficha admin antigua mediante Google OAuth O crear una ficha admin NUEVA
-  // con su Clerk user ID fijado en servidor y sesión real reciente (OTP/Google).
-  // Nunca aprobar admin por el email 'verified' fabricado durante el alta API.
-  // Los 7 perfiles antiguos y todos sus saldos se preservan en ambos casos.
-  // Los futuros usuarios empiezan como 'socio' y el panel asigna otros roles.
+  // El propietario eligió una ficha nueva, no recuperación histórica.
+  // Exigir las cuatro evidencias del titular nuevo y preservar saldos antiguos.
+  // Los futuros usuarios empiezan como socio, nunca como admin por email.
   const clerk = gates.phase6ClerkProduction;
-  const historicOwnerReady =
-    clerk?.initialOwnerGoogleIdentityVerified === true &&
-    clerk?.initialOwnerD1AdminLinkVerified === true;
   const newOwnerReady =
     clerk?.ownerBootstrapRealClerkSignInVerified === true &&
     clerk?.ownerBootstrapEmailAndUserIdPinned === true &&
@@ -214,7 +208,7 @@ export function evaluateRelease(gates) {
     clerk?.initialOwnerAccountCreated === true &&
     Number.isSafeInteger(clerk?.currentProductionUsers) &&
     clerk.currentProductionUsers >= 1 &&
-    (historicOwnerReady || newOwnerReady) &&
+    newOwnerReady &&
     clerk?.adminAccountOwnerProofConfirmed === true &&
     clerk?.futureSelfSignupIntended === true &&
     clerk?.futureSelfSignupSafeProfileCreationTested === true &&

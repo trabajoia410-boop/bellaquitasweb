@@ -187,8 +187,12 @@ fake.phase6DnsVerification.pendingZoneDnsRecordCount=16;
 fake.phase6ClerkProduction.productionDomainVerified=true;
 fake.phase6ClerkProduction.googleOauthProductionConfigured=true;
 fake.phase6ClerkProduction.currentProductionUsers=1;
-fake.phase6ClerkProduction.initialOwnerGoogleIdentityVerified=true;
-fake.phase6ClerkProduction.initialOwnerD1AdminLinkVerified=true;
+fake.phase6ClerkProduction.initialOwnerGoogleIdentityVerified=false;
+fake.phase6ClerkProduction.initialOwnerD1AdminLinkVerified=false;
+fake.phase6ClerkProduction.ownerBootstrapRealClerkSignInVerified=true;
+fake.phase6ClerkProduction.ownerBootstrapEmailAndUserIdPinned=true;
+fake.phase6ClerkProduction.ownerBootstrapD1AdminMappingVerified=true;
+fake.phase6ClerkProduction.ownerBootstrapLegacyProfilesPreserved=true;
 fake.phase6ClerkProduction.adminAccountOwnerProofConfirmed=true;
 fake.phase6ClerkProduction.futureSelfSignupSafeProfileCreationTested=true;
 fake.phase6ClerkProduction.emailRecoveryProvenOnFinalDomain=true;
@@ -197,9 +201,8 @@ fake.phase6ClerkProduction.adminStepUpQaPassed=true;
 fake.phase6ClerkProduction.legacyPasswordKdfRemovedFromAllProductionRoutes=true;
 fake.phase6ClerkProduction.jwtVerificationFreeCpuTested=true;
 
-// Simulación alternativa: el dueño decidió usar una ficha ADMIN nueva
-// bajo SU userId Clerk tras primer login real por correo/Google; NO se
-// exige casar el subject Google histórico si todos los otros controles pasan.
+// La única vía de producción es el nuevo titular verificado.
+// Incluso una prueba histórica válida no sustituye las cuatro nuevas evidencias.
 const newOwnerExample=structuredClone(fake);
 newOwnerExample.phase6ClerkProduction.initialOwnerGoogleIdentityVerified=false;
 newOwnerExample.phase6ClerkProduction.initialOwnerD1AdminLinkVerified=false;
@@ -220,6 +223,12 @@ for(const field of [
 }
 
 
+const historicOnly=structuredClone(newOwnerExample);
+historicOnly.phase6ClerkProduction.initialOwnerGoogleIdentityVerified=true;
+historicOnly.phase6ClerkProduction.initialOwnerD1AdminLinkVerified=true;
+historicOnly.phase6ClerkProduction.ownerBootstrapD1AdminMappingVerified=false;
+assert.equal(evaluateRelease(historicOnly).clerkProductionReady,false,
+ 'La antigua vinculación no puede autorizar el acceso definitivo');
 // Simulación: solo en un corte real se podrán marcar estas cuatro evidencias.
 fake.phase6PreproductionDb.realUsersImported = true;
 fake.phase6PreproductionDb.productionWorkerConfigured = true;
@@ -378,8 +387,10 @@ for (const [field,value] of [
  ['migrationScope','all-users'],
  ['initialOwnerAccountCreated',false],
  ['currentProductionUsers',0],
- ['initialOwnerGoogleIdentityVerified',false],
- ['initialOwnerD1AdminLinkVerified',false],
+ ['ownerBootstrapRealClerkSignInVerified',false],
+ ['ownerBootstrapEmailAndUserIdPinned',false],
+ ['ownerBootstrapD1AdminMappingVerified',false],
+ ['ownerBootstrapLegacyProfilesPreserved',false],
  ['adminAccountOwnerProofConfirmed',false],
  ['futureSelfSignupIntended',false],
  ['futureSelfSignupSafeProfileCreationTested',false],
