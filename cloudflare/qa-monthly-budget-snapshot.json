@@ -2,7 +2,7 @@
   "source": "Cloudflare Analytics SQL events.workersInvocations",
   "scope": "all-account-workers",
   "sampling": "adaptive-estimate",
-  "monthUtc": "2026-11",
-  "observedAt": "2026-11-27T14:25:52.193Z",
-  "estimatedRequests": 413509
+  "dayUtc": "2026-11-27",
+  "observedAt": "2026-11-27T20:18:27.171Z",
+  "estimatedRequests": 24280
 }

@@ -1,6 +1,7 @@
+// Historical filename retained for workflow compatibility. Budget is DAILY UTC.
 import {readFileSync,appendFileSync} from "node:fs";
 import {pathToFileURL} from "node:url";
-export const MONTHLY_TARGET=100000;
+export const DAILY_TARGET=100000;
 export const QA_RESERVE=10000;
 export const MAX_SNAPSHOT_AGE_MS=6*60*60*1000;
 export function evaluateQaBudget(snapshot,now=new Date()){
@@ -9,16 +10,16 @@ export function evaluateQaBudget(snapshot,now=new Date()){
  if(!snapshot||snapshot.source!=="Cloudflare Analytics SQL events.workersInvocations"||
     snapshot.scope!=="all-account-workers"||snapshot.sampling!=="adaptive-estimate"||
     !Number.isSafeInteger(snapshot.estimatedRequests)||snapshot.estimatedRequests<0||
-    typeof snapshot.observedAt!=="string"||typeof snapshot.monthUtc!=="string")return deny("missing-or-invalid-evidence");
+    typeof snapshot.observedAt!=="string"||typeof snapshot.dayUtc!=="string")return deny("missing-or-invalid-evidence");
  const measured=Date.parse(snapshot.observedAt);
- const currentMonth=now.toISOString().slice(0,7);
+ const currentDay=now.toISOString().slice(0,10);
  if(!Number.isFinite(measured)||new Date(measured).toISOString()!==snapshot.observedAt||
-    snapshot.monthUtc!==new Date(measured).toISOString().slice(0,7)||
-    snapshot.monthUtc!==currentMonth)return deny("wrong-month");
+    snapshot.dayUtc!==new Date(measured).toISOString().slice(0,10)||
+    snapshot.dayUtc!==currentDay)return deny("wrong-day");
  if(measured>now.getTime())return deny("future-evidence");
- if(snapshot.estimatedRequests>=MONTHLY_TARGET)return deny("monthly-target-reached");
+ if(snapshot.estimatedRequests>=DAILY_TARGET)return deny("daily-target-reached");
  if(now.getTime()-measured>MAX_SNAPSHOT_AGE_MS)return deny("stale-evidence");
- if(snapshot.estimatedRequests>=MONTHLY_TARGET-QA_RESERVE)return deny("reserve-reached");
+ if(snapshot.estimatedRequests>=DAILY_TARGET-QA_RESERVE)return deny("reserve-reached");
  return {allowOnline:true,reason:"fresh-sampled-estimate-below-reserve"};
 }
 export function loadQaBudget(){

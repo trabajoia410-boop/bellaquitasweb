@@ -102,7 +102,7 @@ jobs:
         run: node cloudflare/test-release-gates.mjs
 
   staging-http-security:
-    if: needs.offline-security.outputs.allow_online == 'true'
+    if: github.event_name == 'workflow_dispatch' && needs.offline-security.outputs.allow_online == 'true'
     name: HTTP real de staging - sin sesiones ni mutaciones
     runs-on: ubuntu-latest
     timeout-minutes: 15
