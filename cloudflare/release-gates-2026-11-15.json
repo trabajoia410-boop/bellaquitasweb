@@ -514,6 +514,21 @@
       "docOnlyCommitOnExistingBroadPrMayStillTrigger": true,
       "noCallsSavedQuantified": false,
       "note": "No doble ejecución de QA pesado push + PR; se conservan PR y workflow_dispatch. Los filtros paths de PR evalúan todo el diff del PR y pueden activar CI por commits solo documentales; no afirmar ahorro medido sin telemetría."
+    },
+    "ownerBillingReport20261127": {
+      "source": "Owner report from Cloudflare dashboard, 27 November 2026",
+      "period": "November 2026, month to date as reported",
+      "reportedBillingEUR": 0,
+      "reportedDailyBillingZero": true,
+      "d1RowsRead": 84017,
+      "d1RowsWritten": 3000,
+      "d1AverageStorageReported": "840.22 KB",
+      "d1TotalStorageReported": "2.1 MB",
+      "r2ScheduledCancellationDate": "2026-12-10",
+      "r2CancellationCompletedVerified": false,
+      "ownerReportAccepted": true,
+      "independentInvoiceOrAllProductAuditCompleted": false,
+      "notes": "D1 rows are not Worker requests. Do not request the previous screenshots again. Current owner-reported zero billing does not certify future costs or final R2 cancellation."
     }
   },
   "finalSignoff": {
