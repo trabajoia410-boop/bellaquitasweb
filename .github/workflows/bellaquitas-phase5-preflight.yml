@@ -109,11 +109,16 @@ jobs:
       - name: Seguridad de panel, API pública y vídeos MP4
         run: node cloudflare/test-stage-http-phase5.mjs
       - name: Comprobar 10 rangos HTTP 206 y bytes originales desde la web espejo
+        if: github.event_name == 'workflow_dispatch'
         run: node cloudflare/test-staging-mirror-media-online.mjs
       - name: Comprobar 206 directos de QA multimedia con bytes originales y final del MP4
+        if: github.event_name == 'workflow_dispatch'
         run: node cloudflare/test-media-qa-online.mjs --require-assets
 
+  # Full browser suite remains required for final release evidence. Run on
+  # demand after a deployment, not on every documentation/PR update.
   browser-esfr-parity:
+    if: github.event_name == 'workflow_dispatch'
     name: ES/FR y diseño responsive (WebKit iPhone, Chrome Android y PC)
     runs-on: ubuntu-latest
     timeout-minutes: 15
