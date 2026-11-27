@@ -152,6 +152,9 @@ function sameDesignJS(source){
 // Los datos privados, sesiones y permisos siguen pasando siempre por la API.
 let cachedMirrorHtml = null;
 let cachedMirrorJs = null;
+// Only immutable public snapshot bodies produced below, never sessions or D1.
+const publicMirrorBodies = new WeakMap();
+export function publicMirrorBody(response){return publicMirrorBodies.get(response);}
 export async function mirrorRoute(request,env){
  const url=new URL(request.url),path=url.pathname;
  if(path==="/espejo")return Response.redirect(url.origin+MIRROR_BASE,302);
@@ -266,10 +269,12 @@ export async function mirrorRoute(request,env){
    // in a SAME-ORIGIN frame. Authorization to /editor still needs BF admin
    // session; external framing and cross-site access remain forbidden.
    const embed=url.searchParams.get("admin_embed")==="1";
-   return new Response(request.method==="HEAD"?null:html,{headers:{...PROTECTED,
+   const publicResponse=new Response(request.method==="HEAD"?null:html,{headers:{...PROTECTED,
     "X-Frame-Options":embed?"SAMEORIGIN":"DENY",
     "Content-Type":"text/html; charset=utf-8",
-    "Content-Security-Policy":"default-src 'self'; script-src 'self' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://challenges.cloudflare.com; frame-src 'self' blob: about: https://challenges.cloudflare.com; media-src 'self' blob: https:; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"}}); 
+    "Content-Security-Policy":"default-src 'self'; script-src 'self' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://challenges.cloudflare.com; frame-src 'self' blob: about: https://challenges.cloudflare.com; media-src 'self' blob: https:; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"}});
+   if(request.method==="GET")publicMirrorBodies.set(publicResponse,html);
+   return publicResponse;
   }
   if(path==="/espejo/app.js"){
    const code=cachedMirrorJs??(cachedMirrorJs=sameDesignJS(await original("app.js")));

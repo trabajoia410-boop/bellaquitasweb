@@ -1,3 +1,4 @@
+import {publicMirrorBody} from "./web-mirror.js";
 /*
  * Bellaquitas Fest / Fase 6
  * Entrada Clerk de PRODUCCIÓN exclusivamente desde un subdominio propio de QA.
@@ -367,11 +368,18 @@ function redirectLegacyLoginLinks() {
   guard();
 }
 
+let cachedClerkPublicInput=null;
+let cachedClerkPublicOutput=null;
 export async function decorateFirstPartyMirror(request, response) {
   if (!isPreviewHost(request) || request.method !== "GET" || !response ||
       response.status !== 200 || !["/espejo/", "/espejo/index.html"].includes(new URL(request.url).pathname))
     return response;
-  const html = await response.text();
+  const publicBody=publicMirrorBody(response);
+  const html=publicBody??await response.text();
+  const headers = new Headers(response.headers);
+  headers.delete("Content-Length");
+  if(publicBody!==undefined&&cachedClerkPublicInput===publicBody&&cachedClerkPublicOutput!==null)
+    return new Response(cachedClerkPublicOutput,{status:200,headers});
   if (!html.includes("</body>")) return unavailable(503, "Espejo original no verificado");
   // El HTML contiene el CSP original del espejo: ampliar SOLO en QA
   // para comprobar Clerk dentro de la portada como en producción.
@@ -391,8 +399,7 @@ export async function decorateFirstPartyMirror(request, response) {
     '<script defer src="/espejo/clerk-menu-sync.js"></script>',
     '</body>'
   ].join(""));
-  const headers = new Headers(response.headers);
-  headers.delete("Content-Length");
+  if(publicBody!==undefined){cachedClerkPublicInput=publicBody;cachedClerkPublicOutput=withGuard;}
   return new Response(withGuard, {status: 200, headers});
 }
 

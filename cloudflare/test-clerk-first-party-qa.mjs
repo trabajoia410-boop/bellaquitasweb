@@ -1,3 +1,4 @@
+import {mirrorRoute,publicMirrorBody} from "./web-mirror.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -209,4 +210,33 @@ test("login routes only server-authorized owner or member; stale UI hints cannot
   else if(kind==="member"||kind==="blocked")assert.deepEqual(requests,["/v1/qa/owner/me","/v1/qa/member/me"]);
   else assert.deepEqual(requests,["/v1/qa/owner/me"]);
  }
+});
+
+test("public immutable mirror decoration reuses template without reading response body or caching request headers",async()=>{
+ const r=request("/espejo/");
+ const first=await mirrorRoute(r,flags);
+ const raw=publicMirrorBody(first);
+ assert.equal(typeof raw,"string");
+ const baseline=await decorateFirstPartyMirror(r,new Response(raw,{headers:first.headers}));
+ const expected=await baseline.text();
+ first.text=async()=>{throw Error("Public snapshot must not be decoded again");};
+ const decorated=await decorateFirstPartyMirror(r,first);
+ assert.equal(await decorated.text(),expected);
+ const er=request("/espejo/?admin_embed=1");
+ const second=await mirrorRoute(er,flags);
+ second.text=async()=>{throw Error("Cached immutable body must not be decoded again");};
+ const next=await decorateFirstPartyMirror(er,second);
+ assert.equal(await next.text(),expected);
+ assert.equal(next.headers.get("x-frame-options"),"SAMEORIGIN");
+ assert.equal(decorated.headers.get("x-frame-options"),"DENY");
+ assert.equal(next.headers.get("cache-control"),first.headers.get("cache-control"));
+ assert.equal(next.headers.get("set-cookie"),null);
+ const unknown=new Response("<html><body>Uncached fixture</body></html>",{headers:{"X-Test":"fixture"}});
+ assert.equal(publicMirrorBody(unknown),undefined);
+ const other=await decorateFirstPartyMirror(r,unknown);
+ assert.match(await other.text(),/Uncached fixture/);
+ assert.equal(other.headers.get("x-test"),"fixture");
+ const head=await mirrorRoute(request("/espejo/",{method:"HEAD"}),flags);
+ assert.equal(publicMirrorBody(head),undefined);
+ assert.equal(await (await decorateFirstPartyMirror(request("/espejo/",{method:"HEAD"}),head)).text(),"");
 });
