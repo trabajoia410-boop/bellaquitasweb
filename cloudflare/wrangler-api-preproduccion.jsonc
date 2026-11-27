@@ -21,6 +21,7 @@
     "SUGGESTIONS_ENABLED": "no",
     "SITE_MODE": "preproduction",
     "PUBLISH_APPROVED": "no",
+    "PRODUCTION_MEMBER_API_ENABLED": "no",
     "PUBLIC_ORIGIN": "https://bellaquitas.fr",
     "RESEND_FROM": "no-reply@bellaquitas.fr",
     "FINAL_ORIGIN_RECONCILED": "no",

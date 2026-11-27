@@ -9,6 +9,7 @@ import {clerkOwnerClaimRoute} from "./clerk-owner-claim.js";
 import {clerkNewAdminBootstrapRoute} from "./clerk-new-admin-bootstrap.js";
 import {productionSiteRoute} from "./production-site-route.js";
 import {productionAccessGate} from "./production-auth-readiness.js";
+import {productionMemberRoute} from "./production-member-api.js";
 import {adminConsoleRoute} from "./admin-console.js";
 import {studioSandboxRoute} from "./studio-sandbox.js";
 import {previewRoute} from "./preview-page.js";
@@ -78,6 +79,9 @@ export default {
     // el preflight CORS cuando se habilite producción sin credenciales.
     const productionGate=productionAccessGate(request,env);
     if(productionGate)return productionGate;
+    // Separate final-site read-only member API; never loosen staging routes.
+    const memberPortal=await productionMemberRoute(request,env);
+    if(memberPortal)return memberPortal;
     // Clerk real en QA: SOLO subdominio del dominio propio, sin escrituras ni DNS.
     // Mantener /__qa/clerk/ de workers.dev aislado en la instancia de desarrollo.
     const ownerPortal = await qaOwnerPortalRoute(request, env);
