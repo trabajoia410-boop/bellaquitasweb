@@ -1,11 +1,6 @@
 name: Bellaquitas fase 6 — despliegue controlado SOLO staging
 
 on:
-  push:
-    branches:
-      - migracion/fase5-segura-20261114
-    paths:
-      - .github/workflows/deploy-bellaquitas-api-staging-safe.yml
   workflow_dispatch:
 
 permissions:
@@ -17,7 +12,7 @@ concurrency:
 
 jobs:
   staging-only:
-    if: github.repository == 'trabajoia410-boop/bellaquitasweb' && github.ref == 'refs/heads/migracion/fase5-segura-20261114'
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'trabajoia410-boop/bellaquitasweb' && github.ref == 'refs/heads/migracion/fase5-segura-20261114'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -29,6 +24,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verificar presupuesto antes de cualquier acceso Cloudflare
+        id: qa-budget
+        run: |
+          node --test cloudflare/test-qa-monthly-budget.mjs
+          node cloudflare/qa-monthly-budget.mjs --github-output
       - name: Verificar prohibición de producción, seguridad, CPU y copia visual
         run: |
           set -euo pipefail
@@ -44,6 +44,7 @@ jobs:
           node cloudflare/test-media-build-config.mjs
           node cloudflare/test-media-qa-deploy.mjs
       - name: Comprobar configuración inmutable del destino y credencial GitHub existente
+        if: steps.qa-budget.outputs.allow_online == 'true'
         id: verify
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
@@ -96,7 +97,7 @@ jobs:
       - name: Ensamblar y validar Wrangler sin publicar, incluso sin token
         run: npx --yes wrangler@4.160.0 deploy --dry-run --config cloudflare/wrangler-api-staging.jsonc
       - name: Desplegar únicamente API STAGING; conservar variables y secretos
-        if: env.DEPLOY_QA == 'true'
+        if: steps.qa-budget.outputs.allow_online == 'true' && env.DEPLOY_QA == 'true'
         id: upload
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
@@ -105,7 +106,7 @@ jobs:
           set -euo pipefail
           npx --yes wrangler@4.160.0 deploy --config cloudflare/wrangler-api-staging.jsonc
       - name: Comprobar que todos los secretos continúan existentes
-        if: env.DEPLOY_QA == 'true' && steps.upload.outcome == 'success'
+        if: steps.qa-budget.outputs.allow_online == 'true' && env.DEPLOY_QA == 'true' && steps.upload.outcome == 'success'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 7698bb24db010350ba4b02c36c0fbeb5
@@ -128,7 +129,7 @@ jobs:
           console.log('Staging estable: secretos preservados, DB aislada y puente de vídeo activo.');
           NODE
       - name: Pruebas HTTP reales en staging; sin login ni escrituras
-        if: env.DEPLOY_QA == 'true' && steps.upload.outcome == 'success'
+        if: steps.qa-budget.outputs.allow_online == 'true' && env.DEPLOY_QA == 'true' && steps.upload.outcome == 'success'
         run: |
           set -euo pipefail
           node cloudflare/test-stage-http-phase5.mjs
@@ -164,7 +165,7 @@ jobs:
           if [ "${DEPLOY_QA:-false}" = "true" ]; then
             echo "Credencial existente encontrada; consulta el estado de despliegue, HTTP 206 y rollback de esta ejecución." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "NO DESPLEGADO: credencial GitHub ausente o preflight no completado; staging conservado intacto." >> "$GITHUB_STEP_SUMMARY"
+            echo "NO DESPLEGADO: presupuesto, credencial GitHub o preflight no habilitados; staging conservado intacto." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-# Trigger de QA fase 6 (20/11/2026): SOLO staging, sin corte de dominio.
+# Solo despacho manual con presupuesto disponible; rollback de seguridad nunca se bloquea por presupuesto.

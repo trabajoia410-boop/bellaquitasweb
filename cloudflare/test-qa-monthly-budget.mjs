@@ -35,3 +35,23 @@ test("all five selected workflows preserve tests and use the local budget gate",
  }
  for(const s of [pre,qa])assert.match(s,/node --test cloudflare\/test-qa-monthly-budget\.mjs/);
 });
+
+test("deployment workflows cannot be triggered by push and require budget before remote operations",()=>{
+ const read=f=>readFileSync(new URL("../.github/workflows/"+f,import.meta.url),"utf8");
+ const guard="steps.qa-budget.outputs.allow_online == 'true'";
+ for(const f of ["deploy-bellaquitas-api-staging-safe.yml","deploy-bellaquitas-media-qa.yml"]){
+  const s=read(f);
+  assert.match(s,/^on:\s*\n\s+workflow_dispatch:/m);
+  assert.doesNotMatch(s,/^  push:/m);
+  assert.match(s,/if: github\.event_name == 'workflow_dispatch' && github\.repository/);
+  assert.match(s,/id: qa-budget/);
+  assert.ok(s.indexOf("id: qa-budget")<s.indexOf("CLOUDFLARE_API_TOKEN:"));
+  assert.ok(s.includes("if: "+guard));
+ }
+ const api=read("deploy-bellaquitas-api-staging-safe.yml");
+ assert.ok(api.includes("if: "+guard+" && env.DEPLOY_QA == 'true'\n        id: upload"));
+ assert.match(api,/if: failure\(\) && steps\.upload\.outcome == 'success'/);
+ const media=read("deploy-bellaquitas-media-qa.yml");
+ assert.ok(media.includes("Subir solo si ya hay credencial Cloudflare privada en GitHub\n        if: "+guard));
+ assert.ok(media.includes("if: "+guard+" && env.MEDIA_QA_DEPLOYED == 'true'"));
+});

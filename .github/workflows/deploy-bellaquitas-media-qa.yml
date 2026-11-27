@@ -2,11 +2,6 @@ name: Bellaquitas multimedia — desplegar únicamente QA
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - migracion/fase5-segura-20261114
-    paths:
-      - .github/workflows/deploy-bellaquitas-media-qa.yml
 
 permissions:
   contents: read
@@ -17,7 +12,7 @@ concurrency:
 
 jobs:
   media-qa:
-    if: github.repository == 'trabajoia410-boop/bellaquitasweb' && github.ref == 'refs/heads/migracion/fase5-segura-20261114'
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'trabajoia410-boop/bellaquitasweb' && github.ref == 'refs/heads/migracion/fase5-segura-20261114'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -30,6 +25,11 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Verificar presupuesto antes de cualquier acceso Cloudflare
+        id: qa-budget
+        run: |
+          node --test cloudflare/test-qa-monthly-budget.mjs
+          node cloudflare/qa-monthly-budget.mjs --github-output
       - name: Asegurar binarios originales y 3 logos, sin recompresión
         run: |
           set -euo pipefail
@@ -48,6 +48,7 @@ jobs:
           echo "Ninguna modificación a DNS, Workers staging, bases D1, puntos ni usuarios"
 
       - name: Subir solo si ya hay credencial Cloudflare privada en GitHub
+        if: steps.qa-budget.outputs.allow_online == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: 7698bb24db010350ba4b02c36c0fbeb5
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
@@ -63,13 +64,13 @@ jobs:
           echo "MEDIA_QA_DEPLOYED=true" >> "$GITHUB_ENV"
 
       - name: Probar HTTP Range 206 real de los cinco MP4 y sus bytes originales
-        if: env.MEDIA_QA_DEPLOYED == 'true'
+        if: steps.qa-budget.outputs.allow_online == 'true' && env.MEDIA_QA_DEPLOYED == 'true'
         run: |
           set -euo pipefail
           node cloudflare/test-media-qa-online.mjs --require-assets
 
       - name: Comprobar de nuevo que el Worker QA no tenga vínculos sensibles
-        if: env.MEDIA_QA_DEPLOYED == 'true'
+        if: steps.qa-budget.outputs.allow_online == 'true' && env.MEDIA_QA_DEPLOYED == 'true'
         run: |
           set -euo pipefail
           echo "Comprobación postdespliegue: pruebas Range/bytes del paso anterior aprobadas"
@@ -85,7 +86,7 @@ jobs:
           if [[ "${MEDIA_QA_DEPLOYED:-false}" == "true" ]]; then
             echo "El script intentó publicar los 20 recursos originales. Revisar el paso HTTP Range 206: solo se considera completo si está verde." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "No se ha publicado nada: falta una credencial Cloudflare privada para GitHub Actions." >> "$GITHUB_STEP_SUMMARY"
+            echo "No se ha publicado nada: presupuesto no habilitado o credencial privada ausente." >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "Dominio público bellaquitas.fr: no modificado. Sin R2." >> "$GITHUB_STEP_SUMMARY"
