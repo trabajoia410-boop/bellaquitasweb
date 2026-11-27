@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {qaOwnerPortalRoute} from "./clerk-qa-owner-portal.js";
+import {qaOwnerPortalRoute,qaRoulettePrize} from "./clerk-qa-owner-portal.js";
 const ORIGIN="https://pruebas.bellaquitas.fr";
 const ownerId="user_12345678901234567890";
 const profile={id:"owner-uuid",name:"Administrador Bellaquitas",role:"admin",
@@ -601,4 +601,39 @@ test("Shotgun connection button leads to official Smartboard and does not claim 
  assert.match(html,/API no conectada/);
  assert.match(html,/data-l10n="ticketNoSecret"/);
  assert.doesNotMatch(html,/id="qa-ticket-api-token"/);
+});
+
+
+test("ruleta QA: los 100 buckets reproducen exactamente los pesos aprobados",()=>{
+ const actual={};
+ for(let i=0;i<100;i++){const id=qaRoulettePrize(i);actual[id]=(actual[id]||0)+1;}
+ assert.deepEqual(actual,{twoShots:13,soft:21,shot:15,drink:15,early:14,photo:8,second:8,entry:6});
+ for(const invalid of [-1,100,1.5,NaN,"1",null])assert.throws(()=>qaRoulettePrize(invalid));
+});
+test("ruleta QA: sorteo ponderado en servidor solo titular, mismo origen, sin escrituras ni canje",async()=>{
+ const url="/v1/qa/owner/roulette-preview",opts={method:"POST",headers:{Origin:ORIGIN,"Sec-Fetch-Site":"same-origin"}};
+ assert.equal((await qaOwnerPortalRoute(request(url),env,signed)).status,405);
+ assert.equal((await qaOwnerPortalRoute(request(url,opts),env,outsider)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(url,opts),env,async()=>null)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(url,{method:"POST"}),env,signed)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(url,{method:"POST",headers:{Origin:"https://other.example"}}),env,signed)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(url,{method:"POST",headers:{Origin:ORIGIN,"Sec-Fetch-Site":"cross-site"}}),env,signed)).status,403);
+ assert.equal((await qaOwnerPortalRoute(request(url,{...opts,body:"{}"}),env,signed)).status,400);
+ assert.equal((await qaOwnerPortalRoute(request(url,opts),{...env,SITE_MODE:"production"},signed)).status,404);
+ assert.equal((await qaOwnerPortalRoute(request(url,opts),{...env,STAGING_MUTATIONS:"enabled"},signed)).status,404);
+ const before=calls.length;
+ for(let i=0;i<32;i++){
+  const res=await qaOwnerPortalRoute(request(url,opts),env,signed);
+  assert.equal(res.status,200);assert.match(res.headers.get("cache-control"),/no-store/);
+  const data=await res.json();
+  assert.deepEqual(Object.keys(data).sort(),["awarded","points_debited","prize_id","simulation"]);
+  assert.equal(data.simulation,true);assert.equal(data.awarded,false);assert.equal(data.points_debited,0);
+  assert.ok(["twoShots","soft","shot","drink","early","photo","second","entry"].includes(data.prize_id));
+ }
+ assert.ok(calls.slice(before).every(c=>c.method==="first"&&/^SELECT /.test(c.sql)));
+ const html=await (await qaOwnerPortalRoute(request("/premios/"),env,signed)).text();
+ assert.match(html,/id="qa-roulette-preview-result"/);
+ assert.match(html,/api\("\/v1\/qa\/owner\/roulette-preview"/);
+ assert.match(html,/disabled type="button" data-l10n="rouletteDisabled"/);
+ assert.doesNotMatch(html,/"weight"\s*:\s*\d+/);
 });

@@ -330,3 +330,8 @@ El usuario solicita compra dentro de Bellaquitas (no redirección a la página e
 - v124 activa 100% staging: 27525a01-f2d1-430c-a602-6d3193330df9; despliegue 7724f9b8-5c52-4aec-b457-eb119c41cc45; rollback v123 ca0f3a22-837d-4e05-9e9f-06b2e0c0d3d7. 34 bindings idénticos.
 - Commit c0b7b36a4c6b8ced6143ab9d095d951f50553396: botón Conectar con Shotgun abre Smartboard oficial en nueva pestaña, estado desconectado o enlaces guardados sin API, instrucciones ES/FR y ayuda oficial para ID/token. No es OAuth automático, no recoge credenciales, no verifica API ni activa ventas. La conexión efectiva requerirá la cuenta y el mecanismo seguro de credenciales pendiente.
 - CI 45978134296: 62/62, HTML servido v124 comprobado. No se ha activado venta ni modificado producción. Siguiente bloque 4: ruleta. Mantener presupuesto 0 € de infraestructura y requisitos retirados bloque 2.
+
+## Bloque 4 — preparación del sorteo ponderado QA (27/11/2026)
+
+- Conserva las ocho probabilidades aprobadas y la ruleta existente. POST /v1/qa/owner/roulette-preview: sólo titular Clerk verificado, staging exacto, mismo origen, sin payload, sin escrituras D1; muestreo criptográfico sin sesgo y respuesta con ID de premio simulado únicamente. El navegador anima hasta el segmento devuelto por el servidor. Sin fallback aleatorio local. Sigue desactivado el giro real y el canje; no se descuentan puntos.
+- La cantidad de puntos por tirada no se ha definido y fidelidad sigue pausada; no habilitar premios reales ni modificar datos. Se añaden pruebas de los 100 buckets y permisos. Pendiente comprobar CI y despliegue; no atribuir una versión en vivo antes de verificarla.

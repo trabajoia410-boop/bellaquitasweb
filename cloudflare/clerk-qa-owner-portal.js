@@ -42,6 +42,19 @@ async function mediaConnection(env,fetcher=fetch){
 // Configuración aprobada. Exclusivamente en servidor; nunca en el HTML ni en el catálogo de socios.
 const ROULETTE_WEIGHTS=Object.freeze([{"id":"twoShots","weight":13},{"id":"soft","weight":21},{"id":"shot","weight":15},{"id":"drink","weight":15},{"id":"early","weight":14},{"id":"photo","weight":8},{"id":"second","weight":8},{"id":"entry","weight":6}].map(Object.freeze));
 function rouletteConfig(){return {prizes:ROULETTE_WEIGHTS,total:ROULETTE_WEIGHTS.reduce((sum,p)=>sum+p.weight,0),active:false};}
+// Deterministic mapping for all 100 equally likely buckets. No award or balance writes.
+export function qaRoulettePrize(bucket){
+ if(!Number.isInteger(bucket)||bucket<0||bucket>=100)throw Error("Invalid roulette bucket");
+ let remaining=bucket;
+ for(const p of ROULETTE_WEIGHTS){if(remaining<p.weight)return p.id;remaining-=p.weight;}
+ throw Error("Invalid roulette configuration");
+}
+function qaRoulettePreview(){
+ // Rejection sampling prevents modulo bias (200 is divisible by 100).
+ const byte=new Uint8Array(1);
+ do{crypto.getRandomValues(byte);}while(byte[0]>=200);
+ return {simulation:true,prize_id:qaRoulettePrize(byte[0]%100),awarded:false,points_debited:0};
+}
 function portalBrowser(){
 function upgradeMenuIcon(){const el=document.querySelector('.bf-account-menu-tab .ico');if(el)el.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';}
 
@@ -675,16 +688,23 @@ $("qa-wheel-preview")?.addEventListener("click",async()=>{
  const wheel=document.querySelector("[data-panel=rewards] .qa-wheel"),btn=$("qa-wheel-preview");
  if(!wheel||!btn)return;
  demoBusy=true;btn.disabled=true;
- const random=crypto.getRandomValues(new Uint8Array(1))[0]%8;
- const end=(360-45*random)%360;
- const target=demoAngle+(360-(demoAngle%360))%360+1080+end;
+ const status=$("qa-roulette-preview-result");
+ if(status){status.textContent="…";delete status.dataset.l10n;}
  try{
+  const result=await api("/v1/qa/owner/roulette-preview",{method:"POST"});
+  const ids=["shot","twoShots","entry","drink","early","photo","second","soft"];
+  const index=ids.indexOf(result.prize_id);
+  if(!owner||result.simulation!==true||result.awarded!==false||result.points_debited!==0||index<0)throw Error("preview");
+  const end=(360-45*index)%360;
+  const target=demoAngle+(360-(demoAngle%360))%360+1080+end;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(!reduced&&wheel.animate){
-   await wheel.animate([{transform:"rotate("+demoAngle+"deg)"},{transform:"rotate("+target+"deg)"}],{duration:2600,easing:"cubic-bezier(.16,.75,.18,1)",fill:"forwards"}).finished;
+   const animation=wheel.animate([{transform:"rotate("+demoAngle+"deg)"},{transform:"rotate("+target+"deg)"}],{duration:2600,easing:"cubic-bezier(.16,.75,.18,1)",fill:"forwards"});
+   try{await animation.finished;wheel.style.transform="rotate("+target+"deg)";}finally{animation.cancel();}
   }
   demoAngle=target;wheel.style.transform="rotate("+target+"deg)";
- }catch{}finally{demoBusy=false;btn.disabled=false;}
+  if(status&&owner){status.dataset.l10n="rp_"+result.prize_id;status.textContent=t(status.dataset.l10n);}
+ }catch{if(status){status.dataset.l10n="rouletteLoadError";status.textContent=t("rouletteLoadError");}}finally{demoBusy=false;btn.disabled=false;}
 });
 async function startAccount(){
  try{
@@ -997,6 +1017,7 @@ function ownerPage(nonce,path="/mi-cuenta/"){
  rouletteVisual(),
  '<button class="btn btn-primary qa-wheel-action" disabled type="button" data-l10n="rouletteDisabled">Girar · Próximamente</button>',
  '<p class="qa-wheel-disclaimer" data-l10n="rouletteDemoNote">Solo animación de prueba: no concede premios ni consume puntos.</p>',
+ '<p id="qa-roulette-preview-result" class="qa-state-tag" role="status" aria-live="polite"></p>',
  '<p class="qa-wheel-disclaimer" data-l10n="rouletteDisclaimer">El giro real todavía está desactivado; no asigna premios ni descuenta puntos.</p></div>',
  '<div class="qa-roulette-info"><span class="qa-state-tag" data-l10n="rouletteRulesPending">Reglas por definir</span>',
  '<h2 data-l10n="rouletteYourStatus">Tu acceso a la ruleta</h2>',
@@ -1251,7 +1272,7 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
   }
   return ownerReply({ok:dbOK&&jwksOK,database:dbOK?"ok":"unavailable",clerkKeys:jwksOK?"ok":"unavailable",source},dbOK&&jwksOK?200:503);
  }
- const apis=["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/role-draft","/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/moderation-drafts","/v1/qa/owner/moderation-draft","/v1/qa/owner/media-status","/v1/qa/owner/roulette-config","/v1/qa/owner/ticket-config","/v1/qa/owner/media-items","/v1/qa/owner/media-file","/v1/qa/owner/media-upload","/v1/qa/owner/media-delete","/v1/qa/owner/media-publish","/v1/qa/owner/lfs-status","/v1/qa/owner/member-access"];
+ const apis=["/v1/qa/owner/me","/v1/qa/owner/catalog","/v1/qa/owner/members","/v1/qa/owner/role-draft","/v1/qa/owner/adjust","/v1/qa/owner/update-profile","/v1/qa/owner/moderation-drafts","/v1/qa/owner/moderation-draft","/v1/qa/owner/media-status","/v1/qa/owner/roulette-config","/v1/qa/owner/roulette-preview","/v1/qa/owner/ticket-config","/v1/qa/owner/media-items","/v1/qa/owner/media-file","/v1/qa/owner/media-upload","/v1/qa/owner/media-delete","/v1/qa/owner/media-publish","/v1/qa/owner/lfs-status","/v1/qa/owner/member-access"];
  if(!pages.includes(path)&&!apis.includes(path))return null;
  if(!ownerReady(request,env))return ownerReply({error:"No disponible"},404);
  if(pages.includes(path)){
@@ -1284,6 +1305,12 @@ export async function qaOwnerPortalRoute(request,env,verify=verifyClerkJwt){
  if(path==="/v1/qa/owner/lfs-status"){if(request.method!=="GET")return ownerReply({error:"Método no permitido"},405);return ownerReply(await lfsStatus(env));}
  if(["/v1/qa/owner/media-items","/v1/qa/owner/media-file","/v1/qa/owner/media-upload","/v1/qa/owner/media-delete","/v1/qa/owner/media-publish"].includes(path))return qaMediaRoute(request,env,owner);
  if(path==="/v1/qa/owner/roulette-config")return ownerReply(rouletteConfig());
+ if(path==="/v1/qa/owner/roulette-preview"){
+  if(request.method!=="POST")return ownerReply({error:"Método no permitido"},405);
+  if(request.headers.get("Origin")!==QA_OWNER_ORIGIN||(request.headers.get("Sec-Fetch-Site")&&request.headers.get("Sec-Fetch-Site")!=="same-origin"))return ownerReply({error:"Origen no autorizado"},403);
+  if(request.body!==null)return ownerReply({error:"La simulación no acepta datos"},400);
+  return ownerReply(qaRoulettePreview());
+ }
  if(path==="/v1/qa/owner/ticket-config"){
   if(request.method==="GET"){try{return ownerReply(await readTicketSettings(env,owner.id));}catch{return ownerReply({error:"Configuración no disponible"},503);}}
   if(request.method!=="POST")return ownerReply({error:"Método no permitido"},405);
