@@ -2,7 +2,8 @@
   "source": "Cloudflare Analytics SQL events.workersInvocations",
   "scope": "all-account-workers",
   "sampling": "adaptive-estimate",
-  "dayUtc": "2026-11-27",
-  "observedAt": "2026-11-27T21:54:19.524Z",
-  "estimatedRequests": 24280
+  "dayUtc": "2026-11-28",
+  "observedAt": "2026-11-28T00:19:09.288Z",
+  "estimatedRequests": 0,
+  "note": "Query returned no current-day rows as of observedAt. Analytics latency possible; previous UTC day 24,327 estimate near close. One-shot bounded QA only."
 }

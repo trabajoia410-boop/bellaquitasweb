@@ -1,0 +1,72 @@
+name: Bellaquitas V128 - comprobacion HTTPS unica
+on:
+  push:
+    branches:
+      - migracion/fase5-segura-20261114
+    paths:
+      - '.github/workflows/qa-v128-one-shot.yml'
+permissions:
+  contents: read
+jobs:
+  staging-once:
+    if: github.repository == 'trabajoia410-boop/bellaquitasweb' && github.event.before == 'b504ddf717d9865bdfaeafc21e9d659e0560f062'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Presupuesto diario UTC actualizado
+        id: qa-budget
+        run: node cloudflare/qa-monthly-budget.mjs --github-output
+      - name: Solo 19 GET o HEAD como maximo - sin credenciales
+        if: steps.qa-budget.outputs.allow_online == 'true'
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const origin='https://pruebas.bellaquitas.fr';
+          let calls=0;
+          const read=async(path,method='GET',range)=>{
+            assert.ok(++calls<=19);
+            const r=await fetch(origin+path,{method,redirect:'manual',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(20000),headers:range?{Range:range}:{}});
+            assert.equal(r.headers.get('set-cookie'),null,path);
+            return r;
+          };
+          const health=await read('/health');
+          assert.equal(health.status,200);
+          assert.equal((await health.json()).database,'connected');
+          const root=await read('/espejo/');
+          assert.equal(root.status,200);
+          assert.match(await root.text(),/id="app"/);
+          const menu=await read('/espejo/clerk-menu-sync.js');
+          assert.equal(menu.status,200);
+          const menuCode=await menu.text();
+          assert.ok(menuCode.includes('activeEpoch=-1,rerun=false'),'V128 menu expected');
+          const bridge=await read('/espejo/bridge.js');
+          assert.equal(bridge.status,200);
+          const bridgeCode=await bridge.text();
+          assert.ok(bridgeCode.includes('const coalescibleReads=new Set'),'V128 bridge expected');
+          const guest=await read('/v1/auth/me');
+          assert.equal(guest.status,200);
+          assert.deepEqual(await guest.json(),{authenticated:false,profile:null});
+          const owner=await read('/v1/qa/owner/me');
+          assert.ok([401,403].includes(owner.status),'No anonymous owner access');
+          const manifest=JSON.parse(readFileSync('cloudflare/site-media-manifest.js','utf8').match(/export const SITE_MEDIA\s*=\s*(\[[\s\S]*?\]);/)[1]);
+          const videos=manifest.filter(x=>x.type==='video/mp4');
+          assert.equal(videos.length,5);
+          for(const v of videos){
+            const path='/espejo/assets/'+encodeURIComponent(v.path);
+            const local=readFileSync('assets/'+v.path);
+            assert.equal(local.length,v.bytes);
+            for(const start of [0,v.bytes-256]){
+              const end=start+255;
+              const r=await read(path,'GET','bytes='+start+'-'+end);
+              assert.equal(r.status,206,v.path);
+              assert.equal(r.headers.get('content-range'),'bytes '+start+'-'+end+'/'+v.bytes);
+              assert.deepEqual(Buffer.from(await r.arrayBuffer()),local.subarray(start,end+1));
+            }
+          }
+          console.log('PASS V128: '+calls+' GET, 10 exact MP4 ranges, verified anonymous closure and optimized scripts. No JWT authenticated test.');
+          JS
