@@ -579,3 +579,10 @@ Estado: PREPARACIÓN TÉCNICA COMPLETADA para las tareas realizadas; CIERRE INTE
 
 - Analytics a 00:19:09 UTC: dos muestras de V128, HTTP 302 1,207 ms CPU y 200 3,365 ms CPU; ninguna >=10ms. Día UTC nuevo sin filas aún, estimación 0, posible retraso analítico. No equivale a certificado CPU ni contador exacto.
 - Acceso directo al dominio desde entorno local y navegador web no disponible. Por orden del propietario de continuar, comprobación HTTPS única en Actions, máximo 19 GET/HEAD sin credenciales, sin mutaciones ni despliegue, sólo push de fichero específico y padre exacto b504ddf717d9865bdfaeafc21e9d659e0560f062, presupuesto diario vigente, sin reabrir QA antiguos. Conserva la política manual para los demás workflows. Prueba no autentica ni certifica CPU final o Safari físico. Resultado pendiente.
+
+
+## V128 — comprobación HTTPS y CPU pública favorable (28/11/2026)
+
+- Workflow único 46087335712 job 140799886713 SUCCESS a 00:20 UTC; log confirma PASS V128: 16 GET, cinco MP4 y diez rangos 206 de bytes originales, salud D1, cierre anónimo y scripts optimizados. No JWT autenticado, ni prueba física de dispositivo.
+- Analytics 12:44:25.507Z desde activación V128: 19 muestras, 27 invocaciones estimadas, promedio muestral 1.254 ms, máximo aproximado 5.510 ms, cero muestras >=10 ms; diez muestras 206, máximo 1.314 ms. Todas status success (incluido 403 esperado). Hoy UTC 30 invocaciones estimadas de toda cuenta (25 staging y 5 media); margen 99.970. No confundir promedio muestral con facturación exacta ni afirmar reducción causal frente a otra carga.
+- Se registra evidencia favorable de lectura pública, sin marcar gate CPU de producción: falta JWT real autorizado y prueba de candidato final, frío de vídeo no certificado independientemente. No más optimizaciones a ciegas, pruebas anónimas repetidas, ni nuevas versiones por inercia. V128 sigue activa únicamente en staging y V47 privada sin despliegue. No cambios de DNS, datos ni contratación. Los demás bloqueos de publicación se conservan.

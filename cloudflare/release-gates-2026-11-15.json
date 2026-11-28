@@ -393,6 +393,34 @@
       "coldVideoRangesAllPathsProfiled": false,
       "fullCpuVerifiedForProduction": false,
       "note": "Read-only exact-version Cloudflare Analytics SQL sampled 553 invocations from 2026-11-23 02:48:20 to 08:10:00 UTC; zero sampled CPU rows >10ms, max approximate 6.752ms. Does not certify untested real Clerk JWT or cold video paths."
+    },
+    "stagingV128PublicReadEvidence20261128": {
+      "observedAt": "2026-11-28T12:44:25.507Z",
+      "source": "Cloudflare Analytics SQL events.workersInvocations",
+      "versionId": "c3d7c15f-c739-456f-9e07-1ea3f945c264",
+      "deploymentId": "dbd4cc24-94ff-4351-8032-ebc83924fc60",
+      "from": "2026-11-27T23:01:09.256648Z",
+      "sampleRows": 19,
+      "estimatedInvocations": 27,
+      "averageSampleCpuUs": 1253.7894736842106,
+      "approximateMaxCpuUs": 5510,
+      "sampleRowsAtOrAbove10ms": 0,
+      "sampleRowsHttp206": 10,
+      "approximateMaxHttp206CpuUs": 1314,
+      "allSampleStatuses": "success",
+      "httpsWorkflowRunId": 46087335712,
+      "httpsJobId": 140799886713,
+      "httpsRequests": 16,
+      "originalVideos": 5,
+      "exactOriginalByteRanges": 10,
+      "anonymousOwnerDenied": true,
+      "d1HealthVerified": true,
+      "optimizedMenuAndBridgeVerified": true,
+      "authenticatedJwtProfiled": false,
+      "coldCacheIndependentlyVerified": false,
+      "exactProductionCandidateProfiled": false,
+      "releaseAttestation": false,
+      "notes": "Observed public-read staging sample only. Do not promote to production CPU attestation. No synthetic substitution for real authorized session."
     }
   },
   "phase6ZeroSpend": {
@@ -539,6 +567,19 @@
       "ownerReportedCurrentBillingEUR": 0,
       "technicalBillingAuditComplete": false,
       "notes": "Cerrar la tarea del propietario de programar cancelación R2. No afirmar cancelación efectiva antes del 10/12 ni ausencia integral de otros cargos. Mantener protecciones de gasto."
+    },
+    "dailyUsage20261128": {
+      "observedAt": "2026-11-28T12:44:25.507Z",
+      "dayUtc": "2026-11-28",
+      "estimatedRequests": 30,
+      "sampleRows": 22,
+      "dailyLimit": 100000,
+      "estimatedRemaining": 99970,
+      "byWorker": {
+        "bellaquitas-api-staging": 25,
+        "bellaquitas-media-qa": 5
+      },
+      "notExactBillingCounter": true
     }
   },
   "finalSignoff": {
