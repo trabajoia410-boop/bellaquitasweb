@@ -29,9 +29,9 @@
       "passed": false,
       "evidence": "16/11/2026: ESPEJO STAGING cambiado de proxy GitHub temporal a Cloudflare Workers Static Assets (Service Binding VIDEO_QA_PROXY ahora service bellaquitas-media-qa), build Cloudflare 536ad894-3c35-4529-ae1e-3e8c7c19cf1c success, GitHub Actions 43808936094 success: 5 MP4/10 HTTP206 con bytes originales inicio+fin, tres logos idénticos, sin R2, ni cookies. FALTA reproducir en iPhone y Android físicos, y comparar visualmente antes del corte. Ver cloudflare/FASE5_MEDIOS_DIRECTOS_Y_ROTACION_2026-11-16.md. Sigue FALSO. El responsable confirma vídeo Android y decide aplazar iPhone hasta publicación; no certificar ensayo iPhone. DECLARACIÓN DEL RESPONSABLE 16/11/2026: pruebas de usuarios comunicadas como correctas; no repetir ensayos manuales antes de la publicación. Ver cloudflare/ACTA_PRUEBAS_USUARIO_2026-11-16.md. NUEVA QA 16/11: pipeline 43841995083 SUCCESS, 70 aserciones HTTP anónimas reales + tests offline; no reemplaza test físico ni paridad visual humana. 16/11: CI 43859059479 73 comprobaciones HTTP staging (incluidos MP4 206) y 66 rutas visuales simuladas PASS; iPhone físico diferido y por eso no se certifica reproducción real. 16/11: CORREGIDO fallo REAL de 206 vacío a final de Bellaquitas Fest para móvil.mp4 (antes 0/256 con Content-Range), fix media-qa-worker.js elimina Range al consultar Static Assets. Cloudflare build deb88acf SUCCESS; GitHub QA 43866120453 SUCCESS 15 rangos reales exactos (5 MP4 x inicio/64KiB medio/final) y CI 43866243768 SUCCESS 10 rangos originales también desde /espejo/assets. iPhone físico sigue diferido a fase 6, gate completo NO superado."
     },
-    "bothRealAdminLoginsVerified": {
+    "currentOwnerFinalAdminAccessVerified": {
       "passed": false,
-      "evidence": "16/11 Cloudflare D1 staging con 2 administradores; 1 perfil con sesión; 1 perfil reautenticado; 0 credenciales email admin. Usuario confirmó pruebas manuales de ambas cuentas, pero no acreditan origen Cloudflare de ambas sesiones. Sin contraseñas personales ni pruebas intrusivas. Sigue falso. Pipeline 43841995083 confirma denegación sin sesión de cinco rutas privadas y cinco POST. 0 contraseñas de admins vinculadas. 16/11: OAuth state ahora está ligado a cookie Secure/HttpOnly/SameSite=Lax del navegador; Worker staging versión a3b872f7, pruebas CI sintéticas y denegación 403 real. D1 una sesión admin y cero contraseñas vinculadas; faltan dos sesiones reales acreditadas. CI 16/11 run 43860259762: editor íntegro con 2 administradores ficticios y sesión segregada; no es acceso de personas reales, 0 contraseñas admin vinculadas. Mantener false. 16/11: enlace de recuperación de contraseña ES/FR en panel independiente staging desplegado build 7b726c2b SUCCESS. CI prueba 2 administradores sintéticos, tokens reset de uso único, sesiones revocadas y puntos intactos. D1 no registra vinculación email de 2 administradores reales; gate queda false."
+      "evidence": "29/11: un usuario Clerk producción con email primario verificado e inicio real tras alta; mapeo D1 del nuevo titular verificado 27/11. Pendiente comprobar su acceso real al panel y sesión del dominio final. No se exige segundo admin ni vincular cuentas antiguas."
     },
     "productionDatabaseBackupConfirmed": {
       "passed": false,
@@ -579,6 +579,14 @@
         "bellaquitas-api-staging": 25,
         "bellaquitas-media-qa": 5
       },
+      "notExactBillingCounter": true
+    },
+    "dailyUsage20261129": {
+      "observedAt": "2026-11-29T11:23:22.694Z",
+      "dayUtc": "2026-11-29",
+      "estimatedRequests": 28,
+      "dailyLimit": 100000,
+      "estimatedRemaining": 99972,
       "notExactBillingCounter": true
     }
   },
@@ -1699,6 +1707,14 @@
       "finalDomainLoginTested": false,
       "adminStepUpLiveTested": false,
       "originalProviderDeltaCertified": false
+    },
+    "ownerAccountReadOnlyRecheck20261129": {
+      "productionUsers": 1,
+      "verifiedPrimaryEmail": true,
+      "realSignInAfterCreation": true,
+      "notBannedOrLocked": true,
+      "finalDomainAdminAccessVerified": false,
+      "runtimeJwtProfiled": false
     }
   },
   "phase6RestoreAudit20261123": {
@@ -1731,5 +1747,13 @@
     "independentNewEncryptedOffsiteBackupCreatedInThisTest": false,
     "source": "Cloudflare D1 isolated EU CREATE TABLE/index/trigger, D1 batch INSERT with source SELECT-only, SHA-256 normalized schema and user data checks, SELECT count(*) FROM pragma_foreign_key_check, ephemeral DB removed.",
     "notes": "Verified current D1 schema after Clerk additive migrations. Cloudflare REST API rejects PRAGMA integrity_check with SQLITE_AUTH, so integrity was independently checked using exact SHA-256 parity for 17 durable tables and 60 schema objects plus zero FK errors. The existing independent RSA/AES encrypted backup remains separate, the old exposed key has not been cryptographically rotated."
+  },
+  "historicalAdminLoginAudit": {
+    "retiredRequirement": "bothRealAdminLoginsVerified",
+    "retiredEvidence": {
+      "passed": false,
+      "evidence": "16/11 Cloudflare D1 staging con 2 administradores; 1 perfil con sesión; 1 perfil reautenticado; 0 credenciales email admin. Usuario confirmó pruebas manuales de ambas cuentas, pero no acreditan origen Cloudflare de ambas sesiones. Sin contraseñas personales ni pruebas intrusivas. Sigue falso. Pipeline 43841995083 confirma denegación sin sesión de cinco rutas privadas y cinco POST. 0 contraseñas de admins vinculadas. 16/11: OAuth state ahora está ligado a cookie Secure/HttpOnly/SameSite=Lax del navegador; Worker staging versión a3b872f7, pruebas CI sintéticas y denegación 403 real. D1 una sesión admin y cero contraseñas vinculadas; faltan dos sesiones reales acreditadas. CI 16/11 run 43860259762: editor íntegro con 2 administradores ficticios y sesión segregada; no es acceso de personas reales, 0 contraseñas admin vinculadas. Mantener false. 16/11: enlace de recuperación de contraseña ES/FR en panel independiente staging desplegado build 7b726c2b SUCCESS. CI prueba 2 administradores sintéticos, tokens reset de uso único, sesiones revocadas y puntos intactos. D1 no registra vinculación email de 2 administradores reales; gate queda false."
+    },
+    "reason": "El propietario autorizó un titular nuevo y futuras promociones protegidas; no exigir dos administradores ni vinculación histórica."
   }
 }

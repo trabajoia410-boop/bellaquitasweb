@@ -21,13 +21,13 @@ assert.equal(actual.freeOnlyVerified,false,
 assert.equal(actual.cpu10msVerified,false,
   'No fingir que rutas KDF y vídeo ya están por debajo de 10ms sin perfil real');
 assert.equal(actual.clerkProductionReady,false,
-  'Clerk con un único usuario sin prueba Google original ni enlace D1 no autoriza producción');
+  'Clerk con titular único requiere pin de runtime y pruebas finales');
 assert.equal(actual.clerkDnsSafe,true,
   'DMARC Hostinger validado y replicado en zona pending sin alterar los registros originales');
 assert.equal(data.phase6ClerkProduction.productionDomainVerified,true);
 assert.equal(data.phase6ClerkProduction.googleOauthProductionConfigured,true);
 assert.equal(data.phase6ClerkProduction.currentProductionUsers,1,
-  'Una cuenta inicial existe en Clerk, pero Google original y D1 siguen sin vincular');
+  'Una cuenta inicial existe en Clerk; no se exige vinculación histórica');
 const clerkSchema=data.phase6ClerkProduction.additiveSchemaIsolatedD1Applied20261123;
 assert.deepEqual(clerkSchema.additiveTablesCreated,['auth_clerk_registrations','auth_clerk_owner_admins']);
 assert.equal(clerkSchema.originalProfilesBeforeAndAfter,7);
@@ -258,6 +258,19 @@ assert.equal(releaseWithPhysicalQaPending.fullyVerified, false);
 assert.deepEqual(releaseWithPhysicalQaPending.pendingOwnerPostpublication,
   DEFERRED_OWNER_CHECKS);
 assert.deepEqual(releaseWithPhysicalQaPending.pendingPrepublication, []);
+// Una única cuenta propietaria puede completar la verificación; no exigir
+// segundo administrador ni enlaces históricos. Fixture en memoria solamente.
+const singleOwnerComplete=structuredClone(fake);
+for(const k of DEFERRED_OWNER_CHECKS)singleOwnerComplete.readiness[k].passed=true;
+singleOwnerComplete.phase6ClerkProduction.currentProductionUsers=1;
+singleOwnerComplete.phase6ClerkProduction.initialOwnerGoogleIdentityVerified=false;
+singleOwnerComplete.phase6ClerkProduction.initialOwnerD1AdminLinkVerified=false;
+assert.equal(evaluateRelease(singleOwnerComplete).fullyVerified,true);
+singleOwnerComplete.readiness.currentOwnerFinalAdminAccessVerified.passed=false;
+assert.equal(evaluateRelease(singleOwnerComplete).fullyVerified,false);
+assert.equal(evaluateRelease(singleOwnerComplete).readyForControlledPublication,true);
+assert.equal(data.readiness.currentOwnerFinalAdminAccessVerified.passed,false);
+
 const cpuMissingEvidence = structuredClone(fake);
 delete cpuMissingEvidence.phase6CpuSafety.releaseCpuAttestation;
 assert.equal(evaluateRelease(cpuMissingEvidence).cpu10msVerified, false,
@@ -366,8 +379,8 @@ const inactiveDns=structuredClone(fake);
 inactiveDns.phase6DnsVerification.zoneStatus='pending';
 assert.equal(evaluateRelease(inactiveDns).readyForControlledPublication,false,
  'No publicar ni redirigir DNS desde una zona Cloudflare aún pendiente');
-// Los logins personales quedan para DESPUÉS, pero la técnica no.
-assert.ok(fake.readiness.bothRealAdminLoginsVerified.passed===false);
+// El acceso del titular queda para DESPUÉS, pero la técnica no.
+assert.ok(fake.readiness.currentOwnerFinalAdminAccessVerified.passed===false);
 assert.equal(releaseWithPhysicalQaPending.adminTechnologyReady,true);
 const noOAuthProtection=structuredClone(fake);
 noOAuthProtection.phase5OAuthCsrfHardening.status='not-verified';

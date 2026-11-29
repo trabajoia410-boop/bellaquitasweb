@@ -14,7 +14,7 @@ export const REQUIRED_KEYS = Object.freeze([
   'originalThreeLogosRecovered',
   'originalVideosDeployedToMediaQa',
   'realHttp206AndIosAndroidPlayback',
-  'bothRealAdminLoginsVerified',
+  'currentOwnerFinalAdminAccessVerified',
   'productionDatabaseBackupConfirmed',
   'exposedBackupKeyRotatedOutOfChat',
   'cloudflareExtraProfileReviewed',
@@ -30,7 +30,7 @@ export const REQUIRED_KEYS = Object.freeze([
 // A pesar de aplazarse, deben figurar como pendientes y nunca como aprobadas.
 export const DEFERRED_OWNER_CHECKS = Object.freeze([
   'realHttp206AndIosAndroidPlayback',
-  'bothRealAdminLoginsVerified',
+  'currentOwnerFinalAdminAccessVerified',
   'realDeviceQrDoorTest',
   'finalEsFrMobileVisualParity'
 ]);
@@ -116,7 +116,7 @@ export function evaluateRelease(gates) {
     budget?.otherPaidProductsAbsentVerified === true &&
     budget?.billingAuditComplete === true;
 
-  // El propietario probará físicamente ambos accesos admin DESPUÉS de
+  // El propietario probará físicamente su propio acceso admin DESPUÉS de
   // publicar. Pero hay que demostrar ANTES que OAuth, reautenticación,
   // recuperación y el editor funcionan en QA con usuarios ficticios.
   const adminTechnologyReady =
