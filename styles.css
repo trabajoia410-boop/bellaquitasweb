@@ -1983,7 +1983,7 @@ body.bf-neon .app-shell .mobile-appbar a.active{color:#e5d0ff;background:#3b2b50
  body.bf-neon .app-shell .app-main{padding-inline:18px}
  body.bf-neon .standalone-page .section-head{align-items:flex-start;flex-direction:column}
 }
-@media(max-width:700px){
+@media(max-width:800px){
  body.bf-neon .app-shell{display:block;padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
  body.bf-neon .app-shell .app-main{padding:18px 14px 30px}
  body.bf-neon .app-shell .app-header{padding:20px 18px;margin-bottom:18px;border-radius:19px}
