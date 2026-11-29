@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json.schemastore.org/wrangler.json",
+  "name": "bellaquitas-api-preproduccion",
+  "main": "./bellaquitas-api-staging.js",
+  "compatibility_date": "2026-11-10",
+  "workers_dev": false,
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bellaquitas-produccion-preparada-20261116",
+      "database_id": "3d65c23d-4d03-4988-9d7f-23d4f95cbc3c"
+    }
+  ],
+  "vars": {
+    "STAGING_MUTATIONS": "disabled",
+    "ALLOW_NEW_ACCOUNTS": "no",
+    "EMAIL_REGISTRATION_ENABLED": "no",
+    "EMAIL_AUTH_ENABLED": "no",
+    "ADMIN_EMAIL_LINK_ENABLED": "no",
+    "SUGGESTIONS_ENABLED": "no",
+    "SITE_MODE": "preproduction",
+    "PUBLISH_APPROVED": "no",
+    "PRODUCTION_MEMBER_API_ENABLED": "no",
+    "PUBLIC_ORIGIN": "https://bellaquitas.fr",
+    "RESEND_FROM": "no-reply@bellaquitas.fr",
+    "FINAL_ORIGIN_RECONCILED": "no",
+    "BACKUP_KEY_CUSTODIED": "no",
+    "FREE_TIER_BILLING_VERIFIED": "no",
+    "FREE_TIER_CPU_VERIFIED": "no",
+    "CLERK_JWT_ENABLED": "no",
+    "CLERK_EXCHANGE_ENABLED": "no",
+    "CLERK_ADMIN_STEPUP_ENABLED": "no",
+    "CLERK_UI_ENABLED": "no",
+    "CLERK_QA_PREVIEW": "no",
+    "PROVIDER_BROKER_ENABLED": "yes",
+    "CLERK_ISSUER": "https://clerk.bellaquitas.fr",
+    "CLERK_ALLOWED_ORIGIN": "https://bellaquitas.fr",
+    "CLERK_OWNER_LINK_ENABLED": "no",
+    "CLERK_OWNER_BOOTSTRAP_ENABLED": "no",
+    "CLERK_OWNER_BOOTSTRAP_LOGIN_ENABLED": "no",
+    "CLERK_NATIVE_LOGIN_ENABLED": "no",
+    "CLERK_SELF_SIGNUP_ENABLED": "no",
+    "CLERK_OWNER_AUTH_CONFIRMED": "no",
+    "CLERK_OWNER_GOOGLE_BOUND": "no",
+    "TURNSTILE_EXPECTED_HOSTNAME": "bellaquitas.fr"
+  },
+  "assets": {
+    "directory": "./dist-static",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "services": [
+    {
+      "binding": "PROVIDER_BROKER",
+      "service": "bellaquitas-api-staging",
+      "environment": "production"
+    }
+  ],
+  "preview_urls": false
+}
