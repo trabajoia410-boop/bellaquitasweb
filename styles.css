@@ -1832,3 +1832,185 @@ body.bf-neon .bf-marquee .bf-marquee-item{
   box-shadow:none!important;
  }
 }
+
+
+/* BELLAQUITAS — Interior design 2026-11-29.
+   Scope: independent pages, community, authentication and member/admin shell.
+   No selectors target the home hero, ticker, background videos or public header. */
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell){
+ --interior-bg:#0b0912;--interior-panel:#191623;--interior-panel-hi:#211b30;
+ --interior-line:#3b334e;--interior-accent:#c5adff;--interior-ink:#f7f3ff;
+ --interior-muted:#c1b9cf;--interior-radius:22px;
+ --text:var(--interior-ink);--muted:var(--interior-muted);--gold:var(--interior-accent);
+ --surface:var(--interior-panel);--surface2:var(--interior-panel-hi);--border:var(--interior-line);
+ color:var(--interior-ink);
+ background:radial-gradient(ellipse at 90% 0%,#3a205745 0,transparent 45%),radial-gradient(ellipse at 0% 45%,#26193f45 0,transparent 55%),var(--interior-bg);
+}
+body.bf-neon.theme-minimal :is(.standalone-page,.community-page,.auth-layout,.app-shell){--interior-accent:#ead8c1;--interior-panel:#19191f;--interior-panel-hi:#24232b}
+body.bf-neon.theme-festival :is(.standalone-page,.community-page,.auth-layout,.app-shell){--interior-accent:#ffb3d8;--interior-panel:#25162b;--interior-panel-hi:#30203a}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) .eyebrow{font-family:Outfit,system-ui,sans-serif;font-size:.73rem;letter-spacing:.17em;color:var(--interior-accent);font-weight:700}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) :is(h1,h2,h3){font-family:Outfit,system-ui,sans-serif;color:var(--interior-ink);letter-spacing:-.035em}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) :is(.muted,.small,.community-muted,.form-note){color:var(--interior-muted)}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) .btn{min-height:44px;border-radius:12px;font-weight:700;letter-spacing:.005em;box-shadow:none;white-space:normal;text-align:center}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) .btn-primary{background:linear-gradient(115deg,#d9c6ff,#a88ae8);border-color:#c6aaff;color:#171022;box-shadow:0 7px 22px #8e65d62b}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) .btn-secondary{background:#231e30;border:1px solid #4d415e;color:#f5efff}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) .btn-danger{background:#371b31;border-color:#9c506e;color:#ffd2e1}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) .btn-mini{min-height:38px;padding:8px 13px}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) :is(a,button,input,select,textarea):focus-visible{outline:2px solid #d5beff;outline-offset:3px}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),textarea,select){background:#100d19;color:#f7f3ff;border:1px solid #4a405d;border-radius:12px;min-height:46px;padding:12px 14px;max-width:100%;font-size:1rem}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) :is(input,textarea)::placeholder{color:#a59ab7;opacity:1}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) :is(.field,.editor-field) label{color:#e9e1f6;font-weight:650}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) :is(.pill,.admin-state){background:#292239;border:1px solid #514261;color:#e3d5ff;border-radius:999px}
+body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) .empty{padding:28px 20px;border:1px dashed #514662;border-radius:18px;background:#1a1426;color:#c5bbd5}
+
+/* Independent public pages: editorial heading, roomy cards and readable backgrounds. */
+body.bf-neon .standalone-page{padding:clamp(90px,11vw,150px) 0 84px;min-height:75svh}
+body.bf-neon .standalone-page .standalone-navigation{padding:0 0 24px;gap:14px;border-bottom:1px solid #ffffff15}
+body.bf-neon .standalone-page .standalone-navigation strong{font:600 .92rem Outfit,sans-serif;color:var(--interior-muted)}
+body.bf-neon .standalone-page .section{padding:clamp(28px,5vw,64px) 0;isolation:isolate}
+body.bf-neon .standalone-page .section-head{align-items:flex-end;gap:24px;margin-bottom:32px}
+body.bf-neon .standalone-page .section-head h2{font-size:clamp(2.25rem,5vw,4.25rem);line-height:1.06;max-width:18ch;margin:13px 0 16px}
+body.bf-neon .standalone-page .section-head p{max-width:62ch;color:#d8d0e5;line-height:1.75}
+body.bf-neon .standalone-page .bf-experience-section>.container{position:relative;z-index:1}
+body.bf-neon .standalone-page .bf-experience-section:has(.bf-experience-video){background:#100d19;border-block:1px solid #ffffff12}
+body.bf-neon .standalone-page .bf-experience-video{opacity:.25}
+body.bf-neon .standalone-page :is(.three-grid,.faq-list,.benefit-grid){gap:20px}
+body.bf-neon .standalone-page :is(.feature,.event-card,.big-benefit,.benefit-item,.faq-card,.cta-banner){
+ border:1px solid #514162!important;border-radius:22px!important;background:linear-gradient(145deg,#211a2eeb,#15111de8)!important;
+ box-shadow:0 12px 32px #0004!important;backdrop-filter:none!important;padding:clamp(19px,2.7vw,30px)
+}
+body.bf-neon .standalone-page :is(.feature,.event-card,.big-benefit,.faq-card) h3{font-size:clamp(1.2rem,2vw,1.65rem);line-height:1.25}
+body.bf-neon .standalone-page :is(.feature,.event-card,.big-benefit,.benefit-item,.faq-card) p{color:#d4cade;line-height:1.65}
+body.bf-neon .standalone-page :is(.feature-icon,.round-icon){background:#302443;border:1px solid #675384;color:#e4d6ff;border-radius:14px}
+body.bf-neon .standalone-page .event-photo{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:15px;margin-bottom:15px}
+body.bf-neon .standalone-page .faq-card{border-left:3px solid #a78bdf!important}
+body.bf-neon .standalone-page .loyalty-showcase{overflow:hidden;border-radius:17px}
+
+/* Community: compact, editorial banner with subtle graphic details; no remote image. */
+body.bf-neon .community-page{padding:clamp(98px,12vw,154px) 0 80px}
+body.bf-neon .community-page .community-container{width:min(1100px,calc(100% - 40px))}
+body.bf-neon .community-page .community-intro{
+ position:relative;isolation:isolate;overflow:hidden;text-align:left;max-width:none;
+ padding:clamp(26px,5vw,58px);margin:0 0 30px;border:1px solid #544366;border-radius:26px;
+ background:radial-gradient(ellipse at 100% 0%,#67458a58,transparent 70%),linear-gradient(120deg,#1e172c,#15101f);
+ box-shadow:0 16px 40px #0003
+}
+body.bf-neon .community-page .community-intro:after{content:"";position:absolute;z-index:-1;pointer-events:none;width:clamp(160px,32vw,370px);aspect-ratio:1;right:-7%;top:-50%;border:1px solid #c1a3f32b;border-radius:50%;box-shadow:0 0 0 38px #c1a3f310,0 0 0 76px #c1a3f309}
+body.bf-neon .community-page .community-intro h1{font-size:clamp(2.15rem,5.5vw,4.2rem);line-height:1.05;margin:12px 0 15px;color:#f9f5ff;overflow-wrap:anywhere}
+body.bf-neon .community-page .community-intro p{max-width:62ch;font-size:1.06rem;line-height:1.7;margin:0;color:#d5cbe3}
+body.bf-neon .community-page :is(.community-panel,.community-album,.community-social-card){background:linear-gradient(145deg,#211a2d,#17131f);border:1px solid #493c5c;border-radius:22px;box-shadow:0 12px 30px #0003}
+body.bf-neon .community-page .community-panel{padding:clamp(22px,4vw,40px);max-width:800px;margin-inline:auto}
+body.bf-neon .community-page .community-panel form{width:100%}
+body.bf-neon .community-page label{color:#eee5fb}
+body.bf-neon .community-page .community-album{padding:clamp(16px,3vw,30px);margin-bottom:24px}
+body.bf-neon .community-page .community-album-head{gap:16px;flex-wrap:wrap}
+body.bf-neon .community-page .community-album-head h2{font-size:clamp(1.35rem,3vw,2rem);margin:0}
+body.bf-neon .community-page .moments-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px}
+body.bf-neon .community-page .moment-photo{border-radius:14px;overflow:hidden;border:1px solid #544663}
+body.bf-neon .community-page .moment-photo img{display:block;aspect-ratio:4/3;width:100%;height:auto;object-fit:cover}
+body.bf-neon .community-page .community-social-card{padding:24px;min-height:108px}
+body.bf-neon .community-page .community-social-card strong{color:#f7f2ff}
+body.bf-neon .community-page .community-social-card small{color:#c5b8d6}
+
+/* Access: split brand panel, focused form, responsive and accessible. */
+body.bf-neon .auth-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:clamp(88px,11vw,144px) max(20px,calc((100vw - 1160px)/2)) 58px;gap:22px;align-items:stretch;min-height:85svh}
+body.bf-neon .auth-layout .auth-art{overflow:hidden;border:1px solid #58436d;border-radius:26px;min-height:500px;padding:40px;background:radial-gradient(ellipse at 50% 38%,#62448770,transparent 65%),linear-gradient(150deg,#21182e,#110c1a)}
+body.bf-neon .auth-layout .auth-art img{max-width:min(100%,320px);filter:drop-shadow(0 12px 28px #0005);mix-blend-mode:normal}
+body.bf-neon .auth-layout .auth-quote{position:static;color:#e7d8ff;font-size:clamp(1.2rem,2.5vw,1.85rem);max-width:16ch;text-align:center}
+body.bf-neon .auth-layout .auth-main{padding:clamp(20px,4vw,46px);border:1px solid #483b59;border-radius:26px;background:#181421;min-height:0}
+body.bf-neon .auth-layout .auth-panel{width:min(100%,480px);max-width:none}
+body.bf-neon .auth-layout .auth-panel h1{font-size:clamp(2rem,4.5vw,3.4rem);line-height:1.05;margin:10px 0 14px}
+body.bf-neon .auth-layout .auth-panel>p{color:#c8bfd5;line-height:1.65}
+body.bf-neon .auth-layout .auth-submit{width:100%}
+body.bf-neon .auth-layout .google-signin{background:#f9f6ff;color:#231a31;border-color:#ddd4ed}
+
+/* Member / admin: dashboard cards, navigation, clear hierarchy. */
+body.bf-neon .app-shell{grid-template-columns:244px minmax(0,1fr);min-height:100svh}
+body.bf-neon .app-shell .sidebar{background:linear-gradient(180deg,#1b1527,#100d18);border-right:1px solid #3e334e;padding:25px 14px 18px;overflow-y:auto}
+body.bf-neon .app-shell .side-head{padding:0 8px 22px;border-bottom:1px solid #ffffff12}
+body.bf-neon .app-shell .side-caption{color:#b4a9c6;font-size:.68rem;letter-spacing:.13em}
+body.bf-neon .app-shell .side-link{min-height:46px;border-radius:12px;padding:10px 12px;color:#d5ccdf;font-weight:650;gap:11px}
+body.bf-neon .app-shell .side-link.active{background:#392b50;color:#f7edff;border:1px solid #745a9a;box-shadow:inset 3px 0 #c3a4f6}
+body.bf-neon .app-shell .side-link .ico{color:#c8b1f5}
+body.bf-neon .app-shell .side-bottom{border-top:1px solid #ffffff15;padding-top:17px}
+body.bf-neon .app-shell .side-profile .avatar{background:#392a50;color:#e3d3ff;border:1px solid #725798}
+body.bf-neon .app-shell .app-main{padding:clamp(22px,3.8vw,52px) clamp(18px,4vw,60px) 70px;min-width:0}
+body.bf-neon .app-shell .app-top{padding:0 0 18px;margin-bottom:22px;border-bottom:1px solid #ffffff16;gap:12px;flex-wrap:wrap}
+body.bf-neon .app-shell .app-top-right{gap:7px;flex-wrap:wrap}
+body.bf-neon .app-shell .app-header{padding:clamp(20px,3.5vw,38px);margin:0 0 24px;border-radius:24px;border:1px solid #514063;background:radial-gradient(ellipse at 100% 0%,#5639756b,transparent 70%),#191323;box-shadow:0 12px 32px #0003}
+body.bf-neon .app-shell .app-header h1{font-size:clamp(2rem,4vw,3.4rem);line-height:1.08;margin:10px 0;overflow-wrap:anywhere}
+body.bf-neon .app-shell .app-header p{color:#d4c9e2;max-width:70ch}
+body.bf-neon .app-shell :is(.pane,.metric,.reward-card,.event-card,.admin-quick,.admin-list-item,.member-record,.editor-panel,.editor-preview-wrap,.community-admin-item){
+ background:linear-gradient(150deg,#211b2d,#17131f);border:1px solid #443851;border-radius:20px;box-shadow:0 10px 26px #0003;min-width:0
+}
+body.bf-neon .app-shell :is(.pane,.reward-card,.event-card){padding:clamp(18px,2.5vw,27px)}
+body.bf-neon .app-shell .dash-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:20px}
+body.bf-neon .app-shell .points-banner{background:radial-gradient(ellipse at 100% 0%,#7652aa60,transparent 65%),linear-gradient(135deg,#392950,#1b1629);border:1px solid #8063aa;border-radius:24px;box-shadow:0 14px 36px #0004;min-height:200px}
+body.bf-neon .app-shell .points-banner .points-number{color:#f2e7ff}
+body.bf-neon .app-shell .points-banner .points-symbol{color:#cbb0f7;opacity:.62}
+body.bf-neon .app-shell .points-banner p{color:#ddd2ed}
+body.bf-neon .app-shell .metric-row{gap:12px}
+body.bf-neon .app-shell .metric{padding:17px 13px}
+body.bf-neon .app-shell .metric strong{color:#e9d9ff;font-variant-numeric:tabular-nums}
+body.bf-neon .app-shell .metric span{color:#c6bbd4;overflow-wrap:anywhere}
+body.bf-neon .app-shell .mini-item{border-color:#ffffff15;padding-block:13px}
+body.bf-neon .app-shell :is(.mini-glyph,.admin-quick-icon,.admin-item-icon){background:#31243f;border:1px solid #5d4776;color:#e0ceff;border-radius:12px}
+body.bf-neon .app-shell :is(.reward-photo,.event-photo,.admin-item-photo){border-radius:13px;object-fit:cover}
+body.bf-neon .app-shell .reward-illus{background:radial-gradient(circle,#4a3266,#20182e);border-radius:15px;color:#ddc8ff}
+body.bf-neon .app-shell .admin-tabs{gap:8px;padding:3px 2px 12px;scrollbar-color:#77618e transparent}
+body.bf-neon .app-shell :is(.admin-tabs .tab-btn,.editor-category,.editor-page-options button){background:#1e182a;border:1px solid #4a3c5d;color:#e3d8ef;border-radius:11px;min-height:44px}
+body.bf-neon .app-shell :is(.admin-tabs .tab-btn.active,.editor-category.active,.editor-category.chosen,.editor-page-options button.active){background:#3c2c53;color:#f1e5ff;border-color:#9c7bc7}
+body.bf-neon .app-shell :is(.admin-quick-grid,.reward-grid,.admin-form,.editor-layout){gap:18px}
+body.bf-neon .app-shell :is(.admin-guide,.admin-preview,.admin-publish,.member-points-panel,.admin-language-intro,.editor-toolbar,.editor-inspector){background:#1b1625;border:1px solid #493b5c;border-radius:16px}
+body.bf-neon .app-shell .catalog-search-bar{margin-bottom:20px}
+body.bf-neon .app-shell .loyalty-card-stage{border-radius:22px;box-shadow:0 15px 32px #0005}
+body.bf-neon .app-shell .loyalty-summary>div{background:#211a2e;border-color:#4c3e60;border-radius:15px}
+body.bf-neon .app-shell .mobile-appbar{background:#15101deb;border-color:#49395d;box-shadow:0 -8px 24px #0005}
+body.bf-neon .app-shell .mobile-appbar a.active{color:#e5d0ff;background:#3b2b50;border-radius:12px}
+
+/* Mobile: all existing controls remain, no desktop-only content is introduced. */
+@media(max-width:1000px){
+ body.bf-neon .app-shell{grid-template-columns:210px minmax(0,1fr)}
+ body.bf-neon .app-shell .dash-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:820px){
+ body.bf-neon .auth-layout{grid-template-columns:minmax(0,1fr);padding:108px 18px 42px;gap:14px}
+ body.bf-neon .auth-layout .auth-art{display:grid;grid-template-columns:76px 1fr;gap:18px;min-height:0;padding:18px 22px}
+ body.bf-neon .auth-layout .auth-art img{width:76px}
+ body.bf-neon .auth-layout .auth-quote{text-align:left;justify-self:start;font-size:1.2rem;max-width:none}
+ body.bf-neon .auth-layout .auth-main{padding:25px 20px}
+ body.bf-neon .app-shell .app-header{padding:22px}
+ body.bf-neon .app-shell .app-main{padding-inline:18px}
+ body.bf-neon .standalone-page .section-head{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:700px){
+ body.bf-neon .app-shell{display:block;padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+ body.bf-neon .app-shell .app-main{padding:18px 14px 30px}
+ body.bf-neon .app-shell .app-header{padding:20px 18px;margin-bottom:18px;border-radius:19px}
+ body.bf-neon .app-shell .app-header h1{font-size:clamp(1.8rem,7.5vw,2.65rem)}
+ body.bf-neon .app-shell .app-top{margin-bottom:15px;padding-bottom:12px}
+ body.bf-neon .app-shell .metric-row{gap:7px}
+ body.bf-neon .app-shell .metric{padding:12px 8px;border-radius:13px}
+ body.bf-neon .app-shell .metric strong{font-size:clamp(1.1rem,4.7vw,1.6rem)}
+ body.bf-neon .app-shell .points-banner{padding:20px;min-height:170px}
+ body.bf-neon .app-shell .mobile-appbar{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom,0px))}
+ body.bf-neon .app-shell .mobile-appbar>a{min-height:58px}
+ body.bf-neon .standalone-page{padding-top:102px}
+ body.bf-neon .community-page{padding-top:102px}
+ body.bf-neon .community-page .community-container{width:calc(100% - 28px)}
+ body.bf-neon .community-page .community-intro{padding:26px 21px;border-radius:20px;margin-bottom:20px}
+ body.bf-neon .community-page .community-intro p{font-size:1rem}
+ body.bf-neon .community-page .community-panel{padding:21px 17px}
+ body.bf-neon .community-page .moments-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+}
+@media(max-width:360px){
+ body.bf-neon .community-page .moments-grid{grid-template-columns:1fr}
+ body.bf-neon .app-shell .metric-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(hover:hover) and (pointer:fine){
+ body.bf-neon :is(.standalone-page,.community-page,.app-shell) :is(.feature,.reward-card,.event-card,.community-social-card,.admin-quick){transition:border-color .2s,box-shadow .2s}
+ body.bf-neon :is(.standalone-page,.community-page,.app-shell) :is(.feature,.reward-card,.event-card,.community-social-card,.admin-quick):hover{border-color:#9b7cc7!important;box-shadow:0 14px 35px #0005!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body.bf-neon :is(.standalone-page,.community-page,.auth-layout,.app-shell) :is(.btn,.side-link,.feature,.reward-card,.event-card,.community-social-card){transition:none;transform:none}
+}
