@@ -309,6 +309,17 @@ function siteImage(){return safeImage(siteText('logo_url'))||'assets/logo-bellaq
 function eventDate(value,time){if(!value)return 'Fecha por confirmar';const iso=/^\d{4}-\d{2}-\d{2}$/.test(value);const friendly=iso?new Date(value+'T12:00:00').toLocaleDateString(activeLang==='fr'?'fr-FR':'es-ES',{day:'numeric',month:'long',year:'numeric'}):value;return friendly+(time?' · '+String(time).slice(0,5):'');}
 function safeImage(url){const v=String(url||'');return /^https:\/\//i.test(v)?v:'';}
 const MEDIA_BUCKET='bellaquitas-media';
+// Comprueba la firma binaria antes de subir una imagen; la validación del servidor sigue siendo necesaria.
+async function hasImageSignature(file){
+  if(!file || !['image/jpeg','image/png','image/webp'].includes(file.type) || file.size<12)return false;
+  try{
+    const b=new Uint8Array(await file.slice(0,12).arrayBuffer());
+    if(b.length!==12)return false;
+    if(file.type==='image/jpeg')return b[0]===255&&b[1]===216&&b[2]===255;
+    if(file.type==='image/png')return [137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v);
+    return b[0]===82&&b[1]===73&&b[2]===70&&b[3]===70&&b[8]===87&&b[9]===69&&b[10]===66&&b[11]===80;
+  }catch{return false;}
+}
 function storageKeyFromPublicUrl(url){
  if(!url)return '';
  try{
@@ -440,6 +451,7 @@ async function uploadMomentsPhotos(form){
  let count=0;
  for(const file of files){
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){box.textContent=translateLabel('Solo JPG, PNG o WebP de hasta 8 MB por fotografía.');continue;}
+  if(!await hasImageSignature(file)){box.textContent=translateLabel('El contenido de la foto no coincide con su formato.');continue;}
   const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
   const path='moments/'+albumId+'/'+crypto.randomUUID()+'.'+ext;
   const up=await sb.storage.from(MEDIA_BUCKET).upload(path,file,{contentType:file.type,upsert:false});
@@ -1266,6 +1278,7 @@ async function uploadAdminImage(table,file){
  if(!file)return '';
  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('La foto debe ser JPG, PNG o WebP.');
  if(file.size>5*1024*1024)throw new Error('La foto ocupa más de 5 MB. Elige una más pequeña.');
+ if(!await hasImageSignature(file))throw new Error('El contenido de la foto no coincide con su formato.');
  const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];
  const key=table+'/'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))+'.'+ext;
  const {error}=await sb.storage.from(MEDIA_BUCKET).upload(key,file,{contentType:file.type,upsert:false});
